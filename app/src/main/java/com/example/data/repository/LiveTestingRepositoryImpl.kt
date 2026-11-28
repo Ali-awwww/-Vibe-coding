@@ -15,6 +15,15 @@ import kotlinx.coroutines.sync.withLock
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
+internal inline fun <T> runCatchingCancellable(block: () -> T): Result<T> =
+    try {
+        Result.success(block())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(error)
+    }
+
 data class DeviceAgentInfo(
     val deviceId: String,
     val deviceName: String,
@@ -46,7 +55,7 @@ class ShizukuLiveAgentTransport(
 
     override suspend fun checkReadiness(packageName: String): Result<DeviceAgentInfo> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            runCatchingCancellable {
                 if (!ShizukuManager.isShizukuRunning()) {
                     throw IllegalStateException("خدمة Shizuku غير نشطة على الجهاز. شغّل Shizuku أولاً لبدء الاختبار الحي.")
                 }
@@ -55,7 +64,7 @@ class ShizukuLiveAgentTransport(
                 }
                 if (packageName.isNotBlank() && context != null) {
                     val cleanPkg = validatePackageName(packageName)
-                    runCatching {
+                    runCatchingCancellable {
                         context.packageManager.getPackageInfo(cleanPkg, 0)
                     }.getOrElse {
                         throw IllegalStateException("التطبيق المستهدف ($cleanPkg) غير مثبت على هذا الجهاز.")
@@ -78,7 +87,7 @@ class ShizukuLiveAgentTransport(
 
     override suspend fun dumpLogcat(packageName: String): Result<List<String>> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            runCatchingCancellable {
                 val process = ShizukuManager.executeProcess(
                     arrayOf("logcat", "-d", "-t", "150", "-v", "threadtime", "-b", "crash", "-b", "main")
                 ) ?: throw IllegalStateException("تعذر الوصول إلى logcat عبر Shizuku.")
@@ -97,7 +106,7 @@ class ShizukuLiveAgentTransport(
 
     override suspend fun clearLogcat(): Result<Unit> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            runCatchingCancellable {
                 val process = ShizukuManager.executeProcess(arrayOf("logcat", "-c"))
                     ?: throw IllegalStateException("تعذر مسح مخزن logcat عبر Shizuku.")
                 try {
@@ -113,7 +122,7 @@ class ShizukuLiveAgentTransport(
 
     override suspend fun launchPackage(packageName: String): Result<String> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            runCatchingCancellable {
                 val cleanPkg = validatePackageName(packageName)
                 val process = ShizukuManager.executeProcess(
                     arrayOf("monkey", "-p", cleanPkg, "-c", "android.intent.category.LAUNCHER", "1")
@@ -133,7 +142,7 @@ class ShizukuLiveAgentTransport(
 
     override suspend fun forceStopPackage(packageName: String): Result<String> =
         withContext(Dispatchers.IO) {
-            runCatching {
+            runCatchingCancellable {
                 val cleanPkg = validatePackageName(packageName)
                 val process = ShizukuManager.executeProcess(arrayOf("am", "force-stop", cleanPkg))
                     ?: throw IllegalStateException("تعذر إيقاف الحزمة $cleanPkg عبر Shizuku.")
