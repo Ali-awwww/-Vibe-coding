@@ -31,7 +31,9 @@ data class DashboardUiState(
     val issueCount: Int = 0,
     val isCloudConfigured: Boolean = true,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val notificationActionError: String? = null,
+    val isNotificationActionInProgress: Boolean = false
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -43,8 +45,10 @@ class DashboardViewModel(
 
     private val _selectedProjectId = MutableStateFlow<String?>(null)
     private val _refreshTrigger = MutableStateFlow(0)
+    private val _notificationActionError = MutableStateFlow<String?>(null)
+    private val _isNotificationActionInProgress = MutableStateFlow(false)
 
-    val uiState: StateFlow<DashboardUiState> = authRepository.currentUser
+    private val dashboardDataState: StateFlow<DashboardUiState> = authRepository.currentUser
         .map { user -> user?.takeIf { it.id.isNotBlank() } }
         .distinctUntilChangedBy { it?.id }
         .flatMapLatest { user ->
@@ -168,6 +172,21 @@ class DashboardViewModel(
             DashboardUiState(isCloudConfigured = isCloudConfigured, isLoading = true)
         )
 
+    val uiState: StateFlow<DashboardUiState> = combine(
+        dashboardDataState,
+        _notificationActionError,
+        _isNotificationActionInProgress
+    ) { state, actionError, actionInProgress ->
+        state.copy(
+            notificationActionError = actionError,
+            isNotificationActionInProgress = actionInProgress
+        )
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        DashboardUiState(isCloudConfigured = isCloudConfigured, isLoading = true)
+    )
+
     fun selectProject(projectId: String?) {
         _selectedProjectId.value = projectId?.takeIf { it.isNotBlank() }
     }
@@ -176,21 +195,47 @@ class DashboardViewModel(
         _refreshTrigger.update { it + 1 }
     }
 
-    fun markNotificationAsRead(notificationId: String) {
-        viewModelScope.launch {
-            runCatching { repository.markNotificationAsRead(notificationId) }
+    fun markNotificationAsRead(notificationId: String, onSuccess: () -> Unit = {}) {
+        runNotificationAction(onSuccess) {
+            repository.markNotificationAsRead(notificationId)
         }
     }
 
     fun markAllNotificationsAsRead() {
-        viewModelScope.launch {
-            runCatching { repository.markAllNotificationsAsRead() }
+        runNotificationAction {
+            repository.markAllNotificationsAsRead()
         }
     }
 
     fun clearAllNotifications() {
+        runNotificationAction {
+            repository.clearNotifications()
+        }
+    }
+
+    fun dismissNotificationActionError() {
+        _notificationActionError.value = null
+    }
+
+    private fun runNotificationAction(
+        onSuccess: () -> Unit = {},
+        action: suspend () -> Unit
+    ) {
+        if (!_isNotificationActionInProgress.compareAndSet(false, true)) return
+        _notificationActionError.value = null
         viewModelScope.launch {
-            runCatching { repository.clearNotifications() }
+            var succeeded = false
+            try {
+                action()
+                succeeded = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                _notificationActionError.value = ERROR_NOTIFICATION_ACTION
+            } finally {
+                _isNotificationActionInProgress.value = false
+            }
+            if (succeeded) onSuccess()
         }
     }
 
@@ -208,5 +253,6 @@ class DashboardViewModel(
         const val ERROR_CONNECTION = "CONNECTION_FAILED"
         const val ERROR_LOAD = "LOAD_FAILED"
         const val ERROR_PROJECT_UNAVAILABLE = "PROJECT_UNAVAILABLE"
+        const val ERROR_NOTIFICATION_ACTION = "NOTIFICATION_ACTION_FAILED"
     }
 }

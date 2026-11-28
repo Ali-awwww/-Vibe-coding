@@ -14,7 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -675,11 +675,14 @@ internal fun DashboardCrashRow(
 @Composable
 internal fun DashboardNotificationsSheetContent(
     uiState: DashboardUiState,
-    onMarkNotificationRead: (String) -> Unit,
+    onMarkNotificationRead: (String, () -> Unit) -> Unit,
     onMarkAllRead: () -> Unit,
     onClearAll: () -> Unit,
-    onOpenCrash: (String) -> Unit
+    onOpenCrash: (String) -> Unit,
+    onDismissNotificationActionError: () -> Unit = {}
 ) {
+    var showClearConfirmation by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -707,13 +710,15 @@ internal fun DashboardNotificationsSheetContent(
                 Row {
                     TextButton(
                         onClick = onMarkAllRead,
-                        modifier = Modifier.minimumInteractiveComponentSize()
+                        enabled = !uiState.isNotificationActionInProgress,
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("dashboard_mark_all_read")
                     ) {
                         Text(stringResource(R.string.dashboard_mark_all_read), color = VibeDesignTokens.Color.Cyan)
                     }
                     TextButton(
-                        onClick = onClearAll,
-                        modifier = Modifier.minimumInteractiveComponentSize()
+                        onClick = { showClearConfirmation = true },
+                        enabled = !uiState.isNotificationActionInProgress,
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("dashboard_clear_notifications")
                     ) {
                         Text(stringResource(R.string.dashboard_clear_notifications), color = VibeDesignTokens.Color.Error)
                     }
@@ -722,6 +727,40 @@ internal fun DashboardNotificationsSheetContent(
         }
 
         Spacer(Modifier.height(12.dp))
+
+        if (!uiState.notificationActionError.isNullOrBlank()) {
+            Card(
+                modifier = Modifier.fillMaxWidth().testTag("dashboard_notification_action_error"),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(R.string.dashboard_notification_action_failed),
+                        modifier = Modifier.weight(1f),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    IconButton(
+                        onClick = onDismissNotificationActionError,
+                        content = {
+                            Icon(
+                                Icons.Default.Close,
+                                contentDescription = stringResource(R.string.dashboard_dismiss_notification_error)
+                            )
+                        }
+                    )
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+
+        if (uiState.isNotificationActionInProgress) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(8.dp))
+        }
 
         if (uiState.notifications.isEmpty()) {
             Box(
@@ -772,9 +811,16 @@ internal fun DashboardNotificationsSheetContent(
 
                     Surface(
                         onClick = {
-                            onMarkNotificationRead(notif.id)
-                            notif.targetCrashId?.takeIf { it.isNotBlank() }?.let(onOpenCrash)
+                            val targetCrashId = notif.targetCrashId?.takeIf { it.isNotBlank() }
+                            if (notif.isRead) {
+                                targetCrashId?.let(onOpenCrash)
+                            } else {
+                                onMarkNotificationRead(notif.id) {
+                                    targetCrashId?.let(onOpenCrash)
+                                }
+                            }
                         },
+                        enabled = !uiState.isNotificationActionInProgress,
                         color = if (!notif.isRead) VibeDesignTokens.Color.SpacePanelRaised else VibeDesignTokens.Color.SpacePanel,
                         shape = RoundedCornerShape(VibeDesignTokens.Shape.Control),
                         border = BorderStroke(1.dp, notifColor.copy(alpha = if (!notif.isRead) 0.45f else 0.18f)),
@@ -833,6 +879,30 @@ internal fun DashboardNotificationsSheetContent(
                     }
                 }
             }
+        }
+        if (showClearConfirmation) {
+            AlertDialog(
+                onDismissRequest = { showClearConfirmation = false },
+                title = { Text(stringResource(R.string.dashboard_confirm_clear_title)) },
+                text = { Text(stringResource(R.string.dashboard_confirm_clear_message)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            showClearConfirmation = false
+                            onClearAll()
+                        },
+                        enabled = !uiState.isNotificationActionInProgress,
+                        modifier = Modifier.testTag("dashboard_confirm_clear_notifications")
+                    ) {
+                        Text(stringResource(R.string.dashboard_confirm_clear))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showClearConfirmation = false }) {
+                        Text(stringResource(R.string.dashboard_cancel))
+                    }
+                }
+            )
         }
     }
 }

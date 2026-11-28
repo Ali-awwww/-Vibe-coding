@@ -47,6 +47,12 @@
     <string name="dashboard_notifications_title">الإشعارات</string>
     <string name="dashboard_mark_all_read">قراءة الكل</string>
     <string name="dashboard_clear_notifications">مسح</string>
+    <string name="dashboard_notification_action_failed">تعذر تحديث الإشعارات. تحقق من الاتصال ثم أعد المحاولة.</string>
+    <string name="dashboard_dismiss_notification_error">إخفاء خطأ الإشعارات</string>
+    <string name="dashboard_confirm_clear_title">مسح الإشعارات؟</string>
+    <string name="dashboard_confirm_clear_message">سيؤدي هذا إلى حذف الإشعارات الظاهرة لهذا الحساب نهائياً.</string>
+    <string name="dashboard_confirm_clear">مسح الإشعارات</string>
+    <string name="dashboard_cancel">إلغاء</string>
     <string name="dashboard_no_notifications">لا توجد إشعارات جديدة</string>
     <string name="dashboard_error_session_expired">انتهت صلاحية الجلسة السحابية. سجّل الدخول مجددًا لتحديث بيانات المشاريع.</string>
     <string name="dashboard_error_connection">تعذر الاتصال بالخدمة السحابية. تحقق من الشبكة ثم أعد المحاولة.</string>

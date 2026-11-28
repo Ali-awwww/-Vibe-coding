@@ -214,4 +214,52 @@ class DashboardViewModelTest {
         assertNull(recoveredState.error)
         assertEquals(1, recoveredState.projectCount)
     }
+
+    @Test
+    fun notificationMutationsExposeSafeFailuresAndUpdateReactiveState() = runTest {
+        authRepo.userFlow.value = UserAccount(id = "user-1", email = "dev@vibe.io")
+        crashRepo.projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "user-1"))
+        crashRepo.notifications.value = listOf(
+            SystemNotification(id = "n1", projectId = "p1", title = "Crash", message = "A crash needs review"),
+            SystemNotification(id = "n2", projectId = "p1", title = "Fix", message = "A fix is ready")
+        )
+
+        val viewModel = DashboardViewModel(crashRepo, authRepo)
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+        var successCallbacks = 0
+
+        crashRepo.failNextNotificationAction = IllegalStateException("provider token must not reach UI")
+        viewModel.markNotificationAsRead("n1") { successCallbacks++ }
+        advanceUntilIdle()
+
+        assertEquals(DashboardViewModel.ERROR_NOTIFICATION_ACTION, viewModel.uiState.value.notificationActionError)
+        assertFalse(viewModel.uiState.value.isNotificationActionInProgress)
+        assertEquals(0, successCallbacks)
+        assertFalse(crashRepo.notifications.value.first { it.id == "n1" }.isRead)
+
+        viewModel.dismissNotificationActionError()
+        assertNull(viewModel.uiState.value.notificationActionError)
+
+        viewModel.markNotificationAsRead("n1") { successCallbacks++ }
+        advanceUntilIdle()
+        assertEquals(1, successCallbacks)
+        assertTrue(crashRepo.notifications.value.first { it.id == "n1" }.isRead)
+        assertEquals(1, viewModel.uiState.value.unreadNotificationCount)
+
+        viewModel.markAllNotificationsAsRead()
+        advanceUntilIdle()
+        assertEquals(0, viewModel.uiState.value.unreadNotificationCount)
+        assertTrue(viewModel.uiState.value.notifications.all { it.isRead })
+
+        crashRepo.failNextNotificationAction = IllegalStateException("private backend detail")
+        viewModel.clearAllNotifications()
+        advanceUntilIdle()
+        assertEquals(DashboardViewModel.ERROR_NOTIFICATION_ACTION, viewModel.uiState.value.notificationActionError)
+        assertEquals(2, viewModel.uiState.value.notifications.size)
+
+        viewModel.clearAllNotifications()
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.notifications.isEmpty())
+        assertNull(viewModel.uiState.value.notificationActionError)
+    }
 }

@@ -41,9 +41,12 @@ fun DashboardScreen(
         onNavigate = { route -> navController.navigate(route) },
         onSelectProject = viewModel::selectProject,
         onRefresh = viewModel::refresh,
-        onMarkNotificationRead = viewModel::markNotificationAsRead,
+        onMarkNotificationRead = { notificationId, onSuccess ->
+            viewModel.markNotificationAsRead(notificationId, onSuccess)
+        },
         onMarkAllNotificationsRead = viewModel::markAllNotificationsAsRead,
         onClearNotifications = viewModel::clearAllNotifications,
+        onDismissNotificationActionError = viewModel::dismissNotificationActionError,
         onSignOut = onSignOut,
         onSignIn = onSignIn
     )
@@ -56,11 +59,12 @@ internal fun DashboardScreenContent(
     onNavigate: (Screen) -> Unit,
     onSelectProject: (String?) -> Unit,
     onRefresh: () -> Unit,
-    onMarkNotificationRead: (String) -> Unit,
+    onMarkNotificationRead: (String, () -> Unit) -> Unit,
     onMarkAllNotificationsRead: () -> Unit,
     onClearNotifications: () -> Unit,
     onSignOut: () -> Unit,
-    onSignIn: () -> Unit = {}
+    onSignIn: () -> Unit = {},
+    onDismissNotificationActionError: () -> Unit = {}
 ) {
     var showNotificationsSheet by remember { mutableStateOf(false) }
 
@@ -533,6 +537,7 @@ internal fun DashboardScreenContent(
                         onMarkNotificationRead = onMarkNotificationRead,
                         onMarkAllRead = onMarkAllNotificationsRead,
                         onClearAll = onClearNotifications,
+                        onDismissNotificationActionError = onDismissNotificationActionError,
                         onOpenCrash = { crashId ->
                             showNotificationsSheet = false
                             onNavigate(Screen.CrashDetail(crashId))

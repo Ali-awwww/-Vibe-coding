@@ -47,6 +47,12 @@
     <string name="dashboard_notifications_title">Notifications</string>
     <string name="dashboard_mark_all_read">Mark all read</string>
     <string name="dashboard_clear_notifications">Clear</string>
+    <string name="dashboard_notification_action_failed">Could not update notifications. Check your connection and try again.</string>
+    <string name="dashboard_dismiss_notification_error">Dismiss notification error</string>
+    <string name="dashboard_confirm_clear_title">Clear notifications?</string>
+    <string name="dashboard_confirm_clear_message">This permanently removes the notifications visible to this account.</string>
+    <string name="dashboard_confirm_clear">Clear notifications</string>
+    <string name="dashboard_cancel">Cancel</string>
     <string name="dashboard_no_notifications">No new notifications</string>
     <string name="dashboard_error_session_expired">Your cloud session expired. Sign in again to refresh project data.</string>
     <string name="dashboard_error_connection">Could not connect to the cloud service. Check your network and retry.</string>

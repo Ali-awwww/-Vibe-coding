@@ -7,6 +7,7 @@ import com.example.presentation.navigation.Screen
 import com.example.presentation.viewmodel.DashboardUiState
 import com.example.presentation.viewmodel.DashboardViewModel
 import com.example.presentation.ui.screens.dashboard.DeveloperSessionHeader
+import com.example.presentation.ui.screens.dashboard.DashboardNotificationsSheetContent
 import com.example.ui.theme.CrashIntelligenceTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,7 +34,7 @@ class DashboardScreenTest {
                     onNavigate = {},
                     onSelectProject = {},
                     onRefresh = {},
-                    onMarkNotificationRead = {},
+                    onMarkNotificationRead = { _, _ -> },
                     onMarkAllNotificationsRead = {},
                     onClearNotifications = {},
                     onSignOut = {},
@@ -63,7 +64,7 @@ class DashboardScreenTest {
                     onNavigate = {},
                     onSelectProject = {},
                     onRefresh = {},
-                    onMarkNotificationRead = {},
+                    onMarkNotificationRead = { _, _ -> },
                     onMarkAllNotificationsRead = {},
                     onClearNotifications = {},
                     onSignOut = {}
@@ -118,7 +119,7 @@ class DashboardScreenTest {
                     onNavigate = { navigatedRoutes.add(it) },
                     onSelectProject = {},
                     onRefresh = {},
-                    onMarkNotificationRead = {},
+                    onMarkNotificationRead = { _, _ -> },
                     onMarkAllNotificationsRead = {},
                     onClearNotifications = {},
                     onSignOut = {}
@@ -151,7 +152,7 @@ class DashboardScreenTest {
                     onNavigate = {},
                     onSelectProject = { selectedProject = it },
                     onRefresh = {},
-                    onMarkNotificationRead = {},
+                    onMarkNotificationRead = { _, _ -> },
                     onMarkAllNotificationsRead = {},
                     onClearNotifications = {},
                     onSignOut = {}
@@ -206,7 +207,7 @@ class DashboardScreenTest {
                     onNavigate = { navigatedRoutes.add(it) },
                     onSelectProject = { selectedProjectArg = it },
                     onRefresh = { retryClicked = true },
-                    onMarkNotificationRead = {},
+                    onMarkNotificationRead = { _, _ -> },
                     onMarkAllNotificationsRead = {},
                     onClearNotifications = {},
                     onSignOut = {}
@@ -259,5 +260,45 @@ class DashboardScreenTest {
             .performScrollToNode(hasTestTag("dashboard_crash_c1"))
         composeRule.onNodeWithTag("dashboard_crash_c1").performClick()
         assertEquals(Screen.CrashDetail("c1"), navigatedRoutes.last())
+    }
+
+    @Test
+    fun notificationActionsShowFailuresAndRequireConfirmationBeforeClearing() {
+        var clearCalls = 0
+        var dismissErrorCalls = 0
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                DashboardNotificationsSheetContent(
+                    uiState = DashboardUiState(
+                        notifications = listOf(
+                            SystemNotification(
+                                id = "n1",
+                                projectId = "p1",
+                                title = "Crash detected",
+                                message = "A crash needs review"
+                            )
+                        ),
+                        notificationActionError = DashboardViewModel.ERROR_NOTIFICATION_ACTION
+                    ),
+                    onMarkNotificationRead = { _, onSuccess -> onSuccess() },
+                    onMarkAllRead = {},
+                    onClearAll = { clearCalls++ },
+                    onOpenCrash = {},
+                    onDismissNotificationActionError = { dismissErrorCalls++ }
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("dashboard_notification_action_error").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Dismiss notification error").performClick()
+        assertEquals(1, dismissErrorCalls)
+
+        composeRule.onNodeWithTag("dashboard_clear_notifications").performClick()
+        composeRule.onNodeWithText("Clear notifications?").assertIsDisplayed()
+        assertEquals(0, clearCalls)
+
+        composeRule.onNodeWithTag("dashboard_confirm_clear_notifications").performClick()
+        assertEquals(1, clearCalls)
     }
 }

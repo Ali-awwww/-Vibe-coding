@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 
 class FakeAuthRepository(initialUser: UserAccount? = null) : AuthRepository {
     val userFlow = MutableStateFlow(initialUser)
@@ -52,6 +53,7 @@ class FakeCrashRepository : CrashRepository {
     var failNextLatestCrashesLoad: Throwable? = null
     var failNextCrashPageLoad: Throwable? = null
     var failNextWrite: Throwable? = null
+    var failNextNotificationAction: Throwable? = null
 
     var getAllApplicationsCalls = 0
     var getAllCrashesCalls = 0
@@ -254,10 +256,30 @@ class FakeCrashRepository : CrashRepository {
     override suspend fun verifyFix(crashId: String, fixSuggestionId: String?, newVersion: String, buildId: String, scenarioName: String, simulatedOutcome: VerificationStatus?): Result<CrashVerificationRecord> = Result.failure(UnsupportedOperationException())
     override suspend fun addVerificationRecord(record: CrashVerificationRecord) {}
     override fun getNotifications(): Flow<List<SystemNotification>> = notifications
-    override fun getNotificationsForProject(projectId: String): Flow<List<SystemNotification>> = notifications
-    override fun getUnreadNotificationCount(): Flow<Int> = flowOf(notifications.value.count { !it.isRead })
-    override suspend fun addNotification(notification: SystemNotification) {}
-    override suspend fun markNotificationAsRead(id: String) {}
-    override suspend fun markAllNotificationsAsRead() {}
-    override suspend fun clearNotifications() {}
+    override fun getNotificationsForProject(projectId: String): Flow<List<SystemNotification>> =
+        notifications.map { records -> records.filter { it.projectId == projectId } }
+    override fun getUnreadNotificationCount(): Flow<Int> =
+        notifications.map { records -> records.count { !it.isRead } }
+    override suspend fun addNotification(notification: SystemNotification) {
+        throwNextNotificationActionFailure()
+        notifications.update { records -> records + notification }
+    }
+    override suspend fun markNotificationAsRead(id: String) {
+        throwNextNotificationActionFailure()
+        notifications.update { records -> records.map { if (it.id == id) it.copy(isRead = true) else it } }
+    }
+    override suspend fun markAllNotificationsAsRead() {
+        throwNextNotificationActionFailure()
+        notifications.update { records -> records.map { it.copy(isRead = true) } }
+    }
+    override suspend fun clearNotifications() {
+        throwNextNotificationActionFailure()
+        notifications.value = emptyList()
+    }
+
+    private fun throwNextNotificationActionFailure() {
+        val failure = failNextNotificationAction ?: return
+        failNextNotificationAction = null
+        throw failure
+    }
 }
