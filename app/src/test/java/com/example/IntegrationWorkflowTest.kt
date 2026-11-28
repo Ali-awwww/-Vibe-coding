@@ -76,6 +76,10 @@ class IntegrationWorkflowTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
             .allowMainThreadQueries()
+            // Keep Room's suspend DAO work on the test scheduler so advanceUntilIdle()
+            // observes the completed write before assertions read the in-memory database.
+            .setQueryExecutor { command -> command.run() }
+            .setTransactionExecutor { command -> command.run() }
             .build()
 
         val symbolicationRepo = SymbolicationRepositoryImpl(db.crashDao())

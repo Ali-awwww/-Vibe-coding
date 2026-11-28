@@ -174,7 +174,7 @@ class LiveTestingAvailabilityTest {
     }
 
     @Test
-    fun activeAgentTransportEnablesStartAndConnectButtons() {
+    fun onlineAgentEnablesStartAndHidesConnectButton() {
         val application = Application(
             id = "app-live",
             projectId = "project-live",
@@ -198,6 +198,37 @@ class LiveTestingAvailabilityTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("live_testing_start_button").assertIsEnabled()
+        assertTrue(
+            composeRule.onAllNodesWithTag("live_testing_connect_agent_button")
+                .fetchSemanticsNodes().isEmpty()
+        )
+    }
+
+    @Test
+    fun offlineAgentWithAvailableTransportShowsConnectAndDisablesStart() {
+        val application = Application(
+            id = "app-live",
+            projectId = "project-live",
+            name = "Live app",
+            packageName = "com.example.live",
+            agentConnectionStatus = AgentConnectionStatus.OFFLINE
+        )
+
+        composeRule.setContent {
+            val navController = rememberNavController()
+            CrashIntelligenceTheme(darkTheme = true) {
+                ApplicationCard(
+                    application = application,
+                    navController = navController,
+                    onStartTesting = {},
+                    onConnectAgent = {},
+                    agentTransportAvailable = true
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("live_testing_start_button").assertIsNotEnabled()
         composeRule.onNodeWithTag("live_testing_connect_agent_button").assertIsDisplayed().assertIsEnabled()
     }
 
