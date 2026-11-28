@@ -27,13 +27,13 @@ object UpdateChecker {
      * الإصدار الحالي للتطبيق.
      * يجب رفع هذا الرقم مع كل إصدار جديد (ومعه versionName في app/build.gradle.kts).
      */
-    const val CURRENT_VERSION = "1.0.7"
+    const val CURRENT_VERSION = "1.0.8"
 
     /** اسم المستودع كما يظهر في حقل repo ضمن واجهة أحدث الإصدارات. */
     const val REPO_SLUG = "-Vibe-coding"
 
     private const val LATEST_URL = "https://apps-showcase.pages.dev/api/latest"
-    private const val FETCH_TIMEOUT_MS = 8000
+    private const val FETCH_TIMEOUT_MS = 30000
     private const val PREFS_NAME = "app_update_check"
     private const val KEY_LAST_CHECK_DATE = "last_check_date"
     private const val KEY_DISMISSED_DATE = "dismissed_date"
