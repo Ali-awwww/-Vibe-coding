@@ -1,6 +1,7 @@
 package com.example.presentation.viewmodel
 
 import com.example.domain.model.*
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -117,6 +118,37 @@ class DashboardViewModelTest {
         assertNull(viewModel.uiState.value.error)
         assertNull(viewModel.uiState.value.notificationActionError)
         assertEquals(1, viewModel.uiState.value.projectCount)
+    }
+
+    @Test
+    fun accountSwitchCancelsInFlightNotificationActionAndSuppressesItsCallback() = runTest {
+        authRepo.userFlow.value = UserAccount(id = "user-1", email = "first@vibe.io")
+        crashRepo.projects.value = listOf(Project(id = "p1", name = "First", ownerId = "user-1"))
+        crashRepo.notifications.value = listOf(
+            SystemNotification(id = "n1", projectId = "p1", title = "Crash", message = "Review crash")
+        )
+        val actionGate = CompletableDeferred<Unit>()
+        crashRepo.notificationActionGate = actionGate
+
+        val viewModel = DashboardViewModel(crashRepo, authRepo)
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+        var successCallbacks = 0
+
+        viewModel.markNotificationAsRead("n1") { successCallbacks++ }
+        assertTrue(viewModel.uiState.value.isNotificationActionInProgress)
+
+        authRepo.userFlow.value = UserAccount(id = "user-2", email = "second@vibe.io")
+        crashRepo.projects.value = listOf(Project(id = "p2", name = "Second", ownerId = "user-2"))
+        advanceUntilIdle()
+
+        assertFalse(viewModel.uiState.value.isNotificationActionInProgress)
+        assertNull(viewModel.uiState.value.notificationActionError)
+        assertFalse(crashRepo.notifications.value.single().isRead)
+        assertEquals(0, successCallbacks)
+
+        actionGate.complete(Unit)
+        advanceUntilIdle()
+        assertEquals(0, successCallbacks)
     }
 
     @Test
