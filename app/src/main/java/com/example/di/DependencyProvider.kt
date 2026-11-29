@@ -119,7 +119,9 @@ object DependencyProvider {
                 context.applicationContext,
                 AppDatabase::class.java,
                 "crash_intelligence_db"
-            ).fallbackToDestructiveMigration().build()
+            ).addMigrations(AppDatabase.MIGRATION_21_22)
+                .fallbackToDestructiveMigration()
+                .build()
             database = instance
             instance
         }
