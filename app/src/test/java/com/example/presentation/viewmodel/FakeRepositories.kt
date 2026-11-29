@@ -6,6 +6,7 @@ import com.example.domain.repository.CrashRepository
 import com.example.domain.repository.CrashPage
 import com.example.domain.repository.CrashPageCursor
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
@@ -54,6 +55,7 @@ class FakeCrashRepository : CrashRepository {
     var failNextCrashPageLoad: Throwable? = null
     var failNextWrite: Throwable? = null
     var failNextNotificationAction: Throwable? = null
+    var notificationActionGate: CompletableDeferred<Unit>? = null
 
     var getAllApplicationsCalls = 0
     var getAllCrashesCalls = 0
@@ -266,6 +268,9 @@ class FakeCrashRepository : CrashRepository {
     }
     override suspend fun markNotificationAsRead(id: String) {
         throwNextNotificationActionFailure()
+        val gate = notificationActionGate
+        notificationActionGate = null
+        gate?.await()
         notifications.update { records -> records.map { if (it.id == id) it.copy(isRead = true) else it } }
     }
     override suspend fun markAllNotificationsAsRead() {
