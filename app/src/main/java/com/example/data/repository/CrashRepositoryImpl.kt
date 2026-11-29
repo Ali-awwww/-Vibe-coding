@@ -2230,13 +2230,22 @@ class CrashRepositoryImpl(
                 fs.collection("users").document(uid).collection("notifications")
                     .orderBy("timestamp", Query.Direction.DESCENDING)
                     .snapshots()
-                    .map { snapshot -> snapshot.toObjects(SystemNotification::class.java).filter { it.projectId.isBlank() || it.projectId in projectIds } }
+                    .map { snapshot ->
+                        snapshot.toObjects(SystemNotification::class.java)
+                            .map { it.copy(ownerUserId = uid) }
+                            .filter { it.projectId.isBlank() || it.projectId in projectIds }
+                    }
             )
         } else {
-            emitAll(crashDao.getNotifications().map { notifications -> notifications.filter { it.projectId.isBlank() || it.projectId in projectIds } })
+            emitAll(
+                crashDao.getNotificationsForUser(uid).map { notifications ->
+                    notifications.filter { it.projectId.isBlank() || it.projectId in projectIds }
+                }
+            )
         }
     }
     override fun getNotificationsForProject(projectId: String): Flow<List<SystemNotification>> = flow {
+        val uid = requireProjectUserId()
         val projectIds = currentUserProjectIds()
         if (projectId !in projectIds) {
             emit(emptyList())
@@ -2244,15 +2253,16 @@ class CrashRepositoryImpl(
         }
         val fs = firestore
         if (fs != null) {
-            val uid = requireUserId()
             emitAll(
                 fs.collection("users").document(uid).collection("notifications")
                     .whereEqualTo("projectId", projectId)
                     .snapshots()
-                    .map { it.toObjects(SystemNotification::class.java) }
+                    .map { snapshot ->
+                        snapshot.toObjects(SystemNotification::class.java).map { it.copy(ownerUserId = uid) }
+                    }
             )
         } else {
-            emitAll(crashDao.getNotificationsForProject(projectId))
+            emitAll(crashDao.getNotificationsForUserAndProject(uid, projectId))
         }
     }
     override fun getUnreadNotificationCount(): Flow<Int> =
@@ -2260,11 +2270,14 @@ class CrashRepositoryImpl(
     override suspend fun addNotification(notification: SystemNotification) {
         val uid = requireProjectUserId()
         val projectIds = currentUserProjectIds()
+        if (notification.ownerUserId.isNotBlank() && notification.ownerUserId != uid) {
+            throw SecurityException("A notification cannot be created for another account.")
+        }
         if (notification.projectId.isNotBlank() && notification.projectId !in projectIds) {
             throw SecurityException("Cannot create a notification for a project outside the active account.")
         }
         val id = if (notification.id.isEmpty()) UUID.randomUUID().toString() else notification.id
-        val scopedNotification = notification.copy(id = id)
+        val scopedNotification = notification.copy(id = id, ownerUserId = uid)
         firestore?.collection("users")?.document(uid)?.collection("notifications")?.document(id)
             ?.let { ref ->
                 try {
@@ -2280,7 +2293,7 @@ class CrashRepositoryImpl(
     }
     override suspend fun markNotificationAsRead(id: String) {
         val uid = requireProjectUserId()
-        val projectIds = currentUserProjectIds()
+        val projectIds = currentUserProjectIds().toList()
         val visibleNotification = getNotifications().first().firstOrNull { it.id == id }
         if (visibleNotification == null) {
             throw SecurityException("Notification does not belong to the active account.")
@@ -2296,11 +2309,7 @@ class CrashRepositoryImpl(
                     throw e
                 }
             }
-        if (visibleNotification?.projectId.isNullOrBlank()) {
-            crashDao.markNotificationAsRead(id)
-        } else {
-            crashDao.markNotificationAsReadForProjectsOrGlobal(id, projectIds.toList())
-        }
+        crashDao.markNotificationAsReadForUserAndScope(id, uid, projectIds)
     }
     override suspend fun markAllNotificationsAsRead() {
         val uid = requireProjectUserId()
@@ -2323,7 +2332,7 @@ class CrashRepositoryImpl(
                 throw e
             }
         }
-        crashDao.markAllNotificationsAsReadForProjectsOrGlobal(projectIds)
+        crashDao.markAllNotificationsAsReadForUserAndScope(uid, projectIds)
     }
     override suspend fun clearNotifications() {
         val uid = requireProjectUserId()
@@ -2345,7 +2354,7 @@ class CrashRepositoryImpl(
                 throw e
             }
         }
-        crashDao.clearNotificationsForProjectsOrGlobal(projectIds)
+        crashDao.clearNotificationsForUserAndScope(uid, projectIds)
     }
     private fun truncateText(text: String, maxLength: Int): String {
         if (text.length <= maxLength) return text
