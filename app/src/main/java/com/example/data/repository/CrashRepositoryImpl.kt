@@ -499,17 +499,27 @@ class CrashRepositoryImpl(
     }
 
     override fun getSimulatedQaReports(projectId: String?, applicationId: String?): Flow<List<CrashReport>> = flow {
-        val uid = runCatching { requireUserId() }.getOrNull()
+        val uid = try {
+            requireProjectUserId()
+        } catch (_: IllegalStateException) {
+            emit(emptyList())
+            return@flow
+        }
+        val projectIds = getProjectsForUser(uid).first().map { it.id }.toSet()
+        if (projectIds.isEmpty() || (projectId != null && projectId !in projectIds)) {
+            emit(emptyList())
+            return@flow
+        }
         val localFlow = crashDao.getSimulatedQaReports().map { reports ->
             reports.filter { report ->
-                (uid == null || report.userId.isBlank() || report.userId == uid) &&
+                report.projectId in projectIds &&
                     (projectId == null || report.projectId == projectId) &&
                     (applicationId == null || report.applicationId == applicationId) &&
                     report.isSimulatedQa()
             }.sortedByDescending { it.timestamp }
         }
         val fs = firestore
-        if (fs == null || uid == null) {
+        if (fs == null) {
             emitAll(localFlow)
             return@flow
         }
@@ -522,7 +532,8 @@ class CrashRepositoryImpl(
                 .map { snapshot ->
                     snapshot.toObjects(CrashReport::class.java)
                         .filter {
-                            (applicationId == null || it.applicationId == applicationId) &&
+                            it.projectId in projectIds &&
+                                (applicationId == null || it.applicationId == applicationId) &&
                                 it.isSimulatedQa()
                         }
                 }
@@ -535,7 +546,8 @@ class CrashRepositoryImpl(
                 .map { snapshot ->
                     snapshot.toObjects(CrashReport::class.java)
                         .filter {
-                            (applicationId == null || it.applicationId == applicationId) &&
+                            it.projectId in projectIds &&
+                                (applicationId == null || it.applicationId == applicationId) &&
                                 it.isSimulatedQa()
                         }
                 }
