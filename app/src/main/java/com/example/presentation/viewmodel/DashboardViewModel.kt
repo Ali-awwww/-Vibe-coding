@@ -51,6 +51,10 @@ class DashboardViewModel(
     private val dashboardDataState: StateFlow<DashboardUiState> = authRepository.currentUser
         .map { user -> user?.takeIf { it.id.isNotBlank() } }
         .distinctUntilChangedBy { it?.id }
+        .onEach {
+            _selectedProjectId.value = null
+            _notificationActionError.value = null
+        }
         .flatMapLatest { user ->
             if (user == null) {
                 flowOf(
