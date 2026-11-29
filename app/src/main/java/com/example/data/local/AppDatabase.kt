@@ -1,6 +1,8 @@
 package com.example.data.local
 
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.domain.model.*
 import kotlinx.coroutines.flow.Flow
 
@@ -292,45 +294,24 @@ interface CrashDao {
     @Query("DELETE FROM crash_verifications WHERE id = :id")
     suspend fun deleteVerification(id: String)
 
-    // Notifications
-    @Query("SELECT * FROM notifications ORDER BY timestamp DESC")
-    fun getNotifications(): Flow<List<SystemNotification>>
+    // Notifications are always scoped to the authenticated account in the local cache.
+    @Query("SELECT * FROM notifications WHERE ownerUserId = :userId ORDER BY timestamp DESC")
+    fun getNotificationsForUser(userId: String): Flow<List<SystemNotification>>
 
-    @Query("SELECT * FROM notifications WHERE projectId = :projectId ORDER BY timestamp DESC")
-    fun getNotificationsForProject(projectId: String): Flow<List<SystemNotification>>
-
-    @Query("SELECT COUNT(*) FROM notifications WHERE isRead = 0")
-    fun getUnreadNotificationCount(): Flow<Int>
+    @Query("SELECT * FROM notifications WHERE ownerUserId = :userId AND projectId = :projectId ORDER BY timestamp DESC")
+    fun getNotificationsForUserAndProject(userId: String, projectId: String): Flow<List<SystemNotification>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertNotification(notification: SystemNotification)
 
-    @Query("UPDATE notifications SET isRead = 1 WHERE id = :id")
-    suspend fun markNotificationAsRead(id: String)
+    @Query("UPDATE notifications SET isRead = 1 WHERE ownerUserId = :userId AND id = :id AND (projectId = '' OR projectId IN (:projectIds))")
+    suspend fun markNotificationAsReadForUserAndScope(id: String, userId: String, projectIds: List<String>)
 
-    @Query("UPDATE notifications SET isRead = 1 WHERE id = :id AND projectId IN (:projectIds)")
-    suspend fun markNotificationAsReadForProjects(id: String, projectIds: List<String>)
+    @Query("UPDATE notifications SET isRead = 1 WHERE ownerUserId = :userId AND (projectId = '' OR projectId IN (:projectIds))")
+    suspend fun markAllNotificationsAsReadForUserAndScope(userId: String, projectIds: List<String>)
 
-    @Query("UPDATE notifications SET isRead = 1 WHERE id = :id AND (projectId = '' OR projectId IN (:projectIds))")
-    suspend fun markNotificationAsReadForProjectsOrGlobal(id: String, projectIds: List<String>)
-
-    @Query("UPDATE notifications SET isRead = 1")
-    suspend fun markAllNotificationsAsRead()
-
-    @Query("UPDATE notifications SET isRead = 1 WHERE projectId IN (:projectIds)")
-    suspend fun markAllNotificationsAsReadForProjects(projectIds: List<String>)
-
-    @Query("UPDATE notifications SET isRead = 1 WHERE projectId = '' OR projectId IN (:projectIds)")
-    suspend fun markAllNotificationsAsReadForProjectsOrGlobal(projectIds: List<String>)
-
-    @Query("DELETE FROM notifications")
-    suspend fun clearNotifications()
-
-    @Query("DELETE FROM notifications WHERE projectId IN (:projectIds)")
-    suspend fun clearNotificationsForProjects(projectIds: List<String>)
-
-    @Query("DELETE FROM notifications WHERE projectId = '' OR projectId IN (:projectIds)")
-    suspend fun clearNotificationsForProjectsOrGlobal(projectIds: List<String>)
+    @Query("DELETE FROM notifications WHERE ownerUserId = :userId AND (projectId = '' OR projectId IN (:projectIds))")
+    suspend fun clearNotificationsForUserAndScope(userId: String, projectIds: List<String>)
 }
 
 @Dao
@@ -491,7 +472,7 @@ interface AIProviderDao {
         PendingApproval::class,
         TeamUsageRecord::class
     ],
-    version = 21,
+    version = 22,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -499,4 +480,18 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun crashDao(): CrashDao
     abstract fun aiProviderDao(): AIProviderDao
     abstract fun vibeStudioDao(): VibeStudioDao
+
+    companion object {
+        /**
+         * Legacy notification rows have no trustworthy account owner. Purge only that
+         * derived cache rather than assigning old notifications to whichever account
+         * happens to sign in after the upgrade.
+         */
+        val MIGRATION_21_22 = object : Migration(21, 22) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE notifications ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''")
+                database.execSQL("DELETE FROM notifications")
+            }
+        }
+    }
 }
