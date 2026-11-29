@@ -87,6 +87,39 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun accountSwitchClearsPreviousProjectScopeAndNotificationError() = runTest {
+        authRepo.userFlow.value = UserAccount(id = "user-1", email = "first@vibe.io")
+        crashRepo.projects.value = listOf(Project(id = "p1", name = "First", ownerId = "user-1"))
+        crashRepo.notifications.value = listOf(
+            SystemNotification(id = "n1", projectId = "p1", title = "Crash", message = "Review crash")
+        )
+
+        val viewModel = DashboardViewModel(crashRepo, authRepo)
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+
+        viewModel.selectProject("p1")
+        assertEquals("p1", viewModel.uiState.value.selectedProjectId)
+
+        crashRepo.failNextNotificationAction = IllegalStateException("private provider detail")
+        viewModel.markNotificationAsRead("n1")
+        advanceUntilIdle()
+        assertEquals(
+            DashboardViewModel.ERROR_NOTIFICATION_ACTION,
+            viewModel.uiState.value.notificationActionError
+        )
+
+        authRepo.userFlow.value = UserAccount(id = "user-2", email = "second@vibe.io")
+        crashRepo.projects.value = listOf(Project(id = "p2", name = "Second", ownerId = "user-2"))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.uiState.value.isAuthenticated)
+        assertNull(viewModel.uiState.value.selectedProjectId)
+        assertNull(viewModel.uiState.value.error)
+        assertNull(viewModel.uiState.value.notificationActionError)
+        assertEquals(1, viewModel.uiState.value.projectCount)
+    }
+
+    @Test
     fun `crash summary counts all authorized reports and shows the newest ten in order`() = runTest {
         authRepo.userFlow.value = UserAccount(id = "user-1", email = "dev@vibe.io")
         crashRepo.projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "user-1"))
