@@ -267,18 +267,49 @@ class ComprehensiveSecurityAndCrashTest {
         dao.insertIssue(Issue(id = "local_issue_a", projectId = "local_project_a", title = "Owned issue"))
         dao.insertIssue(Issue(id = "local_issue_b", projectId = "local_project_b", title = "Foreign issue"))
         dao.insertNotification(
-            SystemNotification(id = "local_notification_a", projectId = "local_project_a", title = "Owned", message = "A")
+            SystemNotification(
+                id = "local_notification_a",
+                projectId = "local_project_a",
+                ownerUserId = userA,
+                title = "Owned",
+                message = "A"
+            )
         )
         dao.insertNotification(
-            SystemNotification(id = "local_notification_b", projectId = "local_project_b", title = "Foreign", message = "B")
+            SystemNotification(
+                id = "local_notification_b",
+                projectId = "local_project_b",
+                ownerUserId = userB,
+                title = "Foreign",
+                message = "B"
+            )
+        )
+        dao.insertNotification(
+            SystemNotification(
+                id = "local_global_notification_a",
+                ownerUserId = userA,
+                title = "Owned global",
+                message = "A"
+            )
+        )
+        dao.insertNotification(
+            SystemNotification(
+                id = "local_global_notification_b",
+                ownerUserId = userB,
+                title = "Foreign global",
+                message = "B"
+            )
         )
 
         activeUserId = userA
 
         assertEquals(setOf("local_crash_a"), crashRepository.getAllCrashes().first().map { it.id }.toSet())
         assertEquals(setOf("local_issue_a"), crashRepository.getAllIssues().first().map { it.id }.toSet())
-        assertEquals(setOf("local_notification_a"), crashRepository.getNotifications().first().map { it.id }.toSet())
-        assertEquals(1, crashRepository.getUnreadNotificationCount().first())
+        assertEquals(
+            setOf("local_notification_a", "local_global_notification_a"),
+            crashRepository.getNotifications().first().map { it.id }.toSet()
+        )
+        assertEquals(2, crashRepository.getUnreadNotificationCount().first())
 
         assertTrue(crashRepository.getLatestCrashes("local_project_b").first().isEmpty())
         assertNull(crashRepository.getCrashDetails("local_crash_b").first())
@@ -293,19 +324,48 @@ class ComprehensiveSecurityAndCrashTest {
         }
         assertTrue(foreignNotificationWrite.isFailure)
 
+        val foreignOwnerNotificationWrite = runCatching {
+            crashRepository.addNotification(
+                SystemNotification(
+                    id = "foreign_owner_write",
+                    ownerUserId = userB,
+                    title = "Foreign global",
+                    message = "B"
+                )
+            )
+        }
+        assertTrue(foreignOwnerNotificationWrite.isFailure)
+
         val foreignNotificationRead = runCatching {
             crashRepository.markNotificationAsRead("local_notification_b")
         }
         assertTrue(foreignNotificationRead.isFailure)
-        assertFalse(dao.getNotificationsForProject("local_project_b").first().single().isRead)
+        val foreignGlobalNotificationRead = runCatching {
+            crashRepository.markNotificationAsRead("local_global_notification_b")
+        }
+        assertTrue(foreignGlobalNotificationRead.isFailure)
+        assertFalse(
+            dao.getNotificationsForUserAndProject(userB, "local_project_b").first().single().isRead
+        )
+        assertFalse(
+            dao.getNotificationsForUser(userB).first().single { it.id == "local_global_notification_b" }.isRead
+        )
 
         crashRepository.markAllNotificationsAsRead()
-        assertTrue(dao.getNotificationsForProject("local_project_a").first().single().isRead)
-        assertFalse(dao.getNotificationsForProject("local_project_b").first().single().isRead)
+        assertTrue(dao.getNotificationsForUser(userA).first().all { it.isRead })
+        assertTrue(dao.getNotificationsForUser(userB).first().none { it.isRead })
 
         crashRepository.clearNotifications()
-        assertTrue(dao.getNotificationsForProject("local_project_a").first().isEmpty())
-        assertEquals(1, dao.getNotificationsForProject("local_project_b").first().size)
+        assertTrue(dao.getNotificationsForUser(userA).first().isEmpty())
+        assertEquals(2, dao.getNotificationsForUser(userB).first().size)
+
+        activeUserId = userB
+        assertEquals(
+            setOf("local_notification_b", "local_global_notification_b"),
+            crashRepository.getNotifications().first().map { it.id }.toSet()
+        )
+        assertEquals(2, crashRepository.getUnreadNotificationCount().first())
+        activeUserId = userA
 
         // Writes and secondary repository surfaces must enforce the same owner boundary.
         val foreignCrashWrite = runCatching {
