@@ -232,6 +232,63 @@ class ComprehensiveSecurityAndCrashTest {
     }
 
     @Test
+    fun simulatedQaReportsRequireAnAuthenticatedOwnedProjectScope() = runTest(testDispatcher) {
+        val userA = "qa_user_a"
+        val userB = "qa_user_b"
+        activeUserId = userA
+        crashRepository.addProject(Project(id = "qa_project_a", name = "QA A", ownerId = userA))
+        activeUserId = userB
+        crashRepository.addProject(Project(id = "qa_project_b", name = "QA B", ownerId = userB))
+
+        val dao = database.crashDao()
+        dao.insertCrash(
+            CrashReport(
+                id = "qa_report_a",
+                projectId = "qa_project_a",
+                userId = userA,
+                isSimulatedQaReport = true,
+                exceptionType = "IllegalStateException",
+                message = "owned QA report"
+            )
+        )
+        dao.insertCrash(
+            CrashReport(
+                id = "qa_report_b",
+                projectId = "qa_project_b",
+                userId = userB,
+                isSimulatedQaReport = true,
+                exceptionType = "IllegalArgumentException",
+                message = "foreign QA report"
+            )
+        )
+        dao.insertCrash(
+            CrashReport(
+                id = "qa_legacy_unowned",
+                projectId = "qa_project_a",
+                userId = "",
+                isSimulatedQaReport = true,
+                exceptionType = "RuntimeException",
+                message = "legacy QA report in an owned project"
+            )
+        )
+
+        activeUserId = null
+        assertTrue(crashRepository.getSimulatedQaReports().first().isEmpty())
+
+        activeUserId = userA
+        assertEquals(
+            setOf("qa_report_a", "qa_legacy_unowned"),
+            crashRepository.getSimulatedQaReports().first().map { it.id }.toSet()
+        )
+
+        activeUserId = userB
+        assertEquals(
+            setOf("qa_report_b"),
+            crashRepository.getSimulatedQaReports().first().map { it.id }.toSet()
+        )
+    }
+
+    @Test
     fun `local cached data and notification mutations stay within active user projects`() = runTest(testDispatcher) {
         val userA = "local_user_a"
         val userB = "local_user_b"
