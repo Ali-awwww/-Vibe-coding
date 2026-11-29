@@ -1,5 +1,6 @@
 package com.example.domain.model
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.room.TypeConverter
@@ -547,6 +548,7 @@ enum class NotificationType {
 data class SystemNotification(
     @PrimaryKey val id: String = "",
     val projectId: String = "",
+    @ColumnInfo(defaultValue = "''") val ownerUserId: String = "",
     val title: String = "",
     val message: String = "",
     val type: NotificationType = NotificationType.CRASH_ALERT,
