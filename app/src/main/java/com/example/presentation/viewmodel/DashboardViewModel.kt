@@ -13,6 +13,7 @@ import com.example.domain.repository.AuthRepository
 import com.example.domain.repository.CrashRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -47,11 +48,17 @@ class DashboardViewModel(
     private val _refreshTrigger = MutableStateFlow(0)
     private val _notificationActionError = MutableStateFlow<String?>(null)
     private val _isNotificationActionInProgress = MutableStateFlow(false)
+    private var notificationActionJob: Job? = null
+    private var notificationActionGeneration = 0L
 
     private val dashboardDataState: StateFlow<DashboardUiState> = authRepository.currentUser
         .map { user -> user?.takeIf { it.id.isNotBlank() } }
         .distinctUntilChangedBy { it?.id }
         .onEach {
+            notificationActionGeneration += 1
+            notificationActionJob?.cancel()
+            notificationActionJob = null
+            _isNotificationActionInProgress.value = false
             _selectedProjectId.value = null
             _notificationActionError.value = null
         }
@@ -226,8 +233,9 @@ class DashboardViewModel(
         action: suspend () -> Unit
     ) {
         if (!_isNotificationActionInProgress.compareAndSet(false, true)) return
+        val generation = notificationActionGeneration
         _notificationActionError.value = null
-        viewModelScope.launch {
+        val job = viewModelScope.launch {
             var succeeded = false
             try {
                 action()
@@ -235,11 +243,22 @@ class DashboardViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                _notificationActionError.value = ERROR_NOTIFICATION_ACTION
+                if (generation == notificationActionGeneration) {
+                    _notificationActionError.value = ERROR_NOTIFICATION_ACTION
+                }
             } finally {
+                if (generation == notificationActionGeneration) {
+                    _isNotificationActionInProgress.value = false
+                }
+            }
+            if (succeeded && generation == notificationActionGeneration) onSuccess()
+        }
+        notificationActionJob = job
+        job.invokeOnCompletion {
+            if (notificationActionJob === job) notificationActionJob = null
+            if (generation == notificationActionGeneration) {
                 _isNotificationActionInProgress.value = false
             }
-            if (succeeded) onSuccess()
         }
     }
 
