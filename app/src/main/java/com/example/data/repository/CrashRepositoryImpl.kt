@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import java.security.MessageDigest
 import java.util.UUID
 import com.google.firebase.auth.FirebaseAuth
@@ -1467,33 +1468,32 @@ class CrashRepositoryImpl(
 
     // AI Fix Assistant Implementation
     override fun getFixSuggestions(crashId: String): Flow<List<FixSuggestion>> = flow {
-        val authorizedCrash = getCrashDetails(crashId).first()
-        if (authorizedCrash == null) {
-            emit(emptyList())
-            return@flow
-        }
+        val uid = requireProjectUserId()
         val fs = firestore
-        if (fs != null) {
-            val uid = requireUserId()
-            val collectionPath = "users/$uid/projects/${authorizedCrash.projectId}/fix_suggestions"
-            emitAll(
-                fs.collection("users").document(uid)
-                    .collection("projects").document(authorizedCrash.projectId)
-                    .collection("fix_suggestions")
-                    .whereEqualTo("crashId", crashId)
-                    .snapshots()
-                    .map { snapshot ->
-                        snapshot.toObjects(FixSuggestion::class.java)
-                            .sortedByDescending { it.createdAt }
-                    }
-                    .catch { e ->
-                        handleFirestoreError(e, OperationType.LIST, collectionPath)
-                        throw e
-                    }
-            )
-        } else {
-            emitAll(crashDao.getFixSuggestions(crashId))
-        }
+        emitAll(
+            getCrashDetails(crashId).flatMapLatest { authorizedCrash ->
+                if (authorizedCrash == null) {
+                    flow { emit(emptyList<FixSuggestion>()) }
+                } else if (fs != null) {
+                    val collectionPath = "users/$uid/projects/${authorizedCrash.projectId}/fix_suggestions"
+                    fs.collection("users").document(uid)
+                        .collection("projects").document(authorizedCrash.projectId)
+                        .collection("fix_suggestions")
+                        .whereEqualTo("crashId", crashId)
+                        .snapshots()
+                        .map { snapshot ->
+                            snapshot.toObjects(FixSuggestion::class.java)
+                                .sortedByDescending { it.createdAt }
+                        }
+                        .catch { e ->
+                            handleFirestoreError(e, OperationType.LIST, collectionPath)
+                            throw e
+                        }
+                } else {
+                    crashDao.getFixSuggestions(crashId)
+                }
+            }
+        )
     }
 
     private fun fixSuggestionToFirestoreMap(fix: FixSuggestion): Map<String, Any?> = buildMap {

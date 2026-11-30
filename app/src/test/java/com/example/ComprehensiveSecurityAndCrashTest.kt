@@ -556,6 +556,15 @@ class ComprehensiveSecurityAndCrashTest {
                 crashId = "audit_scope_crash"
             )
         )
+        dao.insertFixSuggestion(
+            FixSuggestion(
+                id = "scope_fix_suggestion",
+                crashId = "audit_scope_crash",
+                originalCode = "throw oldError()",
+                suggestedCode = "throw newError()",
+                explanation = "Scoped fix suggestion"
+            )
+        )
         dao.insertCrash(
             CrashReport(
                 id = "scope_qa_report",
@@ -574,6 +583,7 @@ class ComprehensiveSecurityAndCrashTest {
         val projectVerifications = MutableStateFlow<List<CrashVerificationRecord>>(emptyList())
         val crashVerifications = MutableStateFlow<List<CrashVerificationRecord>>(emptyList())
         val qaReports = MutableStateFlow<List<CrashReport>>(emptyList())
+        val fixSuggestions = MutableStateFlow<List<FixSuggestion>>(emptyList())
         backgroundScope.launch(testDispatcher) {
             crashRepository.getProjectMembers(projectId).collect { members.value = it }
         }
@@ -595,6 +605,9 @@ class ComprehensiveSecurityAndCrashTest {
         backgroundScope.launch(testDispatcher) {
             crashRepository.getSimulatedQaReports().collect { qaReports.value = it }
         }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getFixSuggestions("audit_scope_crash").collect { fixSuggestions.value = it }
+        }
 
         members.first { it.singleOrNull()?.userId == "member_user" }
         projectAudit.first { it.singleOrNull()?.id == "scope_audit_log" }
@@ -603,6 +616,7 @@ class ComprehensiveSecurityAndCrashTest {
         projectVerifications.first { it.singleOrNull()?.id == "scope_verification" }
         crashVerifications.first { it.singleOrNull()?.id == "scope_verification" }
         qaReports.first { it.singleOrNull()?.id == "scope_qa_report" }
+        fixSuggestions.first { it.singleOrNull()?.id == "scope_fix_suggestion" }
 
         dao.deleteProject(projectId)
 
@@ -613,6 +627,7 @@ class ComprehensiveSecurityAndCrashTest {
         projectVerifications.first { it.isEmpty() }
         crashVerifications.first { it.isEmpty() }
         qaReports.first { it.isEmpty() }
+        fixSuggestions.first { it.isEmpty() }
     }
 
     @Test
