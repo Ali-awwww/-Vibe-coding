@@ -281,6 +281,35 @@ class DashboardViewModelTest {
     }
 
     @Test
+    fun dashboardDerivesUnreadCountFromSingleNotificationSubscription() = runTest {
+        authRepo.userFlow.value = UserAccount(id = "user-1", email = "dev@vibe.io")
+        crashRepo.projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "user-1"))
+        crashRepo.notifications.value = listOf(
+            SystemNotification(id = "read", projectId = "p1", title = "Read", message = "Done", isRead = true),
+            SystemNotification(id = "unread", projectId = "p1", title = "Unread", message = "Review", isRead = false)
+        )
+
+        val viewModel = DashboardViewModel(crashRepo, authRepo)
+        backgroundScope.launch(testDispatcher) { viewModel.uiState.collect {} }
+
+        assertEquals(1, crashRepo.getNotificationsCalls)
+        assertEquals(0, crashRepo.getUnreadNotificationCountCalls)
+        assertEquals(1, viewModel.uiState.value.unreadNotificationCount)
+
+        crashRepo.notifications.value = crashRepo.notifications.value + SystemNotification(
+            id = "unread-2",
+            projectId = "p1",
+            title = "Second unread",
+            message = "Review too",
+            isRead = false
+        )
+
+        assertEquals(2, viewModel.uiState.value.unreadNotificationCount)
+        assertEquals(1, crashRepo.getNotificationsCalls)
+        assertEquals(0, crashRepo.getUnreadNotificationCountCalls)
+    }
+
+    @Test
     fun notificationMutationsExposeSafeFailuresAndUpdateReactiveState() = runTest {
         authRepo.userFlow.value = UserAccount(id = "user-1", email = "dev@vibe.io")
         crashRepo.projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "user-1"))

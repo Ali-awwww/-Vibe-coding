@@ -68,6 +68,8 @@ class FakeCrashRepository : CrashRepository {
     var lastLatestCrashApplicationId: String? = null
     var getAllIssuesCalls = 0
     var getProjectsForUserCalls = 0
+    var getNotificationsCalls = 0
+    var getUnreadNotificationCountCalls = 0
 
     override fun getProjects(): Flow<List<Project>> = projects
 
@@ -257,11 +259,16 @@ class FakeCrashRepository : CrashRepository {
     override suspend fun getVerificationById(id: String): CrashVerificationRecord? = null
     override suspend fun verifyFix(crashId: String, fixSuggestionId: String?, newVersion: String, buildId: String, scenarioName: String, simulatedOutcome: VerificationStatus?): Result<CrashVerificationRecord> = Result.failure(UnsupportedOperationException())
     override suspend fun addVerificationRecord(record: CrashVerificationRecord) {}
-    override fun getNotifications(): Flow<List<SystemNotification>> = notifications
+    override fun getNotifications(): Flow<List<SystemNotification>> {
+        getNotificationsCalls++
+        return notifications
+    }
     override fun getNotificationsForProject(projectId: String): Flow<List<SystemNotification>> =
         notifications.map { records -> records.filter { it.projectId == projectId } }
-    override fun getUnreadNotificationCount(): Flow<Int> =
-        notifications.map { records -> records.count { !it.isRead } }
+    override fun getUnreadNotificationCount(): Flow<Int> {
+        getUnreadNotificationCountCalls++
+        return notifications.map { records -> records.count { !it.isRead } }
+    }
     override suspend fun addNotification(notification: SystemNotification) {
         throwNextNotificationActionFailure()
         notifications.update { records -> records + notification }

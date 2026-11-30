@@ -75,11 +75,8 @@ class DashboardViewModel(
             } else {
                 _refreshTrigger.flatMapLatest {
                     val projectsFlow = projectsForAuthenticatedUser(user.id, repository::getProjectsForUser)
-                    val notifsFlow = combine(
-                        repository.getNotifications(),
-                        repository.getUnreadNotificationCount()
-                    ) { notifs, unread ->
-                        notifs to unread
+                    val notifsFlow = repository.getNotifications().map { notifications ->
+                        notifications to notifications.count { !it.isRead }
                     }
 
                     combine(
