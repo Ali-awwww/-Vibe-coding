@@ -60,6 +60,13 @@ service cloud.firestore {
              isEpochMillis(data.createdAt);
     }
 
+    function hasOwnedProject(userId, projectId) {
+      return isOwner(userId) &&
+             isValidId(projectId) &&
+             exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId)) &&
+             get(/databases/$(database)/documents/users/$(userId)/projects/$(projectId)).data.ownerId == userId;
+    }
+
     function isValidApplication(data, userId, projectId, applicationId) {
       return data.id == applicationId &&
              isValidId(data.id) &&
@@ -141,77 +148,77 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
 
       match /applications/{applicationId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(applicationId) && isValidApplication(incoming(), userId, projectId, applicationId);
-        allow update: if isOwner(userId) && isValidApplication(incoming(), userId, projectId, applicationId) &&
+        allow list, get: if hasOwnedProject(userId, projectId);
+        allow create: if hasOwnedProject(userId, projectId) && isValidId(applicationId) && isValidApplication(incoming(), userId, projectId, applicationId);
+        allow update: if hasOwnedProject(userId, projectId) && isValidApplication(incoming(), userId, projectId, applicationId) &&
                          incoming().id == existing().id &&
                          incoming().projectId == existing().projectId &&
                          incoming().ownerId == existing().ownerId &&
                          incoming().createdAt == existing().createdAt;
-        allow delete: if isOwner(userId);
+        allow delete: if hasOwnedProject(userId, projectId);
       }
 
       match /crashes/{crashId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(crashId) && isValidCrash(incoming(), userId, projectId, crashId);
-        allow update: if isOwner(userId) && isValidCrash(incoming(), userId, projectId, crashId) &&
+        allow list, get: if hasOwnedProject(userId, projectId);
+        allow create: if hasOwnedProject(userId, projectId) && isValidId(crashId) && isValidCrash(incoming(), userId, projectId, crashId);
+        allow update: if hasOwnedProject(userId, projectId) && isValidCrash(incoming(), userId, projectId, crashId) &&
                          incoming().id == existing().id &&
                          incoming().projectId == existing().projectId &&
                          incoming().applicationId == existing().applicationId &&
                          incoming().userId == existing().userId &&
                          incoming().timestamp == existing().timestamp;
-        allow delete: if isOwner(userId);
+        allow delete: if hasOwnedProject(userId, projectId);
       }
 
       match /issues/{issueId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(issueId) && isValidIssue(incoming(), userId, projectId, issueId);
-        allow update: if isOwner(userId) && isValidIssue(incoming(), userId, projectId, issueId) &&
+        allow list, get: if hasOwnedProject(userId, projectId);
+        allow create: if hasOwnedProject(userId, projectId) && isValidId(issueId) && isValidIssue(incoming(), userId, projectId, issueId);
+        allow update: if hasOwnedProject(userId, projectId) && isValidIssue(incoming(), userId, projectId, issueId) &&
                          incoming().id == existing().id &&
                          incoming().projectId == existing().projectId &&
                          incoming().ownerId == existing().ownerId &&
                          incoming().firstSeen == existing().firstSeen;
-        allow delete: if isOwner(userId);
+        allow delete: if hasOwnedProject(userId, projectId);
       }
 
       match /diagnoses/{crashId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(crashId) && isValidDiagnosis(incoming(), crashId);
-        allow update: if isOwner(userId) && isValidDiagnosis(incoming(), crashId) &&
+        allow list, get: if hasOwnedProject(userId, projectId);
+        allow create: if hasOwnedProject(userId, projectId) && isValidId(crashId) && isValidDiagnosis(incoming(), crashId);
+        allow update: if hasOwnedProject(userId, projectId) && isValidDiagnosis(incoming(), crashId) &&
                          incoming().crashId == existing().crashId &&
                          incoming().createdAt == existing().createdAt;
-        allow delete: if isOwner(userId);
+        allow delete: if hasOwnedProject(userId, projectId);
       }
 
       match /fix_suggestions/{fixId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(fixId) && isValidFixSuggestion(incoming(), fixId);
-        allow update: if isOwner(userId) && isValidFixSuggestion(incoming(), fixId) &&
+        allow list, get: if hasOwnedProject(userId, projectId);
+        allow create: if hasOwnedProject(userId, projectId) && isValidId(fixId) && isValidFixSuggestion(incoming(), fixId);
+        allow update: if hasOwnedProject(userId, projectId) && isValidFixSuggestion(incoming(), fixId) &&
                          incoming().id == existing().id &&
                          incoming().crashId == existing().crashId &&
                          incoming().createdAt == existing().createdAt;
-        allow delete: if isOwner(userId);
+        allow delete: if hasOwnedProject(userId, projectId);
       }
 
       match /integrations/{integrationId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(integrationId) && isValidIntegration(incoming(), projectId, integrationId);
-        allow update: if isOwner(userId) && isValidIntegration(incoming(), projectId, integrationId) &&
+        allow list, get: if hasOwnedProject(userId, projectId);
+        allow create: if hasOwnedProject(userId, projectId) && isValidId(integrationId) && isValidIntegration(incoming(), projectId, integrationId);
+        allow update: if hasOwnedProject(userId, projectId) && isValidIntegration(incoming(), projectId, integrationId) &&
                          incoming().id == existing().id &&
                          incoming().projectId == existing().projectId &&
                          incoming().createdAt == existing().createdAt;
-        allow delete: if isOwner(userId);
+        allow delete: if hasOwnedProject(userId, projectId);
       }
 
       match /members/{memberId} {
-        allow list, get: if isOwner(userId);
-        allow create: if isOwner(userId) && isValidId(memberId) && isValidProjectMember(incoming(), projectId);
-        allow update: if isOwner(userId) && isValidProjectMember(incoming(), projectId) &&
+        allow list, get: if hasOwnedProject(userId, projectId);
+        allow create: if hasOwnedProject(userId, projectId) && isValidId(memberId) && isValidProjectMember(incoming(), projectId);
+        allow update: if hasOwnedProject(userId, projectId) && isValidProjectMember(incoming(), projectId) &&
                          incoming().projectId == existing().projectId &&
                          incoming().userId == existing().userId &&
                          incoming().addedAt == existing().addedAt &&
                          incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName', 'userEmail']);
-        allow delete: if isOwner(userId);
+        allow delete: if hasOwnedProject(userId, projectId);
       }
     }
 
@@ -339,15 +346,21 @@ service cloud.firestore {
     // 7. COLLECTION GROUP READS (SCOPED BY OWNER/USER FIELD)
     // ---------------------------------------------------------
     match /{path=**}/applications/{applicationId} {
-      allow read: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow read: if isSignedIn() &&
+                     resource.data.ownerId == request.auth.uid &&
+                     hasOwnedProject(request.auth.uid, resource.data.projectId);
     }
 
     match /{path=**}/crashes/{crashId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow read: if isSignedIn() &&
+                     resource.data.userId == request.auth.uid &&
+                     hasOwnedProject(request.auth.uid, resource.data.projectId);
     }
 
     match /{path=**}/issues/{issueId} {
-      allow read: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow read: if isSignedIn() &&
+                     resource.data.ownerId == request.auth.uid &&
+                     hasOwnedProject(request.auth.uid, resource.data.projectId);
     }
   }
 }

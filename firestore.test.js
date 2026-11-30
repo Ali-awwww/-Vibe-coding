@@ -258,3 +258,92 @@ test("notifications, audit_logs, model_teams, team_executions, and team_usage_re
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("model_teams").doc("team_1").get());
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("notifications").doc("notif_1").get());
 });
+
+test("deleting a project revokes nested records and blocks orphan reads and writes", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore(DATABASE_ID);
+  const projectRef = aliceDb.collection("users").doc(ALICE_UID).collection("projects").doc("proj_orphan");
+  const nowMs = Date.now();
+
+  await assertSucceeds(projectRef.set({
+    id: "proj_orphan",
+    name: "Project to delete",
+    description: "",
+    ownerId: ALICE_UID,
+    dataRetentionDays: 90,
+    piiScrubbingEnabled: true,
+    createdAt: nowMs,
+  }));
+
+  const applicationRef = projectRef.collection("applications").doc("app_orphan");
+  const crashRef = projectRef.collection("crashes").doc("crash_orphan");
+  const issueRef = projectRef.collection("issues").doc("issue_orphan");
+  const diagnosisRef = projectRef.collection("diagnoses").doc("crash_orphan");
+  const fixSuggestionRef = projectRef.collection("fix_suggestions").doc("fix_orphan");
+  const integrationRef = projectRef.collection("integrations").doc("integration_orphan");
+  const memberRef = projectRef.collection("members").doc(BOB_UID);
+
+  await assertSucceeds(applicationRef.set({
+    id: "app_orphan", projectId: "proj_orphan", name: "Orphan app",
+    ownerId: ALICE_UID, createdAt: nowMs,
+  }));
+  await assertSucceeds(crashRef.set({
+    id: "crash_orphan", applicationId: "app_orphan", projectId: "proj_orphan",
+    exceptionType: "IllegalStateException", message: "Orphan crash",
+    isResolved: false, timestamp: nowMs, userId: ALICE_UID,
+  }));
+  await assertSucceeds(issueRef.set({
+    id: "issue_orphan", projectId: "proj_orphan", applicationId: "app_orphan",
+    ownerId: ALICE_UID, title: "Orphan issue", fingerprint: "orphan-fingerprint",
+    status: "NEW", firstSeen: nowMs, lastOccurrence: nowMs,
+  }));
+  await assertSucceeds(diagnosisRef.set({
+    crashId: "crash_orphan", summary: "Diagnosis", rootCause: "Cause",
+    certainty: "HIGH", createdAt: nowMs,
+  }));
+  await assertSucceeds(fixSuggestionRef.set({
+    id: "fix_orphan", crashId: "crash_orphan", suggestedCode: "throw new Error()",
+    explanation: "Fix", status: "PENDING", createdAt: nowMs,
+  }));
+  await assertSucceeds(integrationRef.set({
+    id: "integration_orphan", projectId: "proj_orphan", name: "Sentry",
+    type: "SENTRY", createdAt: nowMs,
+  }));
+  await assertSucceeds(memberRef.set({
+    projectId: "proj_orphan", userId: BOB_UID, userEmail: "bob@example.com",
+    role: "DEVELOPER", addedAt: nowMs,
+  }));
+
+  await assertSucceeds(projectRef.delete());
+
+  for (const childRef of [
+    applicationRef, crashRef, issueRef, diagnosisRef,
+    fixSuggestionRef, integrationRef, memberRef,
+  ]) {
+    await assertFails(childRef.get());
+  }
+
+  await assertFails(
+    aliceDb.collectionGroup("applications").where("ownerId", "==", ALICE_UID).get()
+  );
+  await assertFails(
+    aliceDb.collectionGroup("crashes").where("userId", "==", ALICE_UID).get()
+  );
+  await assertFails(
+    aliceDb.collectionGroup("issues").where("ownerId", "==", ALICE_UID).get()
+  );
+
+  await assertFails(projectRef.collection("applications").doc("new_app").set({
+    id: "new_app", projectId: "proj_orphan", name: "Blocked orphan",
+    ownerId: ALICE_UID, createdAt: nowMs,
+  }));
+  await assertFails(projectRef.collection("crashes").doc("new_crash").set({
+    id: "new_crash", applicationId: "app_orphan", projectId: "proj_orphan",
+    exceptionType: "IllegalStateException", message: "Blocked orphan",
+    isResolved: false, timestamp: nowMs, userId: ALICE_UID,
+  }));
+  await assertFails(projectRef.collection("issues").doc("new_issue").set({
+    id: "new_issue", projectId: "proj_orphan", applicationId: "app_orphan",
+    ownerId: ALICE_UID, title: "Blocked orphan", fingerprint: "blocked-fingerprint",
+    status: "NEW", firstSeen: nowMs, lastOccurrence: nowMs,
+  }));
+});

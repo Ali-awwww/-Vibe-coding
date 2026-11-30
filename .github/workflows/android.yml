@@ -44,8 +44,23 @@ jobs:
       - name: Install Firebase CLI
         run: npm install -g firebase-tools
 
+      - name: Install Firestore Rules Test Dependencies
+        run: npm install --prefix "$RUNNER_TEMP/firestore-rules-test" --no-save @firebase/rules-unit-testing@4.0.1 firebase@11.10.0
+
       - name: Run Unit Tests with Firebase Emulators
-        run: firebase emulators:exec --project demo-no-project --only auth,firestore "gradle testDebugUnitTest --no-daemon"
+        env:
+          NODE_PATH: ${{ runner.temp }}/firestore-rules-test/node_modules
+        run: |
+          cat > "$RUNNER_TEMP/run-android-tests.sh" <<'SH'
+          node --test firestore.test.js
+          rules_status=$?
+          gradle testDebugUnitTest --no-daemon
+          unit_status=$?
+          if [ "$rules_status" -ne 0 ] || [ "$unit_status" -ne 0 ]; then
+            exit 1
+          fi
+          SH
+          firebase emulators:exec --project demo-no-project --only auth,firestore "bash $RUNNER_TEMP/run-android-tests.sh"
 
       - name: Upload Unit Test Reports
         if: always()
