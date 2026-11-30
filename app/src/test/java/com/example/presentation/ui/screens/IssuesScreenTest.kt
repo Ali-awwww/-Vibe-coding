@@ -1,14 +1,19 @@
 package com.example.presentation.ui.screens
 
+import androidx.compose.material3.Text
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.example.domain.model.Issue
 import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
 import com.example.presentation.viewmodel.FakeCrashRepository
+import com.example.presentation.navigation.Screen
 import com.example.presentation.viewmodel.IssuesViewModel
 import com.example.ui.theme.CrashIntelligenceTheme
 import kotlinx.coroutines.flow.Flow
@@ -82,6 +87,36 @@ class IssuesScreenTest {
         composeRule.onNodeWithText("Alpha issue").assertDoesNotExist()
         composeRule.onNodeWithText("Project: Beta").assertIsDisplayed()
         composeRule.onNodeWithText("Project: Alpha").assertDoesNotExist()
+    }
+
+    @Test
+    fun tappingIssueOpensProjectCrashesWithoutAnEmptyApplicationFilter() {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+            issues.value = listOf(
+                Issue(id = "i1", projectId = "p1", applicationId = "", title = "Unscoped issue")
+            )
+        }
+        val viewModel = IssuesViewModel(backing)
+
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                val navController = rememberNavController()
+                NavHost(navController = navController, startDestination = Screen.Issues()) {
+                    composable<Screen.Issues> {
+                        IssuesScreen(navController = navController, viewModel = viewModel)
+                    }
+                    composable<Screen.Crashes> { entry ->
+                        val route: Screen.Crashes = entry.toRoute()
+                        Text("crashes:${route.projectId}:${route.applicationId ?: "all"}")
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Unscoped issue").performClick()
+        composeRule.onNodeWithText("crashes:p1:all").assertIsDisplayed()
     }
 
     @Test
