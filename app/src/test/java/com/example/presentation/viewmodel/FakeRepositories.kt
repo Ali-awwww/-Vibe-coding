@@ -205,7 +205,7 @@ class FakeCrashRepository : CrashRepository {
     override suspend fun addIntegration(integration: Integration) {}
     override suspend fun deleteIntegration(integrationId: String, projectId: String, callerUserId: String): Result<Unit> = Result.success(Unit)
     override suspend fun validateWebhook(projectId: String, integrationId: String, payload: String, signatureHeader: String?): Result<Boolean> = Result.success(true)
-    override fun getIssues(projectId: String): Flow<List<Issue>> = flowOf(issues.value.filter { it.projectId == projectId })
+    override fun getIssues(projectId: String): Flow<List<Issue>> = issues.map { records -> records.filter { it.projectId == projectId } }
 
     override fun getAllIssues(): Flow<List<Issue>> {
         getAllIssuesCalls++
@@ -214,7 +214,16 @@ class FakeCrashRepository : CrashRepository {
 
     override fun getIssueDetails(issueId: String): Flow<Issue?> = flowOf(null)
     override suspend fun addIssue(issue: Issue) {}
-    override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {}
+    override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {
+        failNextWrite?.let { failure ->
+            failNextWrite = null
+            throw failure
+        }
+        if (issues.value.none { it.id == issueId }) throw NoSuchElementException("Issue is no longer available.")
+        issues.update { records ->
+            records.map { issue -> if (issue.id == issueId) issue.copy(status = status) else issue }
+        }
+    }
     override suspend fun getVersionStats(projectId: String, version: String): VersionStats =
         VersionStats(version, 0, 0, emptyList(), 0, 0, 0f)
     override suspend fun syncCrashes(projectId: String): Result<Unit> {

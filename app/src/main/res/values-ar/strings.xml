@@ -84,6 +84,12 @@
     <string name="issues_project_unavailable">المشروع المطلوب غير متاح لهذا الحساب.</string>
     <string name="issues_load_error">تعذر تحميل المشكلات. تحقق من الاتصال ثم أعد المحاولة.</string>
     <string name="issues_sync_error">تعذرت مزامنة مشروع واحد أو أكثر.</string>
+    <string name="issues_change_status">تغيير حالة المشكلة</string>
+    <string name="issues_updating_status">جارٍ تحديث حالة المشكلة</string>
+    <string name="issues_status_update_error">تعذر تأكيد تحديث حالة المشكلة. حدّث البيانات ثم حاول مجددًا.</string>
+    <string name="issues_dismiss">إخفاء</string>
+    <string name="issues_no_projects_description">أنشئ مشروعًا، ثم اربط مصدرًا للانهيارات لبدء تتبع المشكلات.</string>
+    <string name="issues_open_projects">فتح المشاريع</string>
     <string name="issues_retry">إعادة المحاولة</string>
     <string name="issues_last_successful_sync">آخر مزامنة ناجحة: %1$s</string>
     <string name="issues_no_successful_sync">لم تُسجّل مزامنة ناجحة بعد</string>

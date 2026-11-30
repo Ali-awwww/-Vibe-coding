@@ -4392,3 +4392,40 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect the CI runs for this commit and the preceding sync/QA/emulator fixes. Once the corrected Pixel 6 job finishes, inspect the actual LTR and RTL screenshots, then continue the remaining Issues acceptance checks without marking the screen complete prematurely.
+
+## 2026-12-01 — Issues status updates and first-project empty state
+
+**Confirmed acceptance gaps**
+- The Issues screen rendered each status but had no user action to change it, despite the existing authoritative `CrashRepository.updateIssueStatus` API and the screen acceptance requirement that updates persist to the source.
+- An account with no authorized projects fell through to the generic “No issues found” state, obscuring the required next action.
+- Issue timestamps used a fixed `MMM dd, HH:mm` pattern rather than the locale's short date/time format.
+
+**Implementation**
+- Added a per-issue status menu for New, Investigating, Resolved and Reopened. The ViewModel accepts changes only for issues in the active authorized scope, exposes per-issue progress, waits for the repository mutation, preserves the prior state on failure, and suppresses stale errors after a scope change.
+- The test repository now mutates its reactive issue stream and can fail the write; ViewModel and Compose regressions cover successful persistence, failed mutation, and the visible error state.
+- Added a dedicated no-projects state with a route to Projects, plus English/Arabic resources.
+- Replaced the fixed timestamp pattern with locale-sensitive date/time formatting.
+
+**Files changed**
+- `app/src/main/java/com/example/presentation/viewmodel/IssuesViewModel.kt`
+- `app/src/main/java/com/example/presentation/ui/screens/IssuesScreen.kt`
+- `app/src/test/java/com/example/presentation/viewmodel/FakeRepositories.kt`
+- `app/src/test/java/com/example/presentation/viewmodel/IssuesViewModelTest.kt`
+- `app/src/test/java/com/example/presentation/ui/screens/IssuesScreenTest.kt`
+- `app/src/main/res/values/strings.xml`
+- `app/src/main/res/values-ar/strings.xml`
+
+**Verification boundary**
+- Commit `07ce5b9d779e28f9b657a3675b9889c789f011ae`: Android Unit Tests **PASS** (`46533303128`), Lint **PASS** (`46533303173`), Debug/Release APK **PASS** (`46533303036`). Its emulator run `46533303120` **FAIL** before test execution because the old workflow did not opt into TCG on the hosted Linux runner.
+- Commit `04d61c16cbc24bc7180fd97facb3ab9144c8815f`: Android Unit Tests **PASS** (`46533751415`), Lint **PASS** (`46533751435`), Debug/Release APK **PASS** (`46533751398`). The corrected TCG emulator run `46533751478` was still in progress; screenshot evidence is not yet available.
+- Commit `447b7ed9185703ddd810b66644758fa6946059c3`: Lint **PASS** (`46534465021`) and Debug/Release APK **PASS** (`46534465125`); Unit Tests `46534464924` and emulator `46534465039` were still running at this point. The current status-update batch requires its own post-commit CI.
+- The local runner has no Gradle or ADB; no local build, unit-test or device run is claimed. Supabase read-only access remains denied; no live schema or data was changed.
+
+**Criterion state**
+- Status mutation UI and authoritative persistence: **IN_PROGRESS** pending CI.
+- No-projects empty state and Projects navigation: **IN_PROGRESS** pending Compose/CI.
+- Locale-sensitive timestamp rendering: **IN_PROGRESS** pending CI and screenshot review.
+- Pixel 6 RTL/LTR visual gate remains **BLOCKED** until the corrected emulator workflow reaches a terminal result and uploads inspectable screenshots. Issues remains open.
+
+**Next exact step**
+- Inspect this commit's Unit Tests, Lint and Debug/Release APK workflows to terminal status, then inspect the corrected Pixel 6 run and both screenshots. Fix only failures supported by logs, and continue remaining Issues acceptance (offline/permission states, small-width/font scaling, TalkBack and navigation) without closing the screen prematurely.

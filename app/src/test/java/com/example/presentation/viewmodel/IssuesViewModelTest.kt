@@ -3,6 +3,7 @@ package com.example.presentation.viewmodel
 import com.example.domain.model.Integration
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Issue
+import com.example.domain.model.IssueStatus
 import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
 import kotlinx.coroutines.CancellationException
@@ -253,6 +254,36 @@ class IssuesViewModelTest {
         assertNull(viewModel.uiState.value.selectedProject)
         assertTrue(viewModel.uiState.value.issues.isEmpty())
         assertEquals(IssuesViewModel.ERROR_PROJECT_UNAVAILABLE, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun issueStatusUpdatePersistsThroughRepositoryAndRefreshesTheSelectedScope() = runTest {
+        repository.projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+        repository.issues.value = listOf(Issue(id = "i1", projectId = "p1", status = IssueStatus.NEW))
+        val viewModel = IssuesViewModel(repository, initialProjectId = "p1")
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        viewModel.updateIssueStatus("i1", IssueStatus.RESOLVED)
+
+        assertEquals(IssueStatus.RESOLVED, repository.issues.value.single().status)
+        assertEquals(IssueStatus.RESOLVED, viewModel.uiState.value.issues.single().status)
+        assertTrue(viewModel.uiState.value.updatingIssueIds.isEmpty())
+        assertNull(viewModel.uiState.value.statusUpdateError)
+    }
+
+    @Test
+    fun failedIssueStatusUpdateKeepsTheExistingStatusAndSurfacesAnError() = runTest {
+        repository.projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+        repository.issues.value = listOf(Issue(id = "i1", projectId = "p1", status = IssueStatus.NEW))
+        repository.failNextWrite = IllegalStateException("offline")
+        val viewModel = IssuesViewModel(repository, initialProjectId = "p1")
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        viewModel.updateIssueStatus("i1", IssueStatus.RESOLVED)
+
+        assertEquals(IssueStatus.NEW, repository.issues.value.single().status)
+        assertEquals(IssuesViewModel.ERROR_UPDATE, viewModel.uiState.value.statusUpdateError)
+        assertTrue(viewModel.uiState.value.updatingIssueIds.isEmpty())
     }
 
     @Test

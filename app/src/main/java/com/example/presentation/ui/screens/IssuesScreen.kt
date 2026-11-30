@@ -32,7 +32,6 @@ import com.example.presentation.navigation.Screen
 import com.example.presentation.viewmodel.IssuesViewModel
 import com.example.ui.theme.VibeDesignTokens
 import java.text.DateFormat
-import java.text.SimpleDateFormat
 import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -133,9 +132,70 @@ fun IssuesScreen(
                     }
                 }
             }
+            if (uiState.statusUpdateError == IssuesViewModel.ERROR_UPDATE) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("issues_status_update_error"),
+                    shape = RoundedCornerShape(VibeDesignTokens.Shape.Panel),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.issues_status_update_error),
+                            modifier = Modifier.weight(1f),
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        TextButton(onClick = viewModel::dismissStatusUpdateError) {
+                            Text(stringResource(R.string.issues_dismiss))
+                        }
+                    }
+                }
+            }
             if (uiState.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(modifier = Modifier.testTag("issues_loading_indicator"))
+                }
+            } else if (uiState.projects.isEmpty() && uiState.error == null) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("issues_no_projects_state"),
+                        shape = RoundedCornerShape(VibeDesignTokens.Shape.Panel),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.FolderOpen,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Text(
+                                stringResource(R.string.no_projects_yet),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                stringResource(R.string.issues_no_projects_description),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                            OutlinedButton(onClick = { navController.navigate(Screen.Projects) }) {
+                                Text(stringResource(R.string.issues_open_projects))
+                            }
+                        }
+                    }
                 }
             } else if (
                 uiState.issues.isEmpty() &&
@@ -186,7 +246,12 @@ fun IssuesScreen(
                     items(uiState.issues, key = { it.id }) { issue ->
                         val projectName = uiState.projects.firstOrNull { it.id == issue.projectId }?.name
                             ?: stringResource(R.string.issues_project_unknown)
-                        IssueItem(issue = issue, projectName = projectName) {
+                        IssueItem(
+                            issue = issue,
+                            projectName = projectName,
+                            isUpdatingStatus = issue.id in uiState.updatingIssueIds,
+                            onStatusChange = { status -> viewModel.updateIssueStatus(issue.id, status) }
+                        ) {
                             // Navigate to crashes for this issue
                             navController.navigate(
                                 Screen.Crashes(
@@ -254,7 +319,17 @@ fun IssuesScreen(
 }
 
 @Composable
-fun IssueItem(issue: Issue, projectName: String, onClick: () -> Unit) {
+fun IssueItem(
+    issue: Issue,
+    projectName: String,
+    onClick: () -> Unit,
+    isUpdatingStatus: Boolean = false,
+    onStatusChange: (IssueStatus) -> Unit = {}
+) {
+    var statusMenuExpanded by remember(issue.id) { mutableStateOf(false) }
+    val statusActionDescription = stringResource(
+        if (isUpdatingStatus) R.string.issues_updating_status else R.string.issues_change_status
+    )
     val sourceLabel = when (issue.source) {
         IntegrationType.FIREBASE_CRASHLYTICS -> stringResource(R.string.issues_source_firebase_crashlytics)
         IntegrationType.SENTRY -> stringResource(R.string.issues_source_sentry)
@@ -283,6 +358,35 @@ fun IssueItem(issue: Issue, projectName: String, onClick: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StatusBadge(issue.status)
+                Box {
+                    IconButton(
+                        onClick = { statusMenuExpanded = true },
+                        enabled = !isUpdatingStatus,
+                        modifier = Modifier.semantics { contentDescription = statusActionDescription }
+                    ) {
+                        if (isUpdatingStatus) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                        }
+                    }
+                    DropdownMenu(
+                        expanded = statusMenuExpanded,
+                        onDismissRequest = { statusMenuExpanded = false }
+                    ) {
+                        IssueStatus.values().forEach { status ->
+                            DropdownMenuItem(
+                                text = { Text(issueStatusLabel(status)) },
+                                onClick = {
+                                    statusMenuExpanded = false
+                                    onStatusChange(status)
+                                },
+                                enabled = !isUpdatingStatus && status != issue.status,
+                                modifier = Modifier.testTag("issues_status_option_${status.name}")
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.width(8.dp))
                 SeverityBadge(issue.severity)
                 Spacer(Modifier.weight(1f))
@@ -304,7 +408,7 @@ fun IssueItem(issue: Issue, projectName: String, onClick: () -> Unit) {
                 }
             }
             Text(
-                text = SimpleDateFormat("MMM dd, HH:mm", Locale.getDefault()).format(Date(issue.lastOccurrence)),
+                text = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(issue.lastOccurrence)),
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -358,6 +462,14 @@ fun IssueItem(issue: Issue, projectName: String, onClick: () -> Unit) {
 }
 
 @Composable
+private fun issueStatusLabel(status: IssueStatus): String = when (status) {
+    IssueStatus.NEW -> stringResource(R.string.dashboard_issue_status_new)
+    IssueStatus.INVESTIGATING -> stringResource(R.string.dashboard_issue_status_investigating)
+    IssueStatus.RESOLVED -> stringResource(R.string.dashboard_issue_status_resolved)
+    IssueStatus.REOPENED -> stringResource(R.string.dashboard_issue_status_reopened)
+}
+
+@Composable
 fun StatusBadge(status: IssueStatus) {
     val color = when (status) {
         IssueStatus.NEW -> VibeDesignTokens.Color.Cyan
@@ -371,12 +483,7 @@ fun StatusBadge(status: IssueStatus) {
         shape = RoundedCornerShape(VibeDesignTokens.Shape.Compact)
     ) {
         Text(
-            text = when (status) {
-                IssueStatus.NEW -> stringResource(R.string.dashboard_issue_status_new)
-                IssueStatus.INVESTIGATING -> stringResource(R.string.dashboard_issue_status_investigating)
-                IssueStatus.RESOLVED -> stringResource(R.string.dashboard_issue_status_resolved)
-                IssueStatus.REOPENED -> stringResource(R.string.dashboard_issue_status_reopened)
-            },
+            text = issueStatusLabel(status),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold

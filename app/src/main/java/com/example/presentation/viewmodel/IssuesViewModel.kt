@@ -21,7 +21,9 @@ data class IssuesUiState(
     val isSyncing: Boolean = false,
     val error: String? = null,
     val isAllProjectsScope: Boolean = false,
-    val lastSyncAt: Long? = null
+    val lastSyncAt: Long? = null,
+    val updatingIssueIds: Set<String> = emptySet(),
+    val statusUpdateError: String? = null
 )
 
 class IssuesViewModel(
@@ -37,6 +39,7 @@ class IssuesViewModel(
     private var syncTimeJob: Job? = null
     private var syncJob: Job? = null
     private var syncGeneration = 0L
+    private var scopeGeneration = 0L
     private var observedAllProjectIds: Set<String>? = null
     private var initialSelectionResolved = false
     private var projectsLoadFailed = false
@@ -76,7 +79,7 @@ class IssuesViewModel(
                         val state = _uiState.value
                         val selectedId = state.selectedProject?.id
                         if (selectedId != null && projects.none { it.id == selectedId }) {
-                            cancelSync()
+                            onScopeChanged()
                             issuesJob?.cancel()
                             syncTimeJob?.cancel()
                             observedAllProjectIds = null
@@ -106,7 +109,7 @@ class IssuesViewModel(
     }
 
     fun selectAllProjects() {
-        cancelSync()
+        onScopeChanged()
         initialSelectionResolved = true
         observedAllProjectIds = null
         issuesJob?.cancel()
@@ -125,7 +128,7 @@ class IssuesViewModel(
     }
 
     fun selectProject(project: Project) {
-        cancelSync()
+        onScopeChanged()
         initialSelectionResolved = true
         val authorizedProject = _uiState.value.projects.firstOrNull { it.id == project.id }
         if (authorizedProject == null) {
@@ -199,7 +202,7 @@ class IssuesViewModel(
         val projectIds = projects.map { it.id }.filter { it.isNotBlank() }.toSet()
         if (observedAllProjectIds == projectIds) return
 
-        cancelSync()
+        onScopeChanged()
         observedAllProjectIds = projectIds
         issuesJob?.cancel()
         _uiState.update {
@@ -259,6 +262,43 @@ class IssuesViewModel(
         }
     }
 
+    fun updateIssueStatus(issueId: String, status: IssueStatus) {
+        val state = _uiState.value
+        val issue = state.issues.firstOrNull { it.id == issueId } ?: return
+        if (issue.status == status || issueId in state.updatingIssueIds) return
+
+        val generation = scopeGeneration
+        _uiState.update {
+            it.copy(
+                updatingIssueIds = it.updatingIssueIds + issueId,
+                statusUpdateError = null
+            )
+        }
+        viewModelScope.launch {
+            try {
+                repository.updateIssueStatus(issueId, status)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                if (generation == scopeGeneration) {
+                    _uiState.update { it.copy(statusUpdateError = ERROR_UPDATE) }
+                }
+            } finally {
+                _uiState.update { it.copy(updatingIssueIds = it.updatingIssueIds - issueId) }
+            }
+        }
+    }
+
+    fun dismissStatusUpdateError() {
+        _uiState.update { it.copy(statusUpdateError = null) }
+    }
+
+    private fun onScopeChanged() {
+        scopeGeneration += 1
+        cancelSync()
+        _uiState.update { it.copy(updatingIssueIds = emptySet(), statusUpdateError = null) }
+    }
+
     private fun cancelSync() {
         syncGeneration += 1
         syncJob?.cancel()
@@ -309,5 +349,6 @@ class IssuesViewModel(
         const val ERROR_PROJECT_UNAVAILABLE = "PROJECT_UNAVAILABLE"
         const val ERROR_LOAD = "LOAD_FAILED"
         const val ERROR_SYNC = "SYNC_FAILED"
+        const val ERROR_UPDATE = "ISSUE_STATUS_UPDATE_FAILED"
     }
 }

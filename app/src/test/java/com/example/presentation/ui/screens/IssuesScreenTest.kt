@@ -16,6 +16,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.domain.model.Issue
+import com.example.domain.model.IssueStatus
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
@@ -195,6 +196,74 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithText("المشروع: Alpha").assertIsDisplayed()
         composeRule.onNodeWithText("Sentry").assertIsDisplayed()
+    }
+
+    @Test
+    fun noProjectsStateOffersNavigationToProjects() {
+        val viewModel = IssuesViewModel(FakeCrashRepository())
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                val navController = rememberNavController()
+                NavHost(navController = navController, startDestination = Screen.Issues()) {
+                    composable<Screen.Issues> {
+                        IssuesScreen(navController = navController, viewModel = viewModel)
+                    }
+                    composable<Screen.Projects> {
+                        Text("projects destination")
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("issues_no_projects_state").assertIsDisplayed()
+        composeRule.onNodeWithText("Open projects").performClick()
+        composeRule.onNodeWithText("projects destination").assertIsDisplayed()
+    }
+
+    @Test
+    fun changingIssueStatusPersistsAndUpdatesTheVisibleBadge() {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+            issues.value = listOf(Issue(id = "i1", projectId = "p1", status = IssueStatus.NEW))
+        }
+        val viewModel = IssuesViewModel(backing, initialProjectId = "p1")
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(navController = rememberNavController(), viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Change issue status").performClick()
+        composeRule.onNodeWithTag("issues_status_option_RESOLVED").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(IssueStatus.RESOLVED, backing.issues.value.single().status)
+        composeRule.onNodeWithText("Resolved").assertIsDisplayed()
+    }
+
+    @Test
+    fun failedIssueStatusUpdateShowsAnErrorWithoutChangingTheStatus() {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+            issues.value = listOf(Issue(id = "i1", projectId = "p1", status = IssueStatus.NEW))
+            failNextWrite = IllegalStateException("offline")
+        }
+        val viewModel = IssuesViewModel(backing, initialProjectId = "p1")
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(navController = rememberNavController(), viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Change issue status").performClick()
+        composeRule.onNodeWithTag("issues_status_option_RESOLVED").performClick()
+        composeRule.waitForIdle()
+
+        assertEquals(IssueStatus.NEW, backing.issues.value.single().status)
+        composeRule.onNodeWithTag("issues_status_update_error").assertIsDisplayed()
     }
 
     @Test
