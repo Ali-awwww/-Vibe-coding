@@ -1,6 +1,11 @@
 package com.example.presentation.ui.screens
 
+import android.content.res.Configuration
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -154,6 +159,38 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithTag("issues_loading_indicator").assertDoesNotExist()
         composeRule.onNodeWithTag("issues_empty_state").assertIsDisplayed()
+    }
+
+    @Test
+    fun screenRendersArabicLabelsInRtlLayoutDirection() {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+            issues.value = listOf(
+                Issue(id = "i1", projectId = "p1", title = "Alpha issue", source = IntegrationType.SENTRY)
+            )
+        }
+        val viewModel = IssuesViewModel(backing)
+
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                val arabicConfiguration = Configuration(LocalConfiguration.current).apply {
+                    setLocale(java.util.Locale("ar"))
+                }
+                CompositionLocalProvider(
+                    LocalConfiguration provides arabicConfiguration,
+                    LocalLayoutDirection provides LayoutDirection.Rtl
+                ) {
+                    IssuesScreen(
+                        navController = rememberNavController(),
+                        viewModel = viewModel
+                    )
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("المشروع: Alpha").assertIsDisplayed()
+        composeRule.onNodeWithText("Sentry").assertIsDisplayed()
     }
 
     @Test
