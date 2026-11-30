@@ -11,7 +11,10 @@ import com.example.domain.model.*
 import com.example.domain.repository.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.test.*
 import org.junit.After
 import org.junit.Assert.*
@@ -510,6 +513,59 @@ class ComprehensiveSecurityAndCrashTest {
         assertFalse(simulatedRecord.environmentValid)
     }
 
+
+
+    @Test
+    fun notificationStreamsDropProjectRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
+        val userId = "notification_scope_user"
+        val projectId = "notification_scope_project"
+        activeUserId = userId
+        crashRepository.addProject(Project(id = projectId, name = "Scoped project", ownerId = userId))
+
+        val dao = database.crashDao()
+        dao.insertNotification(
+            SystemNotification(
+                id = "project_notification",
+                projectId = projectId,
+                ownerUserId = userId,
+                title = "Project alert",
+                message = "Visible while project access exists"
+            )
+        )
+        dao.insertNotification(
+            SystemNotification(
+                id = "global_notification",
+                ownerUserId = userId,
+                title = "Account alert",
+                message = "Remains visible without project access"
+            )
+        )
+
+        val allNotifications = MutableStateFlow<List<SystemNotification>>(emptyList())
+        val projectNotifications = MutableStateFlow<List<SystemNotification>>(emptyList())
+        val unreadCount = MutableStateFlow(-1)
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getNotifications().collect { allNotifications.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getNotificationsForProject(projectId).collect { projectNotifications.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getUnreadNotificationCount().collect { unreadCount.value = it }
+        }
+
+        allNotifications.first { rows -> rows.map { it.id }.toSet() == setOf("project_notification", "global_notification") }
+        projectNotifications.first { rows -> rows.singleOrNull()?.id == "project_notification" }
+        unreadCount.first { it == 2 }
+
+        // Removing project access does not delete cached notification rows. The active
+        // subscriptions must nevertheless stop exposing them immediately.
+        dao.deleteProject(projectId)
+
+        allNotifications.first { rows -> rows.map { it.id } == listOf("global_notification") }
+        projectNotifications.first { it.isEmpty() }
+        unreadCount.first { it == 1 }
+    }
 
     @Test
     fun `fix generation rejects unknown source locations before searching GitHub`() = runTest(testDispatcher) {

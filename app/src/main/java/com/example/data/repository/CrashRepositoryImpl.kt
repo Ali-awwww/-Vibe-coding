@@ -2235,47 +2235,51 @@ class CrashRepositoryImpl(
     // Notifications Implementation
     override fun getNotifications(): Flow<List<SystemNotification>> = flow {
         val uid = requireProjectUserId()
-        val projectIds = currentUserProjectIds()
         val fs = firestore
-        if (fs != null) {
-            emitAll(
-                fs.collection("users").document(uid).collection("notifications")
-                    .orderBy("timestamp", Query.Direction.DESCENDING)
-                    .snapshots()
-                    .map { snapshot ->
-                        snapshot.toObjects(SystemNotification::class.java)
-                            .map { it.copy(ownerUserId = uid) }
-                            .filter { it.projectId.isBlank() || it.projectId in projectIds }
-                    }
-            )
-        } else {
-            emitAll(
-                crashDao.getNotificationsForUser(uid).map { notifications ->
-                    notifications.filter { it.projectId.isBlank() || it.projectId in projectIds }
+        val notificationsFlow: Flow<List<SystemNotification>> = if (fs != null) {
+            fs.collection("users").document(uid).collection("notifications")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(SystemNotification::class.java)
+                        .map { it.copy(ownerUserId = uid) }
                 }
-            )
+        } else {
+            crashDao.getNotificationsForUser(uid)
         }
+
+        // Project membership can change while the dashboard remains subscribed. Keep
+        // the authorization set live so revoked projects disappear without requiring
+        // a notification write, refresh, or account switch.
+        emitAll(
+            combine(getProjectsForUser(uid), notificationsFlow) { projects, notifications ->
+                val authorizedProjectIds = projects.mapTo(mutableSetOf()) { it.id }
+                notifications.filter {
+                    it.projectId.isBlank() || it.projectId in authorizedProjectIds
+                }
+            }
+        )
     }
     override fun getNotificationsForProject(projectId: String): Flow<List<SystemNotification>> = flow {
         val uid = requireProjectUserId()
-        val projectIds = currentUserProjectIds()
-        if (projectId !in projectIds) {
-            emit(emptyList())
-            return@flow
-        }
         val fs = firestore
-        if (fs != null) {
-            emitAll(
-                fs.collection("users").document(uid).collection("notifications")
-                    .whereEqualTo("projectId", projectId)
-                    .snapshots()
-                    .map { snapshot ->
-                        snapshot.toObjects(SystemNotification::class.java).map { it.copy(ownerUserId = uid) }
-                    }
-            )
+        val notificationsFlow: Flow<List<SystemNotification>> = if (fs != null) {
+            fs.collection("users").document(uid).collection("notifications")
+                .whereEqualTo("projectId", projectId)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(SystemNotification::class.java)
+                        .map { it.copy(ownerUserId = uid) }
+                }
         } else {
-            emitAll(crashDao.getNotificationsForUserAndProject(uid, projectId))
+            crashDao.getNotificationsForUserAndProject(uid, projectId)
         }
+
+        emitAll(
+            combine(getProjectsForUser(uid), notificationsFlow) { projects, notifications ->
+                if (projects.any { it.id == projectId }) notifications else emptyList()
+            }
+        )
     }
     override fun getUnreadNotificationCount(): Flow<Int> =
         getNotifications().map { notifications -> notifications.count { !it.isRead } }
