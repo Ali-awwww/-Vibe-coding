@@ -89,6 +89,13 @@
     <string name="issues_no_successful_sync">لم تُسجّل مزامنة ناجحة بعد</string>
     <string name="issues_project_label">المشروع: %1$s</string>
     <string name="issues_project_unknown">مشروع غير متاح</string>
+    <string name="issues_source_firebase_crashlytics">Firebase Crashlytics</string>
+    <string name="issues_source_sentry">Sentry</string>
+    <string name="issues_source_bugsnag">Bugsnag</string>
+    <string name="issues_source_webhook">Webhook</string>
+    <string name="issues_source_custom">مخصص</string>
+    <string name="issues_source_internal_qa">اختبار جودة داخلي</string>
+    <string name="issues_source_on_device_watcher">مراقبة على الجهاز</string>
     <string name="issues_source_unknown">غير معروف</string>
     <string name="no_recent_crashes">لم يتم العثور على انهيارات حديثة. عمل رائع!</string>
 

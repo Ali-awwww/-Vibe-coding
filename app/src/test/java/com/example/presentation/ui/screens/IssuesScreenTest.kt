@@ -10,6 +10,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.domain.model.Issue
+import com.example.domain.model.IntegrationType
 import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
 import com.example.presentation.viewmodel.FakeCrashRepository
@@ -60,8 +61,8 @@ class IssuesScreenTest {
                 Project(id = "p2", name = "Beta", ownerId = "u1")
             )
             issues.value = listOf(
-                Issue(id = "i1", projectId = "p1", title = "Alpha issue"),
-                Issue(id = "i2", projectId = "p2", title = "Beta issue")
+                Issue(id = "i1", projectId = "p1", title = "Alpha issue", source = IntegrationType.SENTRY),
+                Issue(id = "i2", projectId = "p2", title = "Beta issue", source = IntegrationType.BUGSNAG)
             )
         }
         val viewModel = IssuesViewModel(backing)
@@ -80,6 +81,8 @@ class IssuesScreenTest {
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
         composeRule.onNodeWithText("Project: Alpha").assertIsDisplayed()
         composeRule.onNodeWithText("Project: Beta").assertIsDisplayed()
+        composeRule.onNodeWithText("Sentry").assertIsDisplayed()
+        composeRule.onNodeWithText("Bugsnag").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Filter issues by project").performClick()
         composeRule.onNodeWithTag("issues_scope_project_p2").performClick()
         composeRule.waitForIdle()
@@ -88,6 +91,8 @@ class IssuesScreenTest {
         composeRule.onNodeWithText("Alpha issue").assertDoesNotExist()
         composeRule.onNodeWithText("Project: Beta").assertIsDisplayed()
         composeRule.onNodeWithText("Project: Alpha").assertDoesNotExist()
+        composeRule.onNodeWithText("Bugsnag").assertIsDisplayed()
+        composeRule.onNodeWithText("Sentry").assertDoesNotExist()
     }
 
     @Test

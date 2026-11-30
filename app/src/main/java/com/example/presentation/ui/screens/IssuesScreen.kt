@@ -26,6 +26,7 @@ import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.Issue
 import com.example.domain.model.IssueStatus
+import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.presentation.navigation.Screen
 import com.example.presentation.viewmodel.IssuesViewModel
@@ -248,6 +249,16 @@ fun IssuesScreen(
 
 @Composable
 fun IssueItem(issue: Issue, projectName: String, onClick: () -> Unit) {
+    val sourceLabel = when (issue.source) {
+        IntegrationType.FIREBASE_CRASHLYTICS -> stringResource(R.string.issues_source_firebase_crashlytics)
+        IntegrationType.SENTRY -> stringResource(R.string.issues_source_sentry)
+        IntegrationType.BUGSNAG -> stringResource(R.string.issues_source_bugsnag)
+        IntegrationType.WEBHOOK -> stringResource(R.string.issues_source_webhook)
+        IntegrationType.CUSTOM -> stringResource(R.string.issues_source_custom)
+        IntegrationType.INTERNAL_QA -> stringResource(R.string.issues_source_internal_qa)
+        IntegrationType.ON_DEVICE_WATCHER -> stringResource(R.string.issues_source_on_device_watcher)
+        null -> stringResource(R.string.issues_source_unknown)
+    }
     val severityAccent = when (issue.severity) {
         Severity.LOW -> VibeDesignTokens.Color.Cyan
         Severity.MEDIUM -> VibeDesignTokens.Color.Warning
@@ -332,7 +343,7 @@ fun IssueItem(issue: Issue, projectName: String, onClick: () -> Unit) {
                 )
                 StatItem(
                     label = stringResource(R.string.source),
-                    value = issue.source?.name?.replace("_", " ") ?: stringResource(R.string.issues_source_unknown),
+                    value = sourceLabel,
                     modifier = Modifier.weight(1f)
                 )
             }

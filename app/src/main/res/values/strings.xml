@@ -89,6 +89,13 @@
     <string name="issues_no_successful_sync">No successful sync recorded</string>
     <string name="issues_project_label">Project: %1$s</string>
     <string name="issues_project_unknown">Unavailable project</string>
+    <string name="issues_source_firebase_crashlytics">Firebase Crashlytics</string>
+    <string name="issues_source_sentry">Sentry</string>
+    <string name="issues_source_bugsnag">Bugsnag</string>
+    <string name="issues_source_webhook">Webhook</string>
+    <string name="issues_source_custom">Custom</string>
+    <string name="issues_source_internal_qa">Internal QA</string>
+    <string name="issues_source_on_device_watcher">On-device watcher</string>
     <string name="issues_source_unknown">Unknown</string>
     <string name="no_recent_crashes">No recent crashes found. Great job!</string>
 
