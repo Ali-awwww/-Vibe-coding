@@ -7,6 +7,8 @@ import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.*
 import org.junit.After
@@ -29,6 +31,36 @@ class IssuesViewModelTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
+    }
+
+    @Test
+    fun retryAfterProjectListLoadFailureRestartsProjectSubscription() = runTest {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+            issues.value = listOf(Issue(id = "i1", projectId = "p1"))
+        }
+        var projectLoadAttempts = 0
+        val flakyRepository = object : CrashRepository by backing {
+            override fun getProjects(): Flow<List<Project>> = flow {
+                projectLoadAttempts++
+                if (projectLoadAttempts == 1) throw IllegalStateException("offline")
+                emit(backing.projects.value)
+            }
+        }
+
+        val viewModel = IssuesViewModel(flakyRepository)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        assertEquals(1, projectLoadAttempts)
+        assertEquals(IssuesViewModel.ERROR_LOAD, viewModel.uiState.value.error)
+
+        viewModel.retry()
+
+        assertEquals(2, projectLoadAttempts)
+        assertTrue(viewModel.uiState.value.isAllProjectsScope)
+        assertEquals(listOf("i1"), viewModel.uiState.value.issues.map { it.id })
+        assertNull(viewModel.uiState.value.error)
+        assertFalse(viewModel.uiState.value.isLoading)
     }
 
     @Test

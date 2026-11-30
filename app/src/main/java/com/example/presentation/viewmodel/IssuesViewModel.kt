@@ -36,6 +36,7 @@ class IssuesViewModel(
     private var syncTimeJob: Job? = null
     private var observedAllProjectIds: Set<String>? = null
     private var initialSelectionResolved = false
+    private var projectsLoadFailed = false
 
     init {
         loadProjects()
@@ -43,13 +44,17 @@ class IssuesViewModel(
 
     private fun loadProjects() {
         projectsJob?.cancel()
+        projectsLoadFailed = false
+        _uiState.update { it.copy(isLoading = true, error = null) }
         projectsJob = viewModelScope.launch {
             repository.getProjects()
                 .catch { failure ->
                     if (failure is CancellationException) throw failure
+                    projectsLoadFailed = true
                     _uiState.update { it.copy(isLoading = false, error = ERROR_LOAD) }
                 }
                 .collect { projects ->
+                    projectsLoadFailed = false
                     _uiState.update { it.copy(projects = projects) }
                     if (!initialSelectionResolved) {
                         if (initialProjectId == null) {
@@ -161,6 +166,10 @@ class IssuesViewModel(
     fun retry() {
         if (_uiState.value.error == ERROR_SYNC) {
             syncIssues()
+            return
+        }
+        if (projectsLoadFailed) {
+            loadProjects()
             return
         }
         val selected = _uiState.value.selectedProject
