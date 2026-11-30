@@ -348,19 +348,19 @@ service cloud.firestore {
     match /{path=**}/applications/{applicationId} {
       allow read: if isSignedIn() &&
                      resource.data.ownerId == request.auth.uid &&
-                     hasOwnedProject(request.auth.uid, resource.data.projectId);
+                     hasOwnedProject(request.auth.uid, resource.data.get('projectId', ''));
     }
 
     match /{path=**}/crashes/{crashId} {
       allow read: if isSignedIn() &&
                      resource.data.userId == request.auth.uid &&
-                     hasOwnedProject(request.auth.uid, resource.data.projectId);
+                     hasOwnedProject(request.auth.uid, resource.data.get('projectId', ''));
     }
 
     match /{path=**}/issues/{issueId} {
       allow read: if isSignedIn() &&
                      resource.data.ownerId == request.auth.uid &&
-                     hasOwnedProject(request.auth.uid, resource.data.projectId);
+                     hasOwnedProject(request.auth.uid, resource.data.get('projectId', ''));
     }
   }
 }
