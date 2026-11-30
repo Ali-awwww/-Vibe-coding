@@ -4309,3 +4309,33 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 - The 2fb8d02 Unit Tests workflow reached Kotlin test compilation and failed because assertDoesNotExist and assertExists were imported as top-level functions; this project’s Compose test API exposes them through the package wildcard used by its existing DashboardScreenTest.
 - Switched IssuesScreenTest to the same androidx.compose.ui.test.* import pattern already used by the existing screen tests. The Dashboard commit inherited this test compilation failure and must be revalidated after the fix.
+
+## 2026-12-01 — Issues synchronization is bound to the active project scope
+
+**Confirmed defect**
+- `IssuesViewModel.syncIssues()` captured the selected project set and launched a coroutine without retaining its Job or associating its result with the active scope. A user could switch projects, or lose project membership while an all-project sync was running; the previous operation could continue and publish a stale failure into the newly displayed scope.
+
+**Implementation**
+- Retain the synchronization Job and a monotonically increasing scope generation.
+- Cancel in-flight synchronization and clear its progress state whenever the user changes scope, the selected project is revoked, or the authorized project set changes in all-project mode.
+- Ignore any completion whose generation is no longer current. The repository's existing per-project sync behavior and failure reporting remain unchanged for the active scope.
+
+**Regression coverage**
+- Added coroutine-controlled tests proving that changing the selected project cancels the previous project's pending sync and that removing an authorized project cancels an all-project sync without leaking stale errors.
+
+**Files changed**
+- `app/src/main/java/com/example/presentation/viewmodel/IssuesViewModel.kt`
+- `app/src/test/java/com/example/presentation/viewmodel/IssuesViewModelTest.kt`
+
+**Verification boundary**
+- Baseline commit `9e1205e894f03e945c368f7c1f0902438ca628ff`: Android Unit Tests workflow `46531118973` **PASS**; Android Lint/Code Quality workflow `46531118968` **PASS**; Debug and Release APK workflow `46531118961` **PASS**. These runs predate this synchronization fix and are not evidence for this new batch.
+- Baseline Pixel 6 LTR/RTL instrumented UI workflow `46531119160` was still `in_progress` at the time of this change. The current batch requires its own CI results.
+- This runner has Java 21 but no Gradle or Android SDK/ADB; `git ls-remote` also failed because `github.com` did not resolve. No local build, unit-test execution, or local emulator run is claimed.
+- Read-only access to the dedicated Supabase project remains denied by the connector; no production schema or data was changed.
+
+**Criterion state**
+- Issues synchronization cancellation on project changes and authorization-set changes: **IN_PROGRESS** pending the new commit's CI.
+- The Issues route remains open in the screen inventory; rendered UI, broader accessibility and full screen acceptance are not closed by these unit tests.
+
+**Next exact step**
+- Inspect the new main-head Unit Tests, Lint, Debug/Release APK and Pixel 6 instrumented UI runs to terminal status. Fix only failures supported by job output, then continue the independent Dashboard project-context and metric-refresh audit. Do not mark Issues or Dashboard complete without the required visual and accessibility evidence.

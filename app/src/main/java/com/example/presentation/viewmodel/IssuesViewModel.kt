@@ -8,6 +8,7 @@ import com.example.domain.model.Issue
 import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -34,6 +35,8 @@ class IssuesViewModel(
     private var projectsJob: Job? = null
     private var issuesJob: Job? = null
     private var syncTimeJob: Job? = null
+    private var syncJob: Job? = null
+    private var syncGeneration = 0L
     private var observedAllProjectIds: Set<String>? = null
     private var initialSelectionResolved = false
     private var projectsLoadFailed = false
@@ -73,6 +76,7 @@ class IssuesViewModel(
                         val state = _uiState.value
                         val selectedId = state.selectedProject?.id
                         if (selectedId != null && projects.none { it.id == selectedId }) {
+                            cancelSync()
                             issuesJob?.cancel()
                             syncTimeJob?.cancel()
                             observedAllProjectIds = null
@@ -102,6 +106,7 @@ class IssuesViewModel(
     }
 
     fun selectAllProjects() {
+        cancelSync()
         initialSelectionResolved = true
         observedAllProjectIds = null
         issuesJob?.cancel()
@@ -120,6 +125,7 @@ class IssuesViewModel(
     }
 
     fun selectProject(project: Project) {
+        cancelSync()
         initialSelectionResolved = true
         val authorizedProject = _uiState.value.projects.firstOrNull { it.id == project.id }
         if (authorizedProject == null) {
@@ -186,6 +192,7 @@ class IssuesViewModel(
         val projectIds = projects.map { it.id }.filter { it.isNotBlank() }.toSet()
         if (observedAllProjectIds == projectIds) return
 
+        cancelSync()
         observedAllProjectIds = projectIds
         issuesJob?.cancel()
         _uiState.update {
@@ -241,28 +248,50 @@ class IssuesViewModel(
         }
     }
 
+    private fun cancelSync() {
+        syncGeneration += 1
+        syncJob?.cancel()
+        syncJob = null
+        _uiState.update { state ->
+            if (state.isSyncing) state.copy(isSyncing = false) else state
+        }
+    }
+
     fun syncIssues() {
         val state = _uiState.value
-        if (state.isSyncing) return
+        if (state.isSyncing || syncJob?.isActive == true) return
         val projectsToSync = state.selectedProject?.let(::listOf)
             ?: if (state.isAllProjectsScope) state.projects else emptyList()
         if (projectsToSync.isEmpty()) return
-        viewModelScope.launch {
-            _uiState.update { it.copy(isSyncing = true, error = null) }
+
+        val generation = ++syncGeneration
+        _uiState.update { it.copy(isSyncing = true, error = null) }
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 var failed = false
                 for (project in projectsToSync) {
-                    if (repository.syncCrashes(project.id).isFailure) failed = true
+                    val result = repository.syncCrashes(project.id)
+                    if (generation != syncGeneration) return@launch
+                    if (result.isFailure) failed = true
                 }
-                if (failed) _uiState.update { it.copy(error = ERROR_SYNC) }
+                if (generation == syncGeneration && failed) {
+                    _uiState.update { it.copy(error = ERROR_SYNC) }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                _uiState.update { it.copy(error = ERROR_SYNC) }
+                if (generation == syncGeneration) {
+                    _uiState.update { it.copy(error = ERROR_SYNC) }
+                }
             } finally {
-                _uiState.update { it.copy(isSyncing = false) }
+                if (generation == syncGeneration) {
+                    _uiState.update { it.copy(isSyncing = false) }
+                    syncJob = null
+                }
             }
         }
+        syncJob = job
+        job.start()
     }
 
     companion object {

@@ -5,6 +5,8 @@ import com.example.domain.model.IntegrationType
 import com.example.domain.model.Issue
 import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -254,6 +256,77 @@ class IssuesViewModelTest {
         viewModel.retry()
 
         assertEquals(2, syncAttempts)
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun changingSelectedProjectCancelsThePreviousProjectsInFlightSync() = runTest {
+        val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val secondProject = Project(id = "p2", name = "Beta", ownerId = "u1")
+        repository.projects.value = listOf(firstProject, secondProject)
+        val syncStarted = CompletableDeferred<String>()
+        val cancellationObserved = CompletableDeferred<Unit>()
+        val pendingSync = CompletableDeferred<Unit>()
+        val trackingRepository = object : CrashRepository by repository {
+            override suspend fun syncCrashes(projectId: String): Result<Unit> {
+                syncStarted.complete(projectId)
+                try {
+                    pendingSync.await()
+                } catch (cancelled: CancellationException) {
+                    cancellationObserved.complete(Unit)
+                    throw cancelled
+                }
+                return Result.failure(IllegalStateException("stale sync failure"))
+            }
+        }
+        val viewModel = IssuesViewModel(trackingRepository, initialProjectId = firstProject.id)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        viewModel.syncIssues()
+        assertEquals(firstProject.id, syncStarted.await())
+        assertTrue(viewModel.uiState.value.isSyncing)
+
+        viewModel.selectProject(secondProject)
+        cancellationObserved.await()
+
+        assertEquals(secondProject.id, viewModel.uiState.value.selectedProject?.id)
+        assertFalse(viewModel.uiState.value.isSyncing)
+        assertNull(viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun removingAuthorizedProjectCancelsAnAllProjectsSync() = runTest {
+        val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val secondProject = Project(id = "p2", name = "Beta", ownerId = "u1")
+        repository.projects.value = listOf(firstProject, secondProject)
+        val syncStarted = CompletableDeferred<String>()
+        val cancellationObserved = CompletableDeferred<Unit>()
+        val pendingSync = CompletableDeferred<Unit>()
+        val trackingRepository = object : CrashRepository by repository {
+            override suspend fun syncCrashes(projectId: String): Result<Unit> {
+                syncStarted.complete(projectId)
+                try {
+                    pendingSync.await()
+                } catch (cancelled: CancellationException) {
+                    cancellationObserved.complete(Unit)
+                    throw cancelled
+                }
+                return Result.success(Unit)
+            }
+        }
+        val viewModel = IssuesViewModel(trackingRepository)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        viewModel.syncIssues()
+        assertEquals(firstProject.id, syncStarted.await())
+        assertTrue(viewModel.uiState.value.isSyncing)
+
+        repository.projects.value = listOf(secondProject)
+        cancellationObserved.await()
+
+        assertTrue(viewModel.uiState.value.isAllProjectsScope)
+        assertEquals(listOf(secondProject.id), viewModel.uiState.value.projects.map { it.id })
+        assertFalse(viewModel.uiState.value.isSyncing)
         assertNull(viewModel.uiState.value.error)
     }
 
