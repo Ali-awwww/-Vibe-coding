@@ -4367,3 +4367,28 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect the terminal CI for `07ce5b9` and the new main-head commit, including both emulator runs. If TCG boots successfully, inspect the uploaded LTR/RTL screenshots and continue Issues' accessibility, offline and interaction acceptance checks. If it still fails, use the new job's exact emulator log before changing the runner configuration again.
+
+## 2026-12-01 — Issues cards navigate to the matching crash group
+
+**Confirmed navigation defect**
+- Tapping an issue opened the Crashes screen with only project and optional application filters. The issue's matching exception type was omitted, so the destination could show unrelated crashes. The aggregation path in `CrashRepositoryImpl` sets `Issue.title = CrashReport.exceptionType`, and `Screen.Crashes.exceptionType` is the existing exact filter used by `CrashesViewModel`.
+
+**Implementation**
+- Pass the nonblank issue title as the Crashes route's `exceptionType`, while preserving the existing blank-application-to-null behavior.
+- Updated the Compose navigation regression test to assert the exact project, all-applications scope, and exception-type filter.
+
+**Files changed**
+- `app/src/main/java/com/example/presentation/ui/screens/IssuesScreen.kt`
+- `app/src/test/java/com/example/presentation/ui/screens/IssuesScreenTest.kt`
+
+**Verification boundary**
+- The route change is committed separately and requires its own Unit Tests, Lint, Debug/Release APK and Pixel 6 instrumented UI runs.
+- The latest main-head emulator configuration fix is still awaiting a terminal result; no screenshot evidence is claimed yet. The previous emulator failure was infrastructure-only and occurred before test execution.
+- Local Gradle/ADB remain unavailable in this runner; no local build or test result is claimed.
+
+**Criterion state**
+- Issue-to-crash navigation filter: **IN_PROGRESS** pending Compose test and CI.
+- Issues screen remains open; visual, accessibility, offline/permission and full acceptance evidence are still required.
+
+**Next exact step**
+- Inspect the CI runs for this commit and the preceding sync/QA/emulator fixes. Once the corrected Pixel 6 job finishes, inspect the actual LTR and RTL screenshots, then continue the remaining Issues acceptance checks without marking the screen complete prematurely.

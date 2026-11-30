@@ -102,11 +102,11 @@ class IssuesScreenTest {
     }
 
     @Test
-    fun tappingIssueOpensProjectCrashesWithoutAnEmptyApplicationFilter() {
+    fun tappingIssueOpensCrashesFilteredToThatIssueWithoutAnEmptyApplicationFilter() {
         val backing = FakeCrashRepository().apply {
             projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
             issues.value = listOf(
-                Issue(id = "i1", projectId = "p1", applicationId = "", title = "Unscoped issue")
+                Issue(id = "i1", projectId = "p1", applicationId = "", title = "IllegalStateException")
             )
         }
         val viewModel = IssuesViewModel(backing)
@@ -120,15 +120,15 @@ class IssuesScreenTest {
                     }
                     composable<Screen.Crashes> { entry ->
                         val route: Screen.Crashes = entry.toRoute()
-                        Text("crashes:${route.projectId}:${route.applicationId ?: "all"}")
+                        Text("crashes:${route.projectId}:${route.applicationId ?: "all"}:${route.exceptionType ?: "any"}")
                     }
                 }
             }
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Unscoped issue").performClick()
-        composeRule.onNodeWithText("crashes:p1:all").assertIsDisplayed()
+        composeRule.onNodeWithText("IllegalStateException").performClick()
+        composeRule.onNodeWithText("crashes:p1:all:IllegalStateException").assertIsDisplayed()
     }
 
     @Test

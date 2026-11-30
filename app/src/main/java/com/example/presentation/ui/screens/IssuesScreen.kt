@@ -188,7 +188,13 @@ fun IssuesScreen(
                             ?: stringResource(R.string.issues_project_unknown)
                         IssueItem(issue = issue, projectName = projectName) {
                             // Navigate to crashes for this issue
-                            navController.navigate(Screen.Crashes(projectId = issue.projectId, applicationId = issue.applicationId.takeIf { it.isNotBlank() }))
+                            navController.navigate(
+                                Screen.Crashes(
+                                    projectId = issue.projectId,
+                                    applicationId = issue.applicationId.takeIf { it.isNotBlank() },
+                                    exceptionType = issue.title.takeIf { it.isNotBlank() }
+                                )
+                            )
                         }
                     }
                 }
