@@ -27,6 +27,26 @@ class IssuesScreenTest {
     val composeRule = createComposeRule()
 
     @Test
+    fun syncButtonIsDisabledWhenRequestedProjectIsUnavailable() {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
+        }
+        val viewModel = IssuesViewModel(backing, initialProjectId = "missing")
+
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(
+                    navController = rememberNavController(),
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Refresh issues").assertIsNotEnabled()
+    }
+
+    @Test
     fun loadFailureShowsRetryInsteadOfAHealthyEmptyState() {
         val backing = FakeCrashRepository().apply {
             projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))

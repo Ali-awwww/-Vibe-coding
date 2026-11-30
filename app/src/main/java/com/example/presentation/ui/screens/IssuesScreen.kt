@@ -93,7 +93,9 @@ fun IssuesScreen(
                         modifier = Modifier.semantics {
                             contentDescription = refreshContentDescription
                         },
-                        enabled = uiState.projects.isNotEmpty() && !uiState.isSyncing
+                        enabled = uiState.projects.isNotEmpty() &&
+                            !uiState.isSyncing &&
+                            (uiState.selectedProject != null || uiState.isAllProjectsScope)
                     ) {
                         if (uiState.isSyncing) {
                             CircularProgressIndicator(modifier = Modifier.size(24.dp))

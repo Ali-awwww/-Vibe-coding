@@ -235,7 +235,8 @@ class IssuesViewModel(
     fun syncIssues() {
         val state = _uiState.value
         if (state.isSyncing) return
-        val projectsToSync = state.selectedProject?.let(::listOf) ?: state.projects
+        val projectsToSync = state.selectedProject?.let(::listOf)
+            ?: if (state.isAllProjectsScope) state.projects else emptyList()
         if (projectsToSync.isEmpty()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isSyncing = true, error = null) }

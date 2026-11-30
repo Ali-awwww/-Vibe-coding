@@ -208,6 +208,53 @@ class IssuesViewModelTest {
     }
 
     @Test
+    fun syncDoesNotFallBackToAllProjectsWhenTheRequestedProjectIsUnavailable() = runTest {
+        repository.projects.value = listOf(
+            Project(id = "p1", name = "Alpha", ownerId = "u1"),
+            Project(id = "p2", name = "Beta", ownerId = "u1")
+        )
+        val syncedProjectIds = mutableListOf<String>()
+        val trackingRepository = object : CrashRepository by repository {
+            override suspend fun syncCrashes(projectId: String): Result<Unit> {
+                syncedProjectIds += projectId
+                return Result.success(Unit)
+            }
+        }
+        val viewModel = IssuesViewModel(trackingRepository, initialProjectId = "missing")
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        assertEquals(IssuesViewModel.ERROR_PROJECT_UNAVAILABLE, viewModel.uiState.value.error)
+        viewModel.syncIssues()
+
+        assertTrue(syncedProjectIds.isEmpty())
+        assertFalse(viewModel.uiState.value.isSyncing)
+        assertEquals(IssuesViewModel.ERROR_PROJECT_UNAVAILABLE, viewModel.uiState.value.error)
+    }
+
+    @Test
+    fun explicitAllProjectsScopeStillSyncsEveryAuthorizedProject() = runTest {
+        repository.projects.value = listOf(
+            Project(id = "p1", name = "Alpha", ownerId = "u1"),
+            Project(id = "p2", name = "Beta", ownerId = "u1")
+        )
+        val syncedProjectIds = mutableListOf<String>()
+        val trackingRepository = object : CrashRepository by repository {
+            override suspend fun syncCrashes(projectId: String): Result<Unit> {
+                syncedProjectIds += projectId
+                return Result.success(Unit)
+            }
+        }
+        val viewModel = IssuesViewModel(trackingRepository)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        assertTrue(viewModel.uiState.value.isAllProjectsScope)
+        viewModel.syncIssues()
+
+        assertEquals(setOf("p1", "p2"), syncedProjectIds.toSet())
+        assertEquals(2, syncedProjectIds.size)
+    }
+
+    @Test
     fun `switching from a project to all projects replaces the scoped issue list`() = runTest {
         repository.projects.value = listOf(
             Project(id = "p1", name = "Alpha", ownerId = "u1"),
