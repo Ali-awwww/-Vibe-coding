@@ -72,12 +72,16 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithText("Alpha issue").assertIsDisplayed()
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
+        composeRule.onNodeWithText("Project: Alpha").assertIsDisplayed()
+        composeRule.onNodeWithText("Project: Beta").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Filter issues by project").performClick()
         composeRule.onNodeWithTag("issues_scope_project_p2").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
         composeRule.onNodeWithText("Alpha issue").assertDoesNotExist()
+        composeRule.onNodeWithText("Project: Beta").assertIsDisplayed()
+        composeRule.onNodeWithText("Project: Alpha").assertDoesNotExist()
     }
 
     @Test

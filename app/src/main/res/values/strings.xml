@@ -87,6 +87,8 @@
     <string name="issues_retry">Retry</string>
     <string name="issues_last_successful_sync">Last successful sync: %1$s</string>
     <string name="issues_no_successful_sync">No successful sync recorded</string>
+    <string name="issues_project_label">Project: %1$s</string>
+    <string name="issues_project_unknown">Unavailable project</string>
     <string name="issues_source_unknown">Unknown</string>
     <string name="no_recent_crashes">No recent crashes found. Great job!</string>
 

@@ -183,7 +183,9 @@ fun IssuesScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(uiState.issues, key = { it.id }) { issue ->
-                        IssueItem(issue = issue) {
+                        val projectName = uiState.projects.firstOrNull { it.id == issue.projectId }?.name
+                            ?: stringResource(R.string.issues_project_unknown)
+                        IssueItem(issue = issue, projectName = projectName) {
                             // Navigate to crashes for this issue
                             navController.navigate(Screen.Crashes(projectId = issue.projectId, applicationId = issue.applicationId))
                         }
@@ -245,7 +247,7 @@ fun IssuesScreen(
 }
 
 @Composable
-fun IssueItem(issue: Issue, onClick: () -> Unit) {
+fun IssueItem(issue: Issue, projectName: String, onClick: () -> Unit) {
     val severityAccent = when (issue.severity) {
         Severity.LOW -> VibeDesignTokens.Color.Cyan
         Severity.MEDIUM -> VibeDesignTokens.Color.Warning
@@ -291,6 +293,13 @@ fun IssueItem(issue: Issue, onClick: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.End,
                 maxLines = 1
+            )
+            Text(
+                text = stringResource(R.string.issues_project_label, projectName),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 issue.title,
