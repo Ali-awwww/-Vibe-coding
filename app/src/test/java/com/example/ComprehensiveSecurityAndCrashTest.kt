@@ -516,6 +516,54 @@ class ComprehensiveSecurityAndCrashTest {
 
 
     @Test
+    fun projectDataStreamsDropRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
+        val userId = "project_data_scope_user"
+        val projectId = "project_data_scope_project"
+        activeUserId = userId
+        crashRepository.addProject(Project(id = projectId, name = "Scoped project", ownerId = userId))
+
+        val dao = database.crashDao()
+        dao.insertApplication(
+            Application(id = "scoped_application", projectId = projectId, ownerId = userId, name = "Scoped app")
+        )
+        dao.insertCrash(
+            CrashReport(
+                id = "scoped_crash",
+                projectId = projectId,
+                userId = userId,
+                exceptionType = "IllegalStateException",
+                message = "Scoped crash"
+            )
+        )
+        dao.insertIssue(Issue(id = "scoped_issue", projectId = projectId, title = "Scoped issue"))
+
+        val applications = MutableStateFlow<List<Application>>(emptyList())
+        val crashes = MutableStateFlow<List<CrashReport>>(emptyList())
+        val issues = MutableStateFlow<List<Issue>>(emptyList())
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getAllApplications().collect { applications.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getAllCrashes().collect { crashes.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getAllIssues().collect { issues.value = it }
+        }
+
+        applications.first { it.singleOrNull()?.id == "scoped_application" }
+        crashes.first { it.singleOrNull()?.id == "scoped_crash" }
+        issues.first { it.singleOrNull()?.id == "scoped_issue" }
+
+        // Cached records remain stored, but a revoked project must no longer be
+        // visible through any active project-aggregating read stream.
+        dao.deleteProject(projectId)
+
+        applications.first { it.isEmpty() }
+        crashes.first { it.isEmpty() }
+        issues.first { it.isEmpty() }
+    }
+
+    @Test
     fun notificationStreamsDropProjectRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
         val userId = "notification_scope_user"
         val projectId = "notification_scope_project"
