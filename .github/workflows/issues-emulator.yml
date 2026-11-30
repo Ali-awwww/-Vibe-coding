@@ -20,7 +20,9 @@ jobs:
   issues-emulator:
     name: Issues screen on Pixel 6 (LTR and RTL)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - name: Checkout main
         uses: actions/checkout@v4
@@ -41,6 +43,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          emulator-boot-timeout: 1200
           disable-animations: true
           script: |
             ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace

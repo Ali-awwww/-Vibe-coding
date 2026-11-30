@@ -82,6 +82,30 @@ class IssuesViewModelTest {
     }
 
     @Test
+    fun internalQaIssuesAreExcludedFromSelectedAndAllProjectScopes() = runTest {
+        val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val secondProject = Project(id = "p2", name = "Beta", ownerId = "u1")
+        repository.projects.value = listOf(firstProject, secondProject)
+        repository.issues.value = listOf(
+            Issue(id = "real-p1", projectId = firstProject.id, source = IntegrationType.SENTRY),
+            Issue(id = "qa-p1", projectId = firstProject.id, source = IntegrationType.INTERNAL_QA),
+            Issue(id = "real-p2", projectId = secondProject.id, source = IntegrationType.BUGSNAG),
+            Issue(id = "qa-p2", projectId = secondProject.id, source = IntegrationType.INTERNAL_QA)
+        )
+
+        val selectedProjectViewModel = IssuesViewModel(repository, initialProjectId = firstProject.id)
+        backgroundScope.launch(dispatcher) { selectedProjectViewModel.uiState.collect {} }
+        assertEquals(listOf("real-p1"), selectedProjectViewModel.uiState.value.issues.map { it.id })
+
+        val allProjectsViewModel = IssuesViewModel(repository)
+        backgroundScope.launch(dispatcher) { allProjectsViewModel.uiState.collect {} }
+        assertEquals(
+            setOf("real-p1", "real-p2"),
+            allProjectsViewModel.uiState.value.issues.map { it.id }.toSet()
+        )
+    }
+
+    @Test
     fun allProjectsIssuesAreOrderedByMostRecentOccurrenceAcrossProjects() = runTest {
         repository.projects.value = listOf(
             Project(id = "p1", name = "Alpha", ownerId = "u1"),

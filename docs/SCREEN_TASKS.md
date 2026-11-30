@@ -4339,3 +4339,31 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect the new main-head Unit Tests, Lint, Debug/Release APK and Pixel 6 instrumented UI runs to terminal status. Fix only failures supported by job output, then continue the independent Dashboard project-context and metric-refresh audit. Do not mark Issues or Dashboard complete without the required visual and accessibility evidence.
+
+## 2026-12-01 — Issues excludes internal QA fixtures; Pixel emulator uses supported TCG mode
+
+**Confirmed data-integrity defect**
+- The Issues ViewModel displayed every issue returned for an authorized project, including `IntegrationType.INTERNAL_QA` fixtures. The repository's `getIssues` and `getAllIssues` streams apply live project-membership filtering but use the default `include = { true }`; the Room DAO queries also include all issue rows. Dashboard already explicitly excludes `INTERNAL_QA`, so Issues was inconsistent and could present test fixtures as production issues.
+
+**Implementation**
+- Exclude `INTERNAL_QA` issues in both selected-project and all-authorized-project Issues streams. Other sources, including unknown/null source records, remain visible.
+- Added a regression test covering both project-scoped and all-project modes with real and internal-QA records.
+- Fixed the Pixel 6 emulator workflow configuration based on the actual failed runner log. Android Emulator 37.3.10 rejected the action's `-accel off` launch on the hosted Linux runner unless `ANDROID_I_WANT_MY_TCG=yes` is set. The workflow now opts into TCG software CPU emulation, allows 20 minutes for boot and 45 minutes for the complete job. This is an infrastructure correction; the prior failure occurred before Gradle or instrumented tests started.
+
+**Files changed**
+- `app/src/main/java/com/example/presentation/viewmodel/IssuesViewModel.kt`
+- `app/src/test/java/com/example/presentation/viewmodel/IssuesViewModelTest.kt`
+- `.github/workflows/issues-emulator.yml`
+
+**Verification boundary**
+- Commit `9e1205e894f03e945c368f7c1f0902438ca628ff`: Unit Tests, Lint and Debug/Release APK workflows **PASS**. Its Pixel 6 run `46531119160` **FAIL** before test execution; job log confirms `ERROR | Software CPU emulation (-accel off) is not supported` and recommends `ANDROID_I_WANT_MY_TCG=yes`.
+- Commit `07ce5b9d779e28f9b657a3675b9889c789f011ae` (sync-cancellation fix): Unit Tests `46533303128`, Lint `46533303173`, Debug/Release APK `46533303036`, and Pixel 6 emulator `46533303120` were still running when this entry was prepared. Their terminal results must be checked; none is claimed as passing here.
+- The current QA-fixture and emulator-workflow changes require their own post-commit CI. The local runner still has no Gradle or ADB, and its direct Git transport cannot resolve `github.com`; no local build/test/device result is claimed.
+- Supabase read-only access to the dedicated Vibe Coding project remains denied; no live schema or data was changed.
+
+**Criterion state**
+- Issues project-scope synchronization cancellation and internal-QA exclusion: **IN_PROGRESS** pending CI.
+- Pixel 6 RTL/LTR visual verification: **BLOCKED** until the corrected emulator workflow completes and uploads both screenshots. The Issues screen remains open and is not marked complete.
+
+**Next exact step**
+- Inspect the terminal CI for `07ce5b9` and the new main-head commit, including both emulator runs. If TCG boots successfully, inspect the uploaded LTR/RTL screenshots and continue Issues' accessibility, offline and interaction acceptance checks. If it still fails, use the new job's exact emulator log before changing the runner configuration again.
