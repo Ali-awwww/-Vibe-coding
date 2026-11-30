@@ -516,6 +516,106 @@ class ComprehensiveSecurityAndCrashTest {
 
 
     @Test
+    fun projectAuditAndVerificationStreamsDropRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
+        val userId = "project_audit_scope_user"
+        val projectId = "project_audit_scope_project"
+        activeUserId = userId
+        crashRepository.addProject(Project(id = projectId, name = "Scoped project", ownerId = userId))
+
+        val dao = database.crashDao()
+        dao.insertCrash(
+            CrashReport(
+                id = "audit_scope_crash",
+                projectId = projectId,
+                userId = userId,
+                exceptionType = "IllegalStateException",
+                message = "Crash for verification"
+            )
+        )
+        dao.insertProjectMember(
+            ProjectMember(
+                projectId = projectId,
+                userId = "member_user",
+                userEmail = "member@example.com",
+                role = Role.DEVELOPER
+            )
+        )
+        dao.insertAuditLog(
+            AuditLog(
+                id = "scope_audit_log",
+                projectId = projectId,
+                userId = userId,
+                action = "PROJECT_UPDATED",
+                details = "Scoped audit event"
+            )
+        )
+        dao.insertVerification(
+            CrashVerificationRecord(
+                id = "scope_verification",
+                projectId = projectId,
+                crashId = "audit_scope_crash"
+            )
+        )
+        dao.insertCrash(
+            CrashReport(
+                id = "scope_qa_report",
+                projectId = projectId,
+                userId = userId,
+                exceptionType = "IllegalArgumentException",
+                message = "Scoped QA fixture",
+                isSimulatedQaReport = true
+            )
+        )
+
+        val members = MutableStateFlow<List<ProjectMember>>(emptyList())
+        val projectAudit = MutableStateFlow<List<AuditLog>>(emptyList())
+        val recentAudit = MutableStateFlow<List<AuditLog>>(emptyList())
+        val allVerifications = MutableStateFlow<List<CrashVerificationRecord>>(emptyList())
+        val projectVerifications = MutableStateFlow<List<CrashVerificationRecord>>(emptyList())
+        val crashVerifications = MutableStateFlow<List<CrashVerificationRecord>>(emptyList())
+        val qaReports = MutableStateFlow<List<CrashReport>>(emptyList())
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getProjectMembers(projectId).collect { members.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getAuditLogsForProject(projectId).collect { projectAudit.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getRecentAuditLogs().collect { recentAudit.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getAllVerifications().collect { allVerifications.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getVerificationsByProject(projectId).collect { projectVerifications.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getVerificationsByCrash("audit_scope_crash").collect { crashVerifications.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getSimulatedQaReports().collect { qaReports.value = it }
+        }
+
+        members.first { it.singleOrNull()?.userId == "member_user" }
+        projectAudit.first { it.singleOrNull()?.id == "scope_audit_log" }
+        recentAudit.first { it.singleOrNull()?.id == "scope_audit_log" }
+        allVerifications.first { it.singleOrNull()?.id == "scope_verification" }
+        projectVerifications.first { it.singleOrNull()?.id == "scope_verification" }
+        crashVerifications.first { it.singleOrNull()?.id == "scope_verification" }
+        qaReports.first { it.singleOrNull()?.id == "scope_qa_report" }
+
+        dao.deleteProject(projectId)
+
+        members.first { it.isEmpty() }
+        projectAudit.first { it.isEmpty() }
+        recentAudit.first { it.isEmpty() }
+        allVerifications.first { it.isEmpty() }
+        projectVerifications.first { it.isEmpty() }
+        crashVerifications.first { it.isEmpty() }
+        qaReports.first { it.isEmpty() }
+    }
+
+    @Test
     fun projectSpecificDiagnosticStreamsDropRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
         val userId = "project_screen_scope_user"
         val projectId = "project_screen_scope_project"
