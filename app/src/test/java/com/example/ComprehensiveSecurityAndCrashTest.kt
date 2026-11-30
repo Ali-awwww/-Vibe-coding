@@ -516,6 +516,75 @@ class ComprehensiveSecurityAndCrashTest {
 
 
     @Test
+    fun projectSpecificDiagnosticStreamsDropRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
+        val userId = "project_screen_scope_user"
+        val projectId = "project_screen_scope_project"
+        activeUserId = userId
+        crashRepository.addProject(Project(id = projectId, name = "Scoped project", ownerId = userId))
+
+        val dao = database.crashDao()
+        dao.insertApplication(
+            Application(id = "screen_application", projectId = projectId, ownerId = userId, name = "Screen app")
+        )
+        dao.insertCrash(
+            CrashReport(
+                id = "screen_crash",
+                projectId = projectId,
+                userId = userId,
+                exceptionType = "IllegalStateException",
+                message = "Screen crash"
+            )
+        )
+        dao.insertIssue(Issue(id = "screen_issue", projectId = projectId, title = "Screen issue"))
+        dao.insertIntegration(
+            Integration(id = "screen_integration", projectId = projectId, name = "Screen integration")
+        )
+
+        val applications = MutableStateFlow<List<Application>>(emptyList())
+        val crashes = MutableStateFlow<List<CrashReport>>(emptyList())
+        val crashDetails = MutableStateFlow<CrashReport?>(null)
+        val issues = MutableStateFlow<List<Issue>>(emptyList())
+        val issueDetails = MutableStateFlow<Issue?>(null)
+        val integrations = MutableStateFlow<List<Integration>>(emptyList())
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getApplications(projectId).collect { applications.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getLatestCrashes(projectId, null).collect { crashes.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getCrashDetails("screen_crash").collect { crashDetails.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getIssues(projectId).collect { issues.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getIssueDetails("screen_issue").collect { issueDetails.value = it }
+        }
+        backgroundScope.launch(testDispatcher) {
+            crashRepository.getIntegrations(projectId).collect { integrations.value = it }
+        }
+
+        applications.first { it.singleOrNull()?.id == "screen_application" }
+        crashes.first { it.singleOrNull()?.id == "screen_crash" }
+        crashDetails.first { it?.id == "screen_crash" }
+        issues.first { it.singleOrNull()?.id == "screen_issue" }
+        issueDetails.first { it?.id == "screen_issue" }
+        integrations.first { it.singleOrNull()?.id == "screen_integration" }
+
+        // All records remain cached; authorization changes must still invalidate every
+        // active project-scoped diagnostic stream without waiting for a data-table write.
+        dao.deleteProject(projectId)
+
+        applications.first { it.isEmpty() }
+        crashes.first { it.isEmpty() }
+        crashDetails.first { it == null }
+        issues.first { it.isEmpty() }
+        issueDetails.first { it == null }
+        integrations.first { it.isEmpty() }
+    }
+
+    @Test
     fun projectDataStreamsDropRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
         val userId = "project_data_scope_user"
         val projectId = "project_data_scope_project"

@@ -284,24 +284,18 @@ class CrashRepositoryImpl(
 
     // Application Operations
     override fun getApplications(projectId: String): Flow<List<Application>> = flow {
-        val projectIds = currentUserProjectIds()
-        if (projectId !in projectIds) {
-            emit(emptyList())
-            return@flow
-        }
+        val uid = requireProjectUserId()
         val fs = firestore
-        if (fs != null) {
-            val uid = requireProjectUserId()
-            emitAll(
-                fs.collection("users").document(uid).collection("projects").document(projectId)
-                    .collection("applications")
-                    .orderBy("createdAt", Query.Direction.DESCENDING)
-                    .snapshots()
-                    .map { it.toObjects(Application::class.java) }
-            )
+        val recordsFlow: Flow<List<Application>> = if (fs != null) {
+            fs.collection("users").document(uid).collection("projects").document(projectId)
+                .collection("applications")
+                .orderBy("createdAt", Query.Direction.DESCENDING)
+                .snapshots()
+                .map { it.toObjects(Application::class.java) }
         } else {
-            emitAll(crashDao.getApplications(projectId))
+            crashDao.getApplications(projectId)
         }
+        emitAll(withLiveProjectScope(uid, recordsFlow, { it.projectId }))
     }
     override fun getAllApplications(): Flow<List<Application>> = flow {
         val uid = requireProjectUserId()
@@ -350,14 +344,9 @@ class CrashRepositoryImpl(
 
     // Crashes Operations & PII Scrubbing
     override fun getLatestCrashes(projectId: String?, applicationId: String?): Flow<List<CrashReport>> = flow {
-        val projectIds = currentUserProjectIds()
-        if (projectIds.isEmpty() || (projectId != null && projectId !in projectIds)) {
-            emit(emptyList())
-            return@flow
-        }
+        val uid = requireProjectUserId()
         val fs = firestore
-        if (fs != null) {
-            val uid = requireUserId()
+        val recordsFlow: Flow<List<CrashReport>> = if (fs != null) {
             if (projectId != null) {
                 val collectionPath = "users/$uid/projects/$projectId/crashes"
                 val query = fs.collection("users").document(uid).collection("projects").document(projectId)
@@ -365,52 +354,37 @@ class CrashRepositoryImpl(
                     .orderBy("timestamp", Query.Direction.DESCENDING)
                     .limit(100)
                 val filteredQuery = if (applicationId != null) query.whereEqualTo("applicationId", applicationId) else query
-                emitAll(
-                    filteredQuery.snapshots()
-                        .map { snapshot ->
-                            snapshot.toObjects(CrashReport::class.java).filterNot { it.isSimulatedQa() }
-                        }
-                        .catch { e ->
-                            handleFirestoreError(e, OperationType.LIST, collectionPath)
-                            throw e
-                        }
-                )
+                filteredQuery.snapshots()
+                    .map { snapshot -> snapshot.toObjects(CrashReport::class.java) }
+                    .catch { e ->
+                        handleFirestoreError(e, OperationType.LIST, collectionPath)
+                        throw e
+                    }
             } else {
-                emitAll(
-                    fs.collectionGroup("crashes")
-                        .whereEqualTo("userId", uid)
-                        .orderBy("timestamp", Query.Direction.DESCENDING)
-                        .limit(100)
-                        .snapshots()
-                        .map { snapshot ->
-                            snapshot.toObjects(CrashReport::class.java)
-                                .filter { it.projectId in projectIds && !it.isSimulatedQa() }
-                        }
-                        .catch { e ->
-                            handleFirestoreError(e, OperationType.LIST, "collectionGroup/crashes")
-                            throw e
-                        }
-                )
+                fs.collectionGroup("crashes")
+                    .whereEqualTo("userId", uid)
+                    .orderBy("timestamp", Query.Direction.DESCENDING)
+                    .limit(100)
+                    .snapshots()
+                    .map { snapshot -> snapshot.toObjects(CrashReport::class.java) }
+                    .catch { e ->
+                        handleFirestoreError(e, OperationType.LIST, "collectionGroup/crashes")
+                        throw e
+                    }
             }
         } else {
-            val localProjectIds = currentUserProjectIds()
-            if (projectId != null && projectId !in localProjectIds) {
-                emit(emptyList())
-            } else if (localProjectIds.isEmpty()) {
-                emit(emptyList())
-            } else {
-                val source = if (projectId != null) crashDao.getCrashesByProject(projectId) else crashDao.getAllCrashes()
-                emitAll(
-                    source.map { crashes ->
-                        crashes.filter {
-                            it.projectId in localProjectIds &&
-                                (applicationId == null || it.applicationId == applicationId) &&
-                                !it.isSimulatedQa()
-                        }.sortedByDescending { it.timestamp }.take(100)
-                    }
-                )
-            }
+            if (projectId != null) crashDao.getCrashesByProject(projectId) else crashDao.getAllCrashes()
         }
+
+        emitAll(
+            withLiveProjectScope(uid, recordsFlow, { it.projectId }) { crash ->
+                (projectId == null || crash.projectId == projectId) &&
+                    (applicationId == null || crash.applicationId == applicationId) &&
+                    !crash.isSimulatedQa()
+            }.map { crashes ->
+                crashes.sortedByDescending { it.timestamp }.take(100)
+            }
+        )
     }
     override suspend fun getCrashPage(
         projectId: String?,
@@ -561,29 +535,22 @@ class CrashRepositoryImpl(
         )
     }
     override fun getCrashDetails(crashId: String): Flow<CrashReport?> = flow {
-        val projectIds = currentUserProjectIds()
-        if (projectIds.isEmpty()) {
-            emit(null)
-            return@flow
-        }
+        val uid = requireProjectUserId()
         val fs = firestore
-        if (fs != null) {
-            val uid = requireUserId()
-            emitAll(
-                fs.collectionGroup("crashes")
-                    .whereEqualTo("userId", uid)
-                    .whereEqualTo("id", crashId)
-                    .snapshots()
-                    .map { snapshot -> snapshot.toObjects(CrashReport::class.java).firstOrNull { it.projectId in projectIds } }
-                    .catch { e ->
-                        handleFirestoreError(e, OperationType.GET, "collectionGroup/crashes/$crashId")
-                        throw e
-                    }
-            )
+        val recordsFlow: Flow<List<CrashReport>> = if (fs != null) {
+            fs.collectionGroup("crashes")
+                .whereEqualTo("userId", uid)
+                .whereEqualTo("id", crashId)
+                .snapshots()
+                .map { snapshot -> snapshot.toObjects(CrashReport::class.java) }
+                .catch { e ->
+                    handleFirestoreError(e, OperationType.GET, "collectionGroup/crashes/$crashId")
+                    throw e
+                }
         } else {
-            val projectIds = currentUserProjectIds()
-            emitAll(crashDao.getCrashDetails(crashId).map { crash -> crash?.takeIf { it.projectId in projectIds } })
+            crashDao.getCrashDetails(crashId).map { crash -> listOfNotNull(crash) }
         }
+        emitAll(withLiveProjectScope(uid, recordsFlow, { it.projectId }).map { it.firstOrNull() })
     }
     override suspend fun addCrash(crash: CrashReport) {
         val uid = requireProjectUserId(crash.userId.takeIf { it.isNotBlank() })
@@ -908,20 +875,17 @@ class CrashRepositoryImpl(
 
     // Integrations & Secret Encryption
     override fun getIntegrations(projectId: String): Flow<List<Integration>> = flow {
-        if (projectId !in currentUserProjectIds()) { emit(emptyList()); return@flow }
-
+        val uid = requireProjectUserId()
         val fs = firestore
-        if (fs != null) {
-            val uid = requireUserId()
-            emitAll(
-                fs.collection("users").document(uid).collection("projects").document(projectId)
-                    .collection("integrations")
-                    .snapshots()
-                    .map { it.toObjects(Integration::class.java) }
-            )
+        val recordsFlow: Flow<List<Integration>> = if (fs != null) {
+            fs.collection("users").document(uid).collection("projects").document(projectId)
+                .collection("integrations")
+                .snapshots()
+                .map { it.toObjects(Integration::class.java) }
         } else {
-            emitAll(crashDao.getIntegrations(projectId))
+            crashDao.getIntegrations(projectId)
         }
+        emitAll(withLiveProjectScope(uid, recordsFlow, { it.projectId }))
     }
     override suspend fun addIntegration(integration: Integration) {
         requireOwnedProject(integration.projectId)
@@ -994,29 +958,23 @@ class CrashRepositoryImpl(
 
     // Issues
     override fun getIssues(projectId: String): Flow<List<Issue>> = flow {
-        val projectIds = currentUserProjectIds()
-        if (projectId !in projectIds) {
-            emit(emptyList())
-            return@flow
-        }
+        val uid = requireProjectUserId()
         val fs = firestore
-        if (fs != null) {
-            val uid = requireUserId()
+        val recordsFlow: Flow<List<Issue>> = if (fs != null) {
             val collectionPath = "users/$uid/projects/$projectId/issues"
-            emitAll(
-                fs.collection("users").document(uid).collection("projects").document(projectId)
-                    .collection("issues")
-                    .orderBy("lastOccurrence", Query.Direction.DESCENDING)
-                    .snapshots()
-                    .map { it.toObjects(Issue::class.java) }
-                    .catch { e ->
-                        handleFirestoreError(e, OperationType.LIST, collectionPath)
-                        throw e
-                    }
-            )
+            fs.collection("users").document(uid).collection("projects").document(projectId)
+                .collection("issues")
+                .orderBy("lastOccurrence", Query.Direction.DESCENDING)
+                .snapshots()
+                .map { it.toObjects(Issue::class.java) }
+                .catch { e ->
+                    handleFirestoreError(e, OperationType.LIST, collectionPath)
+                    throw e
+                }
         } else {
-            emitAll(crashDao.getIssues(projectId))
+            crashDao.getIssues(projectId)
         }
+        emitAll(withLiveProjectScope(uid, recordsFlow, { it.projectId }))
     }
     override fun getAllIssues(): Flow<List<Issue>> = flow {
         val uid = requireProjectUserId()
@@ -1036,29 +994,22 @@ class CrashRepositoryImpl(
         emitAll(withLiveProjectScope(uid, recordsFlow, { it.projectId }))
     }
     override fun getIssueDetails(issueId: String): Flow<Issue?> = flow {
-        val projectIds = currentUserProjectIds()
-        if (projectIds.isEmpty()) {
-            emit(null)
-            return@flow
-        }
+        val uid = requireProjectUserId()
         val fs = firestore
-        if (fs != null) {
-            val uid = requireUserId()
-            emitAll(
-                fs.collectionGroup("issues")
-                    .whereEqualTo("ownerId", uid)
-                    .whereEqualTo("id", issueId)
-                    .snapshots()
-                    .map { snapshot -> snapshot.toObjects(Issue::class.java).firstOrNull { it.projectId in projectIds } }
-                    .catch { e ->
-                        handleFirestoreError(e, OperationType.GET, "collectionGroup/issues/$issueId")
-                        throw e
-                    }
-            )
+        val recordsFlow: Flow<List<Issue>> = if (fs != null) {
+            fs.collectionGroup("issues")
+                .whereEqualTo("ownerId", uid)
+                .whereEqualTo("id", issueId)
+                .snapshots()
+                .map { snapshot -> snapshot.toObjects(Issue::class.java) }
+                .catch { e ->
+                    handleFirestoreError(e, OperationType.GET, "collectionGroup/issues/$issueId")
+                    throw e
+                }
         } else {
-            val projectIds = currentUserProjectIds()
-            emitAll(crashDao.getIssueDetails(issueId).map { issue -> issue?.takeIf { it.projectId in projectIds } })
+            crashDao.getIssueDetails(issueId).map { issue -> listOfNotNull(issue) }
         }
+        emitAll(withLiveProjectScope(uid, recordsFlow, { it.projectId }).map { it.firstOrNull() })
     }
     override suspend fun addIssue(issue: Issue) {
         val uid = requireProjectUserId()
