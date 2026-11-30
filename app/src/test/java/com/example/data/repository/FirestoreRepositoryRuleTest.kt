@@ -112,8 +112,9 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
 
     @Test
     fun crashRepository_ownerCrudAndProjectScopedQueries_succeedUnderRules() = runBlocking {
-        val aliceUid = signInTestUser(ALICE_EMAIL)
-        authState.value = UserAccount(id = aliceUid, email = ALICE_EMAIL)
+        val aliceEmail = testEmail("alice")
+        val aliceUid = signInTestUser(aliceEmail)
+        authState.value = UserAccount(id = aliceUid, email = aliceEmail)
 
         val projectId = "proj-${UUID.randomUUID()}"
         val appId = "app-${UUID.randomUUID()}"
@@ -251,8 +252,9 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
 
     @Test
     fun crashRepository_crossUserRead_failsWithPermissionDenied() = runBlocking {
-        val aliceUid = signInTestUser(ALICE_EMAIL)
-        authState.value = UserAccount(id = aliceUid, email = ALICE_EMAIL)
+        val aliceEmail = testEmail("alice")
+        val aliceUid = signInTestUser(aliceEmail)
+        authState.value = UserAccount(id = aliceUid, email = aliceEmail)
 
         val projectId = "proj-${UUID.randomUUID()}"
         val appId = "app-${UUID.randomUUID()}"
@@ -272,8 +274,9 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
             )
         }
 
-        val bobUid = signInTestUser(BOB_EMAIL)
-        authState.value = UserAccount(id = bobUid, email = BOB_EMAIL)
+        val bobEmail = testEmail("bob")
+        val bobUid = signInTestUser(bobEmail)
+        authState.value = UserAccount(id = bobUid, email = bobEmail)
 
         val directFailure = runCatching {
             withTimeout(DEFAULT_TIMEOUT_MS) {
@@ -329,8 +332,9 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
 
     @Test
     fun aiModelTeamRepository_ownerCrudAndCrossUserIsolation_enforcedByRules() = runBlocking {
-        val aliceUid = signInTestUser(ALICE_EMAIL)
-        authState.value = UserAccount(id = aliceUid, email = ALICE_EMAIL)
+        val aliceEmail = testEmail("alice")
+        val aliceUid = signInTestUser(aliceEmail)
+        authState.value = UserAccount(id = aliceUid, email = aliceEmail)
 
         val teamId = "team-${UUID.randomUUID()}"
         val execId = "exec-${UUID.randomUUID()}"
@@ -355,8 +359,9 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
         assertNotNull(fetched)
         assertEquals("Rule Test Team", fetched?.name)
 
-        val bobUid = signInTestUser(BOB_EMAIL)
-        authState.value = UserAccount(id = bobUid, email = BOB_EMAIL)
+        val bobEmail = testEmail("bob")
+        val bobUid = signInTestUser(bobEmail)
+        authState.value = UserAccount(id = bobUid, email = bobEmail)
 
         val crossUserError = runCatching {
             withTimeout(DEFAULT_TIMEOUT_MS) {
@@ -372,6 +377,8 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
         )
     }
 
+    private fun testEmail(prefix: String): String = "$prefix-${UUID.randomUUID()}@test.com"
+
     private inline fun <reified T> noopProxy(): T =
         Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, _, _ ->
             throw UnsupportedOperationException("Noop proxy")
@@ -380,8 +387,6 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
     private interface GitHubApiProxyTarget : com.example.data.remote.GitHubApi
 
     private companion object {
-        const val ALICE_EMAIL = "alice.rule@test.com"
-        const val BOB_EMAIL = "bob.rule@test.com"
         const val DEFAULT_TIMEOUT_MS = 5000L
         const val FLOW_TIMEOUT_MS = 4000L
     }
