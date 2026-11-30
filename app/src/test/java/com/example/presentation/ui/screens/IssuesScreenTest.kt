@@ -47,6 +47,40 @@ class IssuesScreenTest {
     }
 
     @Test
+    fun selectingProjectInFilterDialogChangesVisibleIssueList() {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(
+                Project(id = "p1", name = "Alpha", ownerId = "u1"),
+                Project(id = "p2", name = "Beta", ownerId = "u1")
+            )
+            issues.value = listOf(
+                Issue(id = "i1", projectId = "p1", title = "Alpha issue"),
+                Issue(id = "i2", projectId = "p2", title = "Beta issue")
+            )
+        }
+        val viewModel = IssuesViewModel(backing)
+
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(
+                    navController = rememberNavController(),
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Alpha issue").assertIsDisplayed()
+        composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Filter issues by project").performClick()
+        composeRule.onNodeWithTag("issues_scope_project_p2").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
+        composeRule.onNodeWithText("Alpha issue").assertDoesNotExist()
+    }
+
+    @Test
     fun loadFailureShowsRetryInsteadOfAHealthyEmptyState() {
         val backing = FakeCrashRepository().apply {
             projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
