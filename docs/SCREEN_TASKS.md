@@ -4435,3 +4435,11 @@ The project must not stall while the Supabase migration is in progress. Work is 
 - Added the missing `IssueStatus` domain import to the ViewModel and made the Issues card's `onClick` callback explicit. The status-change callback is also a function parameter, so a trailing lambda after a named `onStatusChange` argument would otherwise bind ambiguously to the final function parameter.
 - No behavior or acceptance status is changed by this correction. The status-update/no-projects batch remains **IN_PROGRESS** pending its CI; do not infer success from the earlier baseline runs.
 - Next: inspect the current `d95e661` Unit Tests/Lint/APK/emulator runs and this correction's new CI to terminal status. Continue the Issues status mutation and empty-state checks only from executed evidence.
+
+## 2026-12-01 — Pixel 6 TCG emulator post-boot correction
+
+- The corrected TCG run `46533751478` reached `Emulator booted` after 763,879 ms, confirming that `ANDROID_I_WANT_MY_TCG=yes` resolves the hosted-runner acceleration failure. It then failed in the emulator-runner setup at `adb shell input keyevent 82` (exit code 224 / broken pipe); cleanup also reported the overlay service broken pipe. Gradle's `connectedDebugAndroidTest` script never started and screenshot upload was skipped. This is not an application test failure.
+- Removed the action's `disable-animations: true` post-boot setup, which issued the failing ADB input/overlay commands under TCG. The Compose tests already use idling synchronization; visual evidence does not require this optional animation toggle.
+- The TCG workflow still has a 20-minute emulator boot timeout and 45-minute job timeout. This change requires a fresh Pixel 6 run before any visual gate can pass.
+- The `d8224b4` code-correction commit's Unit Tests/Lint/APK/emulator runs are still pending; no result is inferred from the earlier `d95e661` batch.
+- Next: inspect the new emulator run through terminal status. If it reaches Gradle, review test output and both screenshot artifacts; if it fails, use the exact next ADB/runner failure before changing emulator settings again. Issues remains open.
