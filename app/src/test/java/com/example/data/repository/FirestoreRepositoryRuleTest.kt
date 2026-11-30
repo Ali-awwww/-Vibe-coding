@@ -111,7 +111,7 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
     }
 
     @Test
-    fun crashRepository_ownerCrudAndCollectionGroupQueries_succeedUnderRules() = runBlocking {
+    fun crashRepository_ownerCrudAndProjectScopedQueries_succeedUnderRules() = runBlocking {
         val aliceUid = signInTestUser(ALICE_EMAIL)
         authState.value = UserAccount(id = aliceUid, email = ALICE_EMAIL)
 
@@ -119,6 +119,9 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
         val appId = "app-${UUID.randomUUID()}"
         val crashId = "crash-${UUID.randomUUID()}"
         val notifId = "notif-${UUID.randomUUID()}"
+        val secondProjectId = "proj-${UUID.randomUUID()}"
+        val secondAppId = "app-${UUID.randomUUID()}"
+        val secondCrashId = "crash-${UUID.randomUUID()}"
 
         withTimeout(DEFAULT_TIMEOUT_MS) {
             crashRepo.addProject(
@@ -149,6 +152,33 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
                     userId = aliceUid
                 )
             )
+            crashRepo.addProject(
+                com.example.domain.model.Project(
+                    id = secondProjectId,
+                    name = "Second Emulator Project",
+                    ownerId = aliceUid
+                )
+            )
+            crashRepo.addApplication(
+                Application(
+                    id = secondAppId,
+                    projectId = secondProjectId,
+                    name = "Second Android App",
+                    ownerId = aliceUid
+                )
+            )
+            crashRepo.addCrash(
+                CrashReport(
+                    id = secondCrashId,
+                    projectId = secondProjectId,
+                    applicationId = secondAppId,
+                    exceptionType = "IllegalArgumentException",
+                    message = "Second project failure",
+                    timestamp = System.currentTimeMillis() + 1_000L,
+                    severity = Severity.LOW,
+                    userId = aliceUid
+                )
+            )
             crashRepo.updateCrashStatus(crashId, true)
             crashRepo.addNotification(
                 SystemNotification(
@@ -171,6 +201,29 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
             crashRepo.getLatestCrashes(projectId = null, applicationId = null).first { list -> list.any { it.id == crashId } }
         }
         assertTrue(crashes.any { it.id == crashId && it.isResolved })
+        assertTrue(crashes.any { it.id == secondCrashId })
+
+        val applications = withTimeout(FLOW_TIMEOUT_MS) {
+            crashRepo.getAllApplications().first { list -> list.any { it.id == appId } }
+        }
+        assertTrue(applications.any { it.projectId == projectId })
+
+        val allCrashes = withTimeout(FLOW_TIMEOUT_MS) {
+            crashRepo.getAllCrashes().first { list -> list.any { it.id == secondCrashId } }
+        }
+        assertTrue(allCrashes.any { it.id == crashId })
+        assertTrue(allCrashes.any { it.id == secondCrashId })
+
+        val firstPage = withTimeout(FLOW_TIMEOUT_MS) {
+            crashRepo.getCrashPage(projectId = null, applicationId = null, cursor = null, pageSize = 1)
+        }
+        assertEquals(secondCrashId, firstPage.crashes.single().id)
+        assertNotNull(firstPage.nextCursor)
+        val secondPage = withTimeout(FLOW_TIMEOUT_MS) {
+            crashRepo.getCrashPage(projectId = null, applicationId = null, cursor = firstPage.nextCursor, pageSize = 1)
+        }
+        assertEquals(crashId, secondPage.crashes.single().id)
+        assertTrue(secondPage.nextCursor == null)
 
         val detail = withTimeout(FLOW_TIMEOUT_MS) {
             crashRepo.getCrashDetails(crashId).first { it != null }

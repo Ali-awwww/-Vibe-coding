@@ -114,7 +114,7 @@ test("owner can create, update allowed fields on project, and delete project; cr
   await assertFails(bobDb.collection("users").doc(ALICE_UID).collection("projects").doc("proj_1").delete());
 });
 
-test("crashes, issues, applications, and collectionGroup queries enforce owner/user filter", async () => {
+test("project subcollection reads enforce owner and parent-project access", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore(DATABASE_ID);
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore(DATABASE_ID);
   const nowMs = Date.now();
@@ -172,12 +172,12 @@ test("crashes, issues, applications, and collectionGroup queries enforce owner/u
     })
   );
 
-  // Scoped collectionGroup queries succeed for owner
-  await assertSucceeds(aliceDb.collectionGroup("applications").where("ownerId", "==", ALICE_UID).get());
-  await assertSucceeds(aliceDb.collectionGroup("crashes").where("userId", "==", ALICE_UID).get());
-  await assertSucceeds(aliceDb.collectionGroup("issues").where("ownerId", "==", ALICE_UID).get());
+  // Project-path reads succeed; collectionGroup access is not required by the app.
+  await assertSucceeds(projRef.collection("applications").get());
+  await assertSucceeds(projRef.collection("crashes").get());
+  await assertSucceeds(projRef.collection("issues").get());
 
-  // Unfiltered or cross-user collectionGroup queries fail
+  // Unfiltered or cross-user collectionGroup queries fail.
   await assertFails(aliceDb.collectionGroup("crashes").get());
   await assertFails(bobDb.collectionGroup("crashes").where("userId", "==", ALICE_UID).get());
   await assertFails(bobDb.collectionGroup("issues").where("ownerId", "==", ALICE_UID).get());

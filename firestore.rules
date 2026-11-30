@@ -342,25 +342,9 @@ service cloud.firestore {
       allow delete: if isOwner(userId);
     }
 
-    // ---------------------------------------------------------
-    // 7. COLLECTION GROUP READS (SCOPED BY OWNER/USER FIELD)
-    // ---------------------------------------------------------
-    match /{path=**}/applications/{applicationId} {
-      allow read: if isSignedIn() &&
-                     resource.data.ownerId == request.auth.uid &&
-                     hasOwnedProject(request.auth.uid, resource.data.get('projectId', ''));
-    }
+    // Collection-group reads are intentionally not granted. Project-backed
+    // data must be read through an explicit user/project path so the parent
+    // project existence and ownership checks above are always evaluated.
 
-    match /{path=**}/crashes/{crashId} {
-      allow read: if isSignedIn() &&
-                     resource.data.userId == request.auth.uid &&
-                     hasOwnedProject(request.auth.uid, resource.data.get('projectId', ''));
-    }
-
-    match /{path=**}/issues/{issueId} {
-      allow read: if isSignedIn() &&
-                     resource.data.ownerId == request.auth.uid &&
-                     hasOwnedProject(request.auth.uid, resource.data.get('projectId', ''));
-    }
   }
 }
