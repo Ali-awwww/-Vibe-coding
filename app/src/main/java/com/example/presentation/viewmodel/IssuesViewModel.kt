@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.domain.model.Integration
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Issue
+import com.example.domain.model.IssueStatus
 import com.example.domain.model.Project
 import com.example.domain.repository.CrashRepository
 import kotlinx.coroutines.CancellationException

@@ -4429,3 +4429,9 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect this commit's Unit Tests, Lint and Debug/Release APK workflows to terminal status, then inspect the corrected Pixel 6 run and both screenshots. Fix only failures supported by logs, and continue remaining Issues acceptance (offline/permission states, small-width/font scaling, TalkBack and navigation) without closing the screen prematurely.
+
+## 2026-12-01 — Issues status-action compile-safety correction
+
+- Added the missing `IssueStatus` domain import to the ViewModel and made the Issues card's `onClick` callback explicit. The status-change callback is also a function parameter, so a trailing lambda after a named `onStatusChange` argument would otherwise bind ambiguously to the final function parameter.
+- No behavior or acceptance status is changed by this correction. The status-update/no-projects batch remains **IN_PROGRESS** pending its CI; do not infer success from the earlier baseline runs.
+- Next: inspect the current `d95e661` Unit Tests/Lint/APK/emulator runs and this correction's new CI to terminal status. Continue the Issues status mutation and empty-state checks only from executed evidence.

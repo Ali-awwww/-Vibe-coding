@@ -249,18 +249,19 @@ fun IssuesScreen(
                         IssueItem(
                             issue = issue,
                             projectName = projectName,
+                            onClick = {
+                                // Navigate to the matching crash group for this issue.
+                                navController.navigate(
+                                    Screen.Crashes(
+                                        projectId = issue.projectId,
+                                        applicationId = issue.applicationId.takeIf { it.isNotBlank() },
+                                        exceptionType = issue.title.takeIf { it.isNotBlank() }
+                                    )
+                                )
+                            },
                             isUpdatingStatus = issue.id in uiState.updatingIssueIds,
                             onStatusChange = { status -> viewModel.updateIssueStatus(issue.id, status) }
-                        ) {
-                            // Navigate to crashes for this issue
-                            navController.navigate(
-                                Screen.Crashes(
-                                    projectId = issue.projectId,
-                                    applicationId = issue.applicationId.takeIf { it.isNotBlank() },
-                                    exceptionType = issue.title.takeIf { it.isNotBlank() }
-                                )
-                            )
-                        }
+                        )
                     }
                 }
             }
