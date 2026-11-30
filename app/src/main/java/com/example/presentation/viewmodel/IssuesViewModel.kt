@@ -158,7 +158,7 @@ class IssuesViewModel(
                     _uiState.update { it.copy(isLoading = false, error = ERROR_LOAD) }
                 }
                 .collect { issues ->
-                    _uiState.update { it.copy(issues = issues, isLoading = false, error = null) }
+                    _uiState.update { it.copy(issues = issues.sortedByDescending { issue -> issue.lastOccurrence }, isLoading = false, error = null) }
                 }
         }
     }
@@ -202,7 +202,7 @@ class IssuesViewModel(
 
         issuesJob = viewModelScope.launch {
             repository.getAllIssues()
-                .map { issues -> issues.filter { it.projectId in projectIds } }
+                .map { issues -> issues.filter { it.projectId in projectIds }.sortedByDescending { it.lastOccurrence } }
                 .catch { failure ->
                     if (failure is CancellationException) throw failure
                     _uiState.update { it.copy(isLoading = false, error = ERROR_LOAD) }

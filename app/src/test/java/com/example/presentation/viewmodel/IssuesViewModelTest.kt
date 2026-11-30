@@ -80,6 +80,24 @@ class IssuesViewModelTest {
     }
 
     @Test
+    fun allProjectsIssuesAreOrderedByMostRecentOccurrenceAcrossProjects() = runTest {
+        repository.projects.value = listOf(
+            Project(id = "p1", name = "Alpha", ownerId = "u1"),
+            Project(id = "p2", name = "Beta", ownerId = "u1")
+        )
+        repository.issues.value = listOf(
+            Issue(id = "older", projectId = "p1", lastOccurrence = 100L),
+            Issue(id = "newest", projectId = "p2", lastOccurrence = 300L),
+            Issue(id = "middle", projectId = "p1", lastOccurrence = 200L)
+        )
+
+        val viewModel = IssuesViewModel(repository)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        assertEquals(listOf("newest", "middle", "older"), viewModel.uiState.value.issues.map { it.id })
+    }
+
+    @Test
     fun `route project id selects the exact project`() = runTest {
         repository.projects.value = listOf(
             Project(id = "p1", name = "Alpha", ownerId = "u1"),
