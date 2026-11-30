@@ -16,6 +16,7 @@ import com.example.presentation.viewmodel.FakeCrashRepository
 import com.example.presentation.navigation.Screen
 import com.example.presentation.viewmodel.IssuesViewModel
 import com.example.ui.theme.CrashIntelligenceTheme
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.junit.Rule
@@ -117,6 +118,37 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithText("Unscoped issue").performClick()
         composeRule.onNodeWithText("crashes:p1:all").assertIsDisplayed()
+    }
+
+    @Test
+    fun loadingStateIsNotPresentedAsAnEmptyIssueList() {
+        val pendingProjects = CompletableDeferred<List<Project>>()
+        val backing = FakeCrashRepository()
+        val delayedRepository = object : CrashRepository by backing {
+            override fun getProjects(): Flow<List<Project>> = flow {
+                emit(pendingProjects.await())
+            }
+        }
+        val viewModel = IssuesViewModel(delayedRepository)
+
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(
+                    navController = rememberNavController(),
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("issues_loading_indicator").assertExists()
+        composeRule.onNodeWithTag("issues_empty_state").assertDoesNotExist()
+
+        pendingProjects.complete(emptyList())
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("issues_loading_indicator").assertDoesNotExist()
+        composeRule.onNodeWithTag("issues_empty_state").assertIsDisplayed()
     }
 
     @Test

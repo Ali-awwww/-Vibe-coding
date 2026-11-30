@@ -134,7 +134,7 @@ fun IssuesScreen(
             }
             if (uiState.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(modifier = Modifier.testTag("issues_loading_indicator"))
                 }
             } else if (
                 uiState.issues.isEmpty() &&
