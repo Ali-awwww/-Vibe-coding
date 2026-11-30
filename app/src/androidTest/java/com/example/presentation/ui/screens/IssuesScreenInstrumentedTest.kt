@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -64,10 +65,13 @@ class IssuesScreenInstrumentedTest {
         val viewModel = IssuesViewModel(fakeRepository())
         composeRule.setContent {
             CrashIntelligenceTheme(darkTheme = true) {
-                val arabicConfiguration = Configuration(LocalConfiguration.current).apply {
+                val baseContext = LocalContext.current
+                val arabicConfiguration = Configuration(baseContext.resources.configuration).apply {
                     setLocale(Locale("ar"))
                 }
+                val arabicContext = baseContext.createConfigurationContext(arabicConfiguration)
                 CompositionLocalProvider(
+                    LocalContext provides arabicContext,
                     LocalConfiguration provides arabicConfiguration,
                     LocalLayoutDirection provides LayoutDirection.Rtl
                 ) {
