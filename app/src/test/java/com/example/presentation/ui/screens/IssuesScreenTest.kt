@@ -239,8 +239,8 @@ class IssuesScreenTest {
                 Issue(id = "i1", projectId = project.id, title = "Issue One", severity = Severity.HIGH, status = IssueStatus.NEW, source = IntegrationType.SENTRY),
                 Issue(id = "i2", projectId = project.id, title = "Issue Two", severity = Severity.LOW, status = IssueStatus.RESOLVED, source = IntegrationType.BUGSNAG),
                 Issue(id = "i3", projectId = project.id, title = "Issue Three", severity = Severity.HIGH, status = IssueStatus.RESOLVED, source = IntegrationType.SENTRY),
-                Issue(id = "i4", projectId = project.id, title = "Issue Four", severity = Severity.HIGH, status = IssueStatus.RESOLVED, source = IntegrationType.BUGSNAG)
-                ,Issue(id = "i5", projectId = project.id, title = "Issue Five", severity = Severity.LOW, status = IssueStatus.NEW, source = null)
+                Issue(id = "i4", projectId = project.id, title = "Issue Four", severity = Severity.HIGH, status = IssueStatus.RESOLVED, source = IntegrationType.BUGSNAG),
+                Issue(id = "i5", projectId = project.id, title = "Issue Five", severity = Severity.LOW, status = IssueStatus.NEW, source = null)
             )
         }
         val viewModel = IssuesViewModel(backing, initialProjectId = project.id)
