@@ -306,8 +306,7 @@ class IssuesScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("issues_filter_row").assertIsDisplayed()
-        composeRule.onNodeWithTag("issues_filter_row")
-            .performScrollToNode(hasTestTag("issues_filter_source"))
+        composeRule.onNodeWithTag("issues_filter_row").performTouchInput { swipeLeft() }
         composeRule.onNodeWithTag("issues_filter_source").assertIsDisplayed()
     }
 
