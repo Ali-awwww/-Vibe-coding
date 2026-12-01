@@ -1041,7 +1041,8 @@ class CrashRepositoryImpl(
     }
     override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {
         val uid = requireProjectUserId()
-        val issue = getAllIssues().first().find { it.id == issueId } ?: return
+        val issue = getAllIssues().first().find { it.id == issueId }
+            ?: throw NoSuchElementException("Issue is no longer available.")
         requireOwnedProject(issue.projectId, uid)
         
         firestore?.collection("users")?.document(uid)?.collection("projects")?.document(issue.projectId)
