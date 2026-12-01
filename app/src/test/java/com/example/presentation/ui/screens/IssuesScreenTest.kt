@@ -223,6 +223,33 @@ class IssuesScreenTest {
     }
 
     @Test
+    fun revokedProjectOffersExplicitScopeSelection() {
+        val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val remainingProject = Project(id = "p2", name = "Beta", ownerId = "u1")
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(firstProject, remainingProject)
+            issues.value = listOf(
+                Issue(id = "i1", projectId = firstProject.id),
+                Issue(id = "i2", projectId = remainingProject.id)
+            )
+        }
+        val viewModel = IssuesViewModel(backing, initialProjectId = firstProject.id)
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(navController = rememberNavController(), viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+
+        backing.projects.value = listOf(remainingProject)
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Choose project").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("issues_scope_all_projects").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_scope_project_p2").assertIsDisplayed()
+    }
+
+    @Test
     fun changingIssueStatusPersistsAndUpdatesTheVisibleBadge() {
         val backing = FakeCrashRepository().apply {
             projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
