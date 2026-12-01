@@ -4494,3 +4494,27 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect this commit's Unit Tests, Code Quality, Debug/Release APK and Pixel 6 emulator workflows to terminal status. Review the actual LTR/RTL PNG artifacts, then finish remaining accessibility and offline/permission checks. Keep Issues open until all evidence is complete.
+
+## 2026-12-02 — Issues distinguishes offline-without-cache from a verified empty result (IN_PROGRESS)
+
+**Confirmed state-integrity defect**
+- When synchronization failed and the local issue cache was empty, the screen still rendered the normal No issues found state. That presented an unverified empty result as though the source had been checked successfully, even though the error banner correctly reported a failed sync.
+
+**Implementation**
+- Added a distinct offline/no-cache state with an explicit message and error styling; the existing sync error banner remains the single Retry action.
+- The normal empty state now renders only when no load/sync/scope error is active.
+- Added matching English and Arabic resource strings.
+
+**Regression coverage**
+- Added a Compose test that forces a sync failure with no cached issues and asserts the error state is visible while the healthy empty state is absent. Existing offline-with-cached-issues coverage continues to verify that current records remain visible and retry is available.
+
+**Verification boundary**
+- The new test has been added but is not yet executed. Commit 4726626 has its Unit Tests, Code Quality, APK and Pixel 6 workflows running; this new UI change requires its own post-commit workflow results.
+- The local environment still has Java 21 but no Gradle, Android SDK or ADB; no local build, test or emulator pass is claimed.
+
+**Criterion state**
+- Issues offline/empty state distinction: **IN_PROGRESS** pending Unit Tests, Pixel 6 screenshots and visual inspection.
+- Issues remains open; this does not close the RTL/LTR visual, TalkBack, permission or complete acceptance gates.
+
+**Next exact step**
+- Inspect the combined-head Unit Tests, Code Quality, Debug/Release APK and Pixel 6 runs to terminal status. Inspect both screenshot artifacts, then complete accessibility and permission/lifecycle checks without marking the screen complete prematurely.

@@ -91,6 +91,7 @@
     <string name="issues_choose_project">اختر مشروعًا</string>
     <string name="issues_load_error">تعذر تحميل المشكلات. تحقق من الاتصال ثم أعد المحاولة.</string>
     <string name="issues_sync_error">تعذرت مزامنة مشروع واحد أو أكثر.</string>
+    <string name="issues_sync_empty_description">لا توجد مشكلات محفوظة محليًا لأن آخر مزامنة لم تنجح. أعد المحاولة عند الاتصال.</string>
     <string name="issues_change_status">تغيير حالة المشكلة</string>
     <string name="issues_updating_status">جارٍ تحديث حالة المشكلة</string>
     <string name="issues_status_update_error">تعذر تأكيد تحديث حالة المشكلة. حدّث البيانات ثم حاول مجددًا.</string>

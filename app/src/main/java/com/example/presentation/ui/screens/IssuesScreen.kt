@@ -223,8 +223,41 @@ fun IssuesScreen(
                 }
             } else if (
                 uiState.issues.isEmpty() &&
-                uiState.error != IssuesViewModel.ERROR_LOAD &&
-                uiState.error != IssuesViewModel.ERROR_PROJECT_UNAVAILABLE
+                uiState.error == IssuesViewModel.ERROR_SYNC
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().testTag("issues_sync_empty_state"),
+                        shape = RoundedCornerShape(VibeDesignTokens.Shape.Panel),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.32f))
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.CloudOff,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(36.dp)
+                            )
+                            Text(
+                                stringResource(R.string.issues_sync_empty_description),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+            } else if (
+                uiState.issues.isEmpty() &&
+                uiState.error == null
             ) {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(24.dp),

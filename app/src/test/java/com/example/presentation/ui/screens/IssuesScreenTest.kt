@@ -391,6 +391,39 @@ class IssuesScreenTest {
     }
 
     @Test
+    fun syncFailureWithoutCachedIssuesIsNotPresentedAsAHealthyEmptyState() {
+        val project = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(project)
+        }
+        val offlineRepository = object : CrashRepository by backing {
+            override suspend fun syncCrashes(projectId: String): Result<Unit> =
+                Result.failure(IllegalStateException("offline"))
+        }
+        val viewModel = IssuesViewModel(offlineRepository, initialProjectId = project.id)
+
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(
+                    navController = rememberNavController(),
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Refresh issues").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("issues_error_card").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_sync_empty_state").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_empty_state").assertDoesNotExist()
+        composeRule.onNodeWithText(
+            "No cached issues are available because the last synchronization failed. Retry when connected."
+        ).assertIsDisplayed()
+    }
+
+    @Test
     fun offlineSyncFailureShowsRetryAndRetainsTheCurrentIssues() {
         val project = Project(id = "p1", name = "Alpha", ownerId = "u1")
         val backing = FakeCrashRepository().apply {
