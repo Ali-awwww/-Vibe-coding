@@ -322,7 +322,7 @@ fun IssuesScreen(
                             ),
                             onSelected = { sourceFilter = it }
                         )
-                        if (hasActiveIssueFilters) {
+                        if (hasActiveIssueFilters && filteredIssues.isNotEmpty()) {
                             TextButton(onClick = clearIssueFilters) {
                                 Text(stringResource(R.string.issues_filter_clear))
                             }
