@@ -67,6 +67,12 @@ fun IssuesScreen(
                 (sourceFilter == null || (sourceFilter == "UNKNOWN" && issue.source == null) || issue.source?.name == sourceFilter)
         }
     }
+    val hasActiveIssueFilters = severityFilter != null || statusFilter != null || sourceFilter != null
+    val clearIssueFilters: () -> Unit = {
+        severityFilter = null
+        statusFilter = null
+        sourceFilter = null
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -316,6 +322,11 @@ fun IssuesScreen(
                             ),
                             onSelected = { sourceFilter = it }
                         )
+                        if (hasActiveIssueFilters) {
+                            TextButton(onClick = clearIssueFilters) {
+                                Text(stringResource(R.string.issues_filter_clear))
+                            }
+                        }
                     }
                     if (filteredIssues.isEmpty()) {
                         Box(
@@ -339,11 +350,7 @@ fun IssuesScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center
                                     )
-                                    TextButton(onClick = {
-                                        severityFilter = null
-                                        statusFilter = null
-                                        sourceFilter = null
-                                    }) {
+                                    TextButton(onClick = clearIssueFilters) {
                                         Text(stringResource(R.string.issues_filter_clear))
                                     }
                                 }

@@ -266,9 +266,11 @@ class IssuesScreenTest {
         composeRule.onNodeWithTag("issues_filter_source_SENTRY").performClick()
         composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
         composeRule.onNodeWithText("Issue Four").assertDoesNotExist()
+        composeRule.onNodeWithText("Clear filters").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Issue Two").assertIsDisplayed()
 
         composeRule.onNodeWithTag("issues_filter_severity").performClick()
-        composeRule.onNodeWithTag("issues_filter_severity_LOW").performClick()
+        composeRule.onNodeWithTag("issues_filter_severity_CRITICAL").performClick()
         composeRule.onNodeWithTag("issues_filtered_empty_state").assertIsDisplayed()
         composeRule.onNodeWithText("No issues match these filters.").assertIsDisplayed()
 
