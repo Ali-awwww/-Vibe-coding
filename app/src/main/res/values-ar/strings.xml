@@ -82,6 +82,7 @@
     <string name="issues_refresh_content_description">تحديث المشكلات</string>
     <string name="issues_empty_description">ستظهر هنا المشكلات الواردة من المصادر المهيأة ضمن نطاق المشروع المحدد.</string>
     <string name="issues_project_unavailable">المشروع المطلوب غير متاح لهذا الحساب.</string>
+    <string name="issues_choose_project">اختر مشروعًا</string>
     <string name="issues_load_error">تعذر تحميل المشكلات. تحقق من الاتصال ثم أعد المحاولة.</string>
     <string name="issues_sync_error">تعذرت مزامنة مشروع واحد أو أكثر.</string>
     <string name="issues_change_status">تغيير حالة المشكلة</string>
