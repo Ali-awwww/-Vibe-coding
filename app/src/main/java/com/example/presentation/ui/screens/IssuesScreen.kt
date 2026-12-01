@@ -126,8 +126,14 @@ fun IssuesScreen(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(errorMessage, color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onClick = viewModel::retry) {
-                            Text(stringResource(R.string.issues_retry))
+                        if (uiState.error == IssuesViewModel.ERROR_PROJECT_UNAVAILABLE) {
+                            TextButton(onClick = { showProjectDialog = true }) {
+                                Text(stringResource(R.string.issues_choose_project))
+                            }
+                        } else {
+                            TextButton(onClick = viewModel::retry) {
+                                Text(stringResource(R.string.issues_retry))
+                            }
                         }
                     }
                 }
