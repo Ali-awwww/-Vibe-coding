@@ -116,9 +116,9 @@ class IssuesScreenInstrumentedTest {
 
     private fun captureEvidence(fileName: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val evidenceDirectory = context.getExternalFilesDir(null)
-            ?: error("External app files directory is unavailable")
-        val output = File(evidenceDirectory, fileName)
+        // Keep evidence in app-private storage; CI exports it with run-as so scoped-storage
+        // restrictions on /Android/data cannot hide the files from adb pull.
+        val output = File(context.filesDir, fileName)
         val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
         output.outputStream().use { stream ->
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
