@@ -322,6 +322,64 @@ class IssuesViewModelTest {
     }
 
     @Test
+    fun previousProjectStatusUpdateCompletionDoesNotClearCurrentScopeIndicator() = runTest {
+        val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val secondProject = Project(id = "p2", name = "Beta", ownerId = "u1")
+        repository.projects.value = listOf(firstProject, secondProject)
+        repository.issues.value = listOf(
+            Issue(id = "shared-issue", projectId = firstProject.id, status = IssueStatus.NEW),
+            Issue(id = "shared-issue", projectId = secondProject.id, status = IssueStatus.NEW)
+        )
+        val firstUpdateStarted = CompletableDeferred<Unit>()
+        val finishFirstUpdate = CompletableDeferred<Unit>()
+        val secondUpdateStarted = CompletableDeferred<Unit>()
+        val finishSecondUpdate = CompletableDeferred<Unit>()
+        var updateCalls = 0
+        val delayedRepository = object : CrashRepository by repository {
+            override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {
+                when (++updateCalls) {
+                    1 -> {
+                        firstUpdateStarted.complete(Unit)
+                        finishFirstUpdate.await()
+                    }
+                    2 -> {
+                        secondUpdateStarted.complete(Unit)
+                        finishSecondUpdate.await()
+                    }
+                    else -> error("Unexpected status update call")
+                }
+            }
+        }
+        val viewModel = IssuesViewModel(delayedRepository, initialProjectId = firstProject.id)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        viewModel.updateIssueStatus("shared-issue", IssueStatus.RESOLVED)
+        firstUpdateStarted.await()
+
+        viewModel.selectProject(secondProject)
+        runCurrent()
+        assertEquals(secondProject.id, viewModel.uiState.value.selectedProject?.id)
+        assertEquals(secondProject.id, viewModel.uiState.value.issues.single().projectId)
+
+        viewModel.updateIssueStatus("shared-issue", IssueStatus.INVESTIGATING)
+        secondUpdateStarted.await()
+        assertTrue("The new scope must show its own pending update", "shared-issue" in viewModel.uiState.value.updatingIssueIds)
+
+        finishFirstUpdate.complete(Unit)
+        runCurrent()
+
+        assertTrue(
+            "A completion from the previous scope must not clear the current update indicator",
+            "shared-issue" in viewModel.uiState.value.updatingIssueIds
+        )
+        assertNull(viewModel.uiState.value.statusUpdateError)
+
+        finishSecondUpdate.complete(Unit)
+        runCurrent()
+        assertTrue(viewModel.uiState.value.updatingIssueIds.isEmpty())
+    }
+
+    @Test
     fun retryAfterSyncFailureRepeatsTheSyncOperation() = runTest {
         val backing = FakeCrashRepository()
         backing.projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))

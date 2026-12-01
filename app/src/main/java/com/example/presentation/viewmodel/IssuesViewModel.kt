@@ -292,7 +292,11 @@ class IssuesViewModel(
                     _uiState.update { it.copy(statusUpdateError = ERROR_UPDATE) }
                 }
             } finally {
-                _uiState.update { it.copy(updatingIssueIds = it.updatingIssueIds - issueId) }
+                // A completion from an older project scope must not clear a same-ID
+                // update indicator started after the user switched projects.
+                if (generation == scopeGeneration) {
+                    _uiState.update { it.copy(updatingIssueIds = it.updatingIssueIds - issueId) }
+                }
             }
         }
     }

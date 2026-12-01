@@ -4469,3 +4469,28 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 - Next exact step: inspect the final main-head Unit Tests, Code Quality and APK workflows to terminal status; inspect the corrected Pixel 6 run and both LTR/RTL PNG artifacts; fix only log-confirmed failures, then complete remaining small-width, font-scale, accessibility and offline/permission checks. Do not close Issues until the visual gate and all screen acceptance criteria are evidenced.
 
+
+## 2026-12-02 — Issues status-update completion is scoped to its originating project (IN_PROGRESS)
+
+**Confirmed lifecycle race**
+- A status mutation could remain in flight while the user changed project scope. The scope-change handler cleared the old pending indicator, but the old coroutine's unconditional finally block later removed the same issue ID from the new scope's pending set. Issue IDs are scoped to project subcollections and may legitimately collide across projects; a stale completion could therefore hide the active project's update progress.
+
+**Implementation**
+- Clear the per-issue pending indicator only when the request's captured scope generation still matches the active scope. The existing error path already uses this generation guard.
+- Do not claim that changing scope cancels an already accepted remote write; the fix isolates UI state and does not silently discard a user-initiated mutation.
+
+**Regression coverage**
+- Added a coroutine-controlled regression with the same issue ID in two projects. It starts an update in project A, switches to project B, starts the same-ID update there, completes the old request first, and asserts that project B's pending indicator remains visible until its own request completes.
+
+**Review and verification**
+- No AGENTS.md files exist in the repository tree.
+- Test coverage was added but has not yet been executed for this commit. The preceding main-head Unit Tests, Code Quality, APK and Pixel 6 workflows were still running when this change was prepared; their results do not validate this new regression.
+- This execution environment has Java 21 but no Gradle executable, Android SDK or ADB, and no checked-out working tree. No local build, test, or emulator result is claimed.
+- No Supabase access was attempted for this local-only ViewModel lifecycle fix.
+
+**Criterion state**
+- Issues status mutation lifecycle: **IN_PROGRESS** pending the new Unit Tests and the combined screen evidence gate.
+- Issues remains open; this change does not satisfy the rendered visual review, screenshot inspection, TalkBack, or full acceptance criteria.
+
+**Next exact step**
+- Inspect this commit's Unit Tests, Code Quality, Debug/Release APK and Pixel 6 emulator workflows to terminal status. Review the actual LTR/RTL PNG artifacts, then finish remaining accessibility and offline/permission checks. Keep Issues open until all evidence is complete.
