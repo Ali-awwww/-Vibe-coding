@@ -389,6 +389,40 @@ class IssuesScreenTest {
     }
 
     @Test
+    fun offlineSyncFailureShowsRetryAndRetainsTheCurrentIssues() {
+        val project = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(project)
+            issues.value = listOf(Issue(id = "i1", projectId = project.id, title = "Offline issue"))
+        }
+        var syncCalls = 0
+        val offlineRepository = object : CrashRepository by backing {
+            override suspend fun syncCrashes(projectId: String): Result<Unit> {
+                syncCalls++
+                return Result.failure(IllegalStateException("offline"))
+            }
+        }
+        val viewModel = IssuesViewModel(offlineRepository, initialProjectId = project.id)
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(navController = rememberNavController(), viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithContentDescription("Refresh issues").performClick()
+        composeRule.waitForIdle()
+        composeRule.onNodeWithText("One or more projects could not be synchronized.").assertIsDisplayed()
+        composeRule.onNodeWithText("Retry").assertIsDisplayed()
+        composeRule.onNodeWithText("Offline issue").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.waitForIdle()
+        assertEquals(2, syncCalls)
+        composeRule.onNodeWithText("Offline issue").assertIsDisplayed()
+    }
+
+    @Test
     fun loadFailureShowsRetryInsteadOfAHealthyEmptyState() {
         val backing = FakeCrashRepository().apply {
             projects.value = listOf(Project(id = "p1", name = "Alpha", ownerId = "u1"))
