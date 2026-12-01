@@ -11,6 +11,7 @@ import com.example.data.remote.OpenRouterApi
 import com.example.data.remote.SentryApi
 import com.example.domain.model.Application
 import com.example.domain.model.CrashReport
+import com.example.domain.model.IssueStatus
 import com.example.domain.model.ModelTeam
 import com.example.domain.model.Severity
 import com.example.domain.model.SystemNotification
@@ -248,6 +249,33 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
         val remainingUnread = notificationsAfterRead.filterNot { it.isRead }
         assertEquals(1, remainingUnread.size)
         assertEquals(crashId, remainingUnread.single().targetCrashId)
+    }
+
+    @Test
+    fun updatingADeletedIssueFailsInsteadOfReturningSuccess() = runBlocking {
+        val email = testEmail("issue-owner")
+        val uid = signInTestUser(email)
+        authState.value = UserAccount(id = uid, email = email)
+        val projectId = "proj-${UUID.randomUUID()}"
+        val missingIssueId = "issue-${UUID.randomUUID()}"
+
+        withTimeout(DEFAULT_TIMEOUT_MS) {
+            crashRepo.addProject(
+                com.example.domain.model.Project(
+                    id = projectId,
+                    name = "Issue status target",
+                    ownerId = uid
+                )
+            )
+        }
+
+        val failure = runCatching {
+            withTimeout(DEFAULT_TIMEOUT_MS) {
+                crashRepo.updateIssueStatus(missingIssueId, IssueStatus.RESOLVED)
+            }
+        }.exceptionOrNull()
+
+        assertTrue("A missing issue must not be reported as a successful update", failure is NoSuchElementException)
     }
 
     @Test
