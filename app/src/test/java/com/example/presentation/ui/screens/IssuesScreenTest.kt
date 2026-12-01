@@ -146,7 +146,7 @@ class IssuesScreenTest {
         val pendingProjects = CompletableDeferred<List<Project>>()
         val backing = FakeCrashRepository()
         val delayedRepository = object : CrashRepository by backing {
-            override fun getProjects(): Flow<List<Project>> = flow {
+            override fun getProjectsForUser(userId: String): Flow<List<Project>> = flow {
                 emit(pendingProjects.await())
             }
         }
