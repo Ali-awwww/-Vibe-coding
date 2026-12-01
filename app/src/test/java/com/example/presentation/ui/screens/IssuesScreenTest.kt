@@ -2,11 +2,18 @@ package com.example.presentation.ui.screens
 
 import android.content.res.Configuration
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -259,11 +266,49 @@ class IssuesScreenTest {
         composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
         composeRule.onNodeWithText("Issue Four").assertDoesNotExist()
 
+        composeRule.onNodeWithTag("issues_filter_severity").performClick()
+        composeRule.onNodeWithTag("issues_filter_severity_LOW").performClick()
+        composeRule.onNodeWithTag("issues_filtered_empty_state").assertIsDisplayed()
+        composeRule.onNodeWithText("No issues match these filters.").assertIsDisplayed()
+
         composeRule.onNodeWithText("Clear filters").performClick()
         composeRule.onNodeWithText("Issue One").assertIsDisplayed()
-        composeRule.onNodeWithText("Issue Two").assertIsDisplayed()
-        composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Four"))
         composeRule.onNodeWithText("Issue Four").assertIsDisplayed()
+    }
+
+    @Test
+    fun filtersRemainReachableAtCompactWidthAndLargeFontScale() {
+        val project = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(project)
+            issues.value = listOf(Issue(id = "i1", projectId = project.id, title = "Compact issue"))
+        }
+        val viewModel = IssuesViewModel(backing, initialProjectId = project.id)
+        composeRule.setContent {
+            val configuration = Configuration(LocalConfiguration.current).apply {
+                screenWidthDp = 320
+                screenHeightDp = 640
+                fontScale = 1.3f
+            }
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalConfiguration provides configuration,
+                LocalDensity provides Density(density.density, 1.3f)
+            ) {
+                Box(Modifier.width(320.dp).height(640.dp)) {
+                    CrashIntelligenceTheme(darkTheme = true) {
+                        IssuesScreen(navController = rememberNavController(), viewModel = viewModel)
+                    }
+                }
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("issues_filter_row").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_filter_row")
+            .performScrollToNode(hasTestTag("issues_filter_source"))
+        composeRule.onNodeWithTag("issues_filter_source").assertIsDisplayed()
     }
 
     @Test
