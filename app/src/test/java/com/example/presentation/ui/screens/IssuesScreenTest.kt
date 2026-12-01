@@ -19,6 +19,7 @@ import com.example.domain.model.Issue
 import com.example.domain.model.IssueStatus
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Project
+import com.example.domain.model.Severity
 import com.example.domain.repository.CrashRepository
 import com.example.presentation.viewmodel.FakeCrashRepository
 import com.example.presentation.navigation.Screen
@@ -220,6 +221,49 @@ class IssuesScreenTest {
         composeRule.onNodeWithTag("issues_no_projects_state").assertIsDisplayed()
         composeRule.onNodeWithText("Open projects").performClick()
         composeRule.onNodeWithText("projects destination").assertIsDisplayed()
+    }
+
+    @Test
+    fun issueFiltersCombineSeverityStatusAndSourceAndCanBeCleared() {
+        val project = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(project)
+            issues.value = listOf(
+                Issue(id = "i1", projectId = project.id, title = "Issue One", severity = Severity.HIGH, status = IssueStatus.NEW, source = IntegrationType.SENTRY),
+                Issue(id = "i2", projectId = project.id, title = "Issue Two", severity = Severity.LOW, status = IssueStatus.RESOLVED, source = IntegrationType.BUGSNAG),
+                Issue(id = "i3", projectId = project.id, title = "Issue Three", severity = Severity.HIGH, status = IssueStatus.RESOLVED, source = IntegrationType.SENTRY),
+                Issue(id = "i4", projectId = project.id, title = "Issue Four", severity = Severity.HIGH, status = IssueStatus.RESOLVED, source = IntegrationType.BUGSNAG)
+            )
+        }
+        val viewModel = IssuesViewModel(backing, initialProjectId = project.id)
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(navController = rememberNavController(), viewModel = viewModel)
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("issues_filter_severity").performClick()
+        composeRule.onNodeWithTag("issues_filter_severity_HIGH").performClick()
+        composeRule.onNodeWithText("Issue One").assertIsDisplayed()
+        composeRule.onNodeWithText("Issue Two").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("issues_filter_status").performClick()
+        composeRule.onNodeWithTag("issues_filter_status_RESOLVED").performClick()
+        composeRule.onNodeWithText("Issue One").assertDoesNotExist()
+        composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
+        composeRule.onNodeWithText("Issue Four").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("issues_filter_source").performClick()
+        composeRule.onNodeWithTag("issues_filter_source_SENTRY").performClick()
+        composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
+        composeRule.onNodeWithText("Issue Four").assertDoesNotExist()
+
+        composeRule.onNodeWithText("Clear filters").performClick()
+        composeRule.onNodeWithText("Issue One").assertIsDisplayed()
+        composeRule.onNodeWithText("Issue Two").assertIsDisplayed()
+        composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
+        composeRule.onNodeWithText("Issue Four").assertIsDisplayed()
     }
 
     @Test

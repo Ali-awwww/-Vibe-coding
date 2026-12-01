@@ -2,6 +2,8 @@ package com.example.presentation.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,6 +57,16 @@ fun IssuesScreen(
         )
     } ?: stringResource(R.string.issues_no_successful_sync)
     val refreshContentDescription = stringResource(R.string.issues_refresh_content_description)
+    var severityFilter by remember { mutableStateOf<Severity?>(null) }
+    var statusFilter by remember { mutableStateOf<IssueStatus?>(null) }
+    var sourceFilter by remember { mutableStateOf<IntegrationType?>(null) }
+    val filteredIssues = remember(uiState.issues, severityFilter, statusFilter, sourceFilter) {
+        uiState.issues.filter { issue ->
+            (severityFilter == null || issue.severity == severityFilter) &&
+                (statusFilter == null || issue.status == statusFilter) &&
+                (sourceFilter == null || issue.source == sourceFilter)
+        }
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -244,30 +256,122 @@ fun IssuesScreen(
                     }
                 }
             } else if (uiState.issues.isNotEmpty()) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(uiState.issues, key = { it.id }) { issue ->
-                        val projectName = uiState.projects.firstOrNull { it.id == issue.projectId }?.name
-                            ?: stringResource(R.string.issues_project_unknown)
-                        IssueItem(
-                            issue = issue,
-                            projectName = projectName,
-                            onClick = {
-                                // Navigate to the matching crash group for this issue.
-                                navController.navigate(
-                                    Screen.Crashes(
-                                        projectId = issue.projectId,
-                                        applicationId = issue.applicationId.takeIf { it.isNotBlank() },
-                                        exceptionType = issue.title.takeIf { it.isNotBlank() }
-                                    )
-                                )
-                            },
-                            isUpdatingStatus = issue.id in uiState.updatingIssueIds,
-                            onStatusChange = { status -> viewModel.updateIssueStatus(issue.id, status) }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IssueFilterChip(
+                            tag = "issues_filter_severity",
+                            title = stringResource(R.string.issues_filter_severity),
+                            selected = severityFilter,
+                            selectedLabel = severityFilter?.let { issueSeverityLabel(it) }
+                                ?: stringResource(R.string.issues_filter_all),
+                            options = listOf(
+                                null to stringResource(R.string.issues_filter_all),
+                                Severity.CRITICAL to issueSeverityLabel(Severity.CRITICAL),
+                                Severity.HIGH to issueSeverityLabel(Severity.HIGH),
+                                Severity.MEDIUM to issueSeverityLabel(Severity.MEDIUM),
+                                Severity.LOW to issueSeverityLabel(Severity.LOW)
+                            ),
+                            onSelected = { severityFilter = it }
                         )
+                        IssueFilterChip(
+                            tag = "issues_filter_status",
+                            title = stringResource(R.string.issues_filter_status),
+                            selected = statusFilter,
+                            selectedLabel = statusFilter?.let { issueStatusLabel(it) }
+                                ?: stringResource(R.string.issues_filter_all),
+                            options = listOf(
+                                null to stringResource(R.string.issues_filter_all),
+                                IssueStatus.NEW to issueStatusLabel(IssueStatus.NEW),
+                                IssueStatus.INVESTIGATING to issueStatusLabel(IssueStatus.INVESTIGATING),
+                                IssueStatus.RESOLVED to issueStatusLabel(IssueStatus.RESOLVED),
+                                IssueStatus.REOPENED to issueStatusLabel(IssueStatus.REOPENED)
+                            ),
+                            onSelected = { statusFilter = it }
+                        )
+                        IssueFilterChip(
+                            tag = "issues_filter_source",
+                            title = stringResource(R.string.issues_filter_source),
+                            selected = sourceFilter,
+                            selectedLabel = sourceFilter?.let { issueSourceLabel(it) }
+                                ?: stringResource(R.string.issues_filter_all),
+                            options = listOf(
+                                null to stringResource(R.string.issues_filter_all),
+                                IntegrationType.FIREBASE_CRASHLYTICS to issueSourceLabel(IntegrationType.FIREBASE_CRASHLYTICS),
+                                IntegrationType.SENTRY to issueSourceLabel(IntegrationType.SENTRY),
+                                IntegrationType.BUGSNAG to issueSourceLabel(IntegrationType.BUGSNAG),
+                                IntegrationType.WEBHOOK to issueSourceLabel(IntegrationType.WEBHOOK),
+                                IntegrationType.CUSTOM to issueSourceLabel(IntegrationType.CUSTOM),
+                                IntegrationType.ON_DEVICE_WATCHER to issueSourceLabel(IntegrationType.ON_DEVICE_WATCHER)
+                            ),
+                            onSelected = { sourceFilter = it }
+                        )
+                    }
+                    if (filteredIssues.isEmpty()) {
+                        Box(
+                            modifier = Modifier.fillMaxSize().padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth().testTag("issues_filtered_empty_state"),
+                                shape = RoundedCornerShape(VibeDesignTokens.Shape.Panel),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.28f))
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        stringResource(R.string.issues_filter_no_results),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        textAlign = TextAlign.Center
+                                    )
+                                    TextButton(onClick = {
+                                        severityFilter = null
+                                        statusFilter = null
+                                        sourceFilter = null
+                                    }) {
+                                        Text(stringResource(R.string.issues_filter_clear))
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            items(filteredIssues, key = { it.id }) { issue ->
+                                val projectName = uiState.projects.firstOrNull { it.id == issue.projectId }?.name
+                                    ?: stringResource(R.string.issues_project_unknown)
+                                IssueItem(
+                                    issue = issue,
+                                    projectName = projectName,
+                                    onClick = {
+                                        // Navigate to the matching crash group for this issue.
+                                        navController.navigate(
+                                            Screen.Crashes(
+                                                projectId = issue.projectId,
+                                                applicationId = issue.applicationId.takeIf { it.isNotBlank() },
+                                                exceptionType = issue.title.takeIf { it.isNotBlank() }
+                                            )
+                                        )
+                                    },
+                                    isUpdatingStatus = issue.id in uiState.updatingIssueIds,
+                                    onStatusChange = { status -> viewModel.updateIssueStatus(issue.id, status) }
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -326,6 +430,68 @@ fun IssuesScreen(
 }
 
 @Composable
+private fun <T : Any> IssueFilterChip(
+    tag: String,
+    title: String,
+    selected: T?,
+    selectedLabel: String,
+    options: List<Pair<T?, String>>,
+    onSelected: (T?) -> Unit
+) {
+    var expanded by remember(tag) { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selected != null,
+            onClick = { expanded = true },
+            label = {
+                Text(
+                    "$title: $selectedLabel",
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            },
+            modifier = Modifier.testTag(tag)
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            options.forEach { (value, optionLabel) ->
+                DropdownMenuItem(
+                    text = { Text(optionLabel) },
+                    onClick = {
+                        expanded = false
+                        onSelected(value)
+                    },
+                    enabled = selected != value,
+                    modifier = Modifier.testTag("${tag}_${value?.toString() ?: "ALL"}")
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun issueSeverityLabel(severity: Severity): String = when (severity) {
+    Severity.CRITICAL -> stringResource(R.string.crashes_severity_critical)
+    Severity.HIGH -> stringResource(R.string.crashes_severity_high)
+    Severity.MEDIUM -> stringResource(R.string.crashes_severity_medium)
+    Severity.LOW -> stringResource(R.string.crashes_severity_low)
+}
+
+@Composable
+private fun issueSourceLabel(source: IntegrationType?): String = when (source) {
+    IntegrationType.FIREBASE_CRASHLYTICS -> stringResource(R.string.issues_source_firebase_crashlytics)
+    IntegrationType.SENTRY -> stringResource(R.string.issues_source_sentry)
+    IntegrationType.BUGSNAG -> stringResource(R.string.issues_source_bugsnag)
+    IntegrationType.WEBHOOK -> stringResource(R.string.issues_source_webhook)
+    IntegrationType.CUSTOM -> stringResource(R.string.issues_source_custom)
+    IntegrationType.INTERNAL_QA -> stringResource(R.string.issues_source_internal_qa)
+    IntegrationType.ON_DEVICE_WATCHER -> stringResource(R.string.issues_source_on_device_watcher)
+    null -> stringResource(R.string.issues_source_unknown)
+}
+
+@Composable
 fun IssueItem(
     issue: Issue,
     projectName: String,
@@ -337,16 +503,7 @@ fun IssueItem(
     val statusActionDescription = stringResource(
         if (isUpdatingStatus) R.string.issues_updating_status else R.string.issues_change_status
     )
-    val sourceLabel = when (issue.source) {
-        IntegrationType.FIREBASE_CRASHLYTICS -> stringResource(R.string.issues_source_firebase_crashlytics)
-        IntegrationType.SENTRY -> stringResource(R.string.issues_source_sentry)
-        IntegrationType.BUGSNAG -> stringResource(R.string.issues_source_bugsnag)
-        IntegrationType.WEBHOOK -> stringResource(R.string.issues_source_webhook)
-        IntegrationType.CUSTOM -> stringResource(R.string.issues_source_custom)
-        IntegrationType.INTERNAL_QA -> stringResource(R.string.issues_source_internal_qa)
-        IntegrationType.ON_DEVICE_WATCHER -> stringResource(R.string.issues_source_on_device_watcher)
-        null -> stringResource(R.string.issues_source_unknown)
-    }
+    val sourceLabel = issueSourceLabel(issue.source)
     val severityAccent = when (issue.severity) {
         Severity.LOW -> VibeDesignTokens.Color.Cyan
         Severity.MEDIUM -> VibeDesignTokens.Color.Warning
