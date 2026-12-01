@@ -240,6 +240,7 @@ class IssuesScreenTest {
                 Issue(id = "i2", projectId = project.id, title = "Issue Two", severity = Severity.LOW, status = IssueStatus.RESOLVED, source = IntegrationType.BUGSNAG),
                 Issue(id = "i3", projectId = project.id, title = "Issue Three", severity = Severity.HIGH, status = IssueStatus.RESOLVED, source = IntegrationType.SENTRY),
                 Issue(id = "i4", projectId = project.id, title = "Issue Four", severity = Severity.HIGH, status = IssueStatus.RESOLVED, source = IntegrationType.BUGSNAG)
+                ,Issue(id = "i5", projectId = project.id, title = "Issue Five", severity = Severity.LOW, status = IssueStatus.NEW, source = null)
             )
         }
         val viewModel = IssuesViewModel(backing, initialProjectId = project.id)
@@ -275,6 +276,11 @@ class IssuesScreenTest {
         composeRule.onNodeWithText("Issue One").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Four"))
         composeRule.onNodeWithText("Issue Four").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("issues_filter_source").performClick()
+        composeRule.onNodeWithTag("issues_filter_source_UNKNOWN").performClick()
+        composeRule.onNodeWithText("Issue Five").assertIsDisplayed()
+        composeRule.onNodeWithText("Issue One").assertDoesNotExist()
     }
 
     @Test

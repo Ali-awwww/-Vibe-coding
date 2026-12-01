@@ -59,12 +59,12 @@ fun IssuesScreen(
     val refreshContentDescription = stringResource(R.string.issues_refresh_content_description)
     var severityFilter by remember { mutableStateOf<Severity?>(null) }
     var statusFilter by remember { mutableStateOf<IssueStatus?>(null) }
-    var sourceFilter by remember { mutableStateOf<IntegrationType?>(null) }
+    var sourceFilter by remember { mutableStateOf<String?>(null) }
     val filteredIssues = remember(uiState.issues, severityFilter, statusFilter, sourceFilter) {
         uiState.issues.filter { issue ->
             (severityFilter == null || issue.severity == severityFilter) &&
                 (statusFilter == null || issue.status == statusFilter) &&
-                (sourceFilter == null || issue.source == sourceFilter)
+                (sourceFilter == null || (sourceFilter == "UNKNOWN" && issue.source == null) || issue.source?.name == sourceFilter)
         }
     }
 
@@ -300,8 +300,10 @@ fun IssuesScreen(
                             tag = "issues_filter_source",
                             title = stringResource(R.string.issues_filter_source),
                             selected = sourceFilter,
-                            selectedLabel = sourceFilter?.let { issueSourceLabel(it) }
-                                ?: stringResource(R.string.issues_filter_all),
+                            selectedLabel = sourceFilter?.let { key ->
+                                if (key == "UNKNOWN") issueSourceLabel(null)
+                                else issueSourceLabel(IntegrationType.valueOf(key))
+                            } ?: stringResource(R.string.issues_filter_all),
                             options = listOf(
                                 null to stringResource(R.string.issues_filter_all),
                                 IntegrationType.FIREBASE_CRASHLYTICS to issueSourceLabel(IntegrationType.FIREBASE_CRASHLYTICS),
@@ -309,7 +311,8 @@ fun IssuesScreen(
                                 IntegrationType.BUGSNAG to issueSourceLabel(IntegrationType.BUGSNAG),
                                 IntegrationType.WEBHOOK to issueSourceLabel(IntegrationType.WEBHOOK),
                                 IntegrationType.CUSTOM to issueSourceLabel(IntegrationType.CUSTOM),
-                                IntegrationType.ON_DEVICE_WATCHER to issueSourceLabel(IntegrationType.ON_DEVICE_WATCHER)
+                                IntegrationType.ON_DEVICE_WATCHER.name to issueSourceLabel(IntegrationType.ON_DEVICE_WATCHER),
+                                "UNKNOWN" to issueSourceLabel(null)
                             ),
                             onSelected = { sourceFilter = it }
                         )
