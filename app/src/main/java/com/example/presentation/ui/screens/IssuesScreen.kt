@@ -306,11 +306,11 @@ fun IssuesScreen(
                             } ?: stringResource(R.string.issues_filter_all),
                             options = listOf(
                                 null to stringResource(R.string.issues_filter_all),
-                                IntegrationType.FIREBASE_CRASHLYTICS to issueSourceLabel(IntegrationType.FIREBASE_CRASHLYTICS),
-                                IntegrationType.SENTRY to issueSourceLabel(IntegrationType.SENTRY),
-                                IntegrationType.BUGSNAG to issueSourceLabel(IntegrationType.BUGSNAG),
-                                IntegrationType.WEBHOOK to issueSourceLabel(IntegrationType.WEBHOOK),
-                                IntegrationType.CUSTOM to issueSourceLabel(IntegrationType.CUSTOM),
+                                IntegrationType.FIREBASE_CRASHLYTICS.name to issueSourceLabel(IntegrationType.FIREBASE_CRASHLYTICS),
+                                IntegrationType.SENTRY.name to issueSourceLabel(IntegrationType.SENTRY),
+                                IntegrationType.BUGSNAG.name to issueSourceLabel(IntegrationType.BUGSNAG),
+                                IntegrationType.WEBHOOK.name to issueSourceLabel(IntegrationType.WEBHOOK),
+                                IntegrationType.CUSTOM.name to issueSourceLabel(IntegrationType.CUSTOM),
                                 IntegrationType.ON_DEVICE_WATCHER.name to issueSourceLabel(IntegrationType.ON_DEVICE_WATCHER),
                                 "UNKNOWN" to issueSourceLabel(null)
                             ),
