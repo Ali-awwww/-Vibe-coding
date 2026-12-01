@@ -155,6 +155,41 @@ class IssuesViewModelTest {
     }
 
     @Test
+    fun retryAfterSelectedProjectRevocationDoesNotBroadenTheScope() = runTest {
+        val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val remainingProject = Project(id = "p2", name = "Beta", ownerId = "u1")
+        repository.projects.value = listOf(firstProject, remainingProject)
+        repository.issues.value = listOf(
+            Issue(id = "i1", projectId = firstProject.id),
+            Issue(id = "i2", projectId = remainingProject.id)
+        )
+        val viewModel = IssuesViewModel(repository, initialProjectId = firstProject.id)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        assertEquals(listOf("i1"), viewModel.uiState.value.issues.map { it.id })
+
+        repository.projects.value = listOf(remainingProject)
+
+        assertNull(viewModel.uiState.value.selectedProject)
+        assertFalse(viewModel.uiState.value.isAllProjectsScope)
+        assertTrue(viewModel.uiState.value.issues.isEmpty())
+        assertEquals(IssuesViewModel.ERROR_PROJECT_UNAVAILABLE, viewModel.uiState.value.error)
+
+        viewModel.retry()
+
+        assertFalse(viewModel.uiState.value.isAllProjectsScope)
+        assertTrue(viewModel.uiState.value.issues.isEmpty())
+        assertEquals(IssuesViewModel.ERROR_PROJECT_UNAVAILABLE, viewModel.uiState.value.error)
+        assertEquals(0, repository.getAllIssuesCalls)
+
+        viewModel.selectAllProjects()
+
+        assertTrue(viewModel.uiState.value.isAllProjectsScope)
+        assertEquals(listOf("i2"), viewModel.uiState.value.issues.map { it.id })
+        assertEquals(1, repository.getAllIssuesCalls)
+    }
+
+    @Test
     fun `all projects view exposes the newest successful integration sync time`() = runTest {
         repository.projects.value = listOf(
             Project(id = "p1", name = "Alpha", ownerId = "u1"),
