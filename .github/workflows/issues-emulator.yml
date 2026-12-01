@@ -47,8 +47,10 @@ jobs:
           script: |
             ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
             mkdir -p ui-evidence
-            adb pull /sdcard/Android/data/com.aistudio.crashintelligence.vyfrip/files/issues-ltr.png ui-evidence/
-            adb pull /sdcard/Android/data/com.aistudio.crashintelligence.vyfrip/files/issues-rtl.png ui-evidence/
+            adb exec-out run-as com.aistudio.crashintelligence.vyfrip cat files/issues-ltr.png > ui-evidence/issues-ltr.png
+            adb exec-out run-as com.aistudio.crashintelligence.vyfrip cat files/issues-rtl.png > ui-evidence/issues-rtl.png
+            test -s ui-evidence/issues-ltr.png
+            test -s ui-evidence/issues-rtl.png
 
       - name: Upload emulator screenshots
         uses: actions/upload-artifact@v4
