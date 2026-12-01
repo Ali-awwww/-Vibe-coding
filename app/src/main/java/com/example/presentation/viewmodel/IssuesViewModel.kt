@@ -181,7 +181,14 @@ class IssuesViewModel(
     }
 
     fun retry() {
-        if (_uiState.value.error == ERROR_SYNC) {
+        val currentState = _uiState.value
+        if (currentState.error == ERROR_PROJECT_UNAVAILABLE) {
+            // A revoked project is not consent to broaden the view to every project.
+            // The live project stream is already observed; the user must choose a new scope.
+            if (!initialSelectionResolved && initialProjectId != null) loadProjects()
+            return
+        }
+        if (currentState.error == ERROR_SYNC) {
             syncIssues()
             return
         }
