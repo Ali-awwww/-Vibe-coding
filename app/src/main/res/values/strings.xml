@@ -82,6 +82,7 @@
     <string name="issues_refresh_content_description">Refresh issues</string>
     <string name="issues_empty_description">Issues from the selected project scope will appear here when a configured source reports them.</string>
     <string name="issues_project_unavailable">The requested project is not available to this account.</string>
+    <string name="issues_choose_project">Choose project</string>
     <string name="issues_load_error">Could not load issues. Check the connection and retry.</string>
     <string name="issues_sync_error">One or more projects could not be synchronized.</string>
     <string name="issues_change_status">Change issue status</string>
