@@ -13,10 +13,9 @@ jobs:
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
-
+        uses: actions/checkout@v5
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
@@ -53,7 +52,7 @@ jobs:
           PY
 
       - name: Setup Gradle 9.3.1
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '9.3.1'
 
@@ -158,13 +157,18 @@ jobs:
           echo "Verified Firebase configuration resources inside release APK."
           sha256sum "$APK"
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+
+            - name: Verify release notes
+              run: |
+                test -s RELEASE_NOTES.md
+                grep -q "1.0.10" RELEASE_NOTES.md
+                - name: Create GitHub Release
+        uses: softprops/action-gh-release@v3
         with:
           files: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
-          generate_release_notes: true
+          body_path: RELEASE_NOTES.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
