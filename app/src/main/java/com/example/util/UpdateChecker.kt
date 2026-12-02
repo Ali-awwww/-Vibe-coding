@@ -3,6 +3,7 @@ package com.example.util
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.example.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -24,12 +25,14 @@ import java.util.Locale
 object UpdateChecker {
 
     /**
-     * الإصدار الحالي للتطبيق.
-     * يجب رفع هذا الرقم مع كل إصدار جديد (ومعه versionName في app/build.gradle.kts).
-     */
-    const val CURRENT_VERSION = "1.0.8"
+     * الإصدار الحالي للتطبيق — يُقرأ من نسخة البناء نفسها (BuildConfig)،
+     * فلا يُكتب يدويًا ولا يمكن أن ينسى مع إصدار جديد (درس v1.0.9: بقي
+     * الثابت "1.0.8" يدويًا فأظهرت النسخة 1.0.9 بطاقة تحديث كاذبة دائمة).
+    * اختبار UpdateCheckerTest يثبت أن القيمة تساوي BuildConfig.VERSION_NAME.
+    */
+val CURRENT_VERSION: String get() = BuildConfig.VERSION_NAME
 
-    /** اسم المستودع كما يظهر في حقل repo ضمن واجهة أحدث الإصدارات. */
+        /** اسم المستودع كما يظهر في حقل repo ضمن واجهة أحدث الإصدارات. */
     const val REPO_SLUG = "-Vibe-coding"
 
     private const val LATEST_URL = "https://apps-showcase.pages.dev/api/latest"
