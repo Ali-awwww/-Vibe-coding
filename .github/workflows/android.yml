@@ -47,6 +47,38 @@ jobs:
       - name: Install Firestore Rules Test Dependencies
         run: npm install --prefix "$RUNNER_TEMP/firestore-rules-test" --no-save @firebase/rules-unit-testing@4.0.1 firebase@11.10.0
 
+      # DIAGNOSTICS (v1.0.10 hotfix, round 2): the flaky "Gradle Test Executor N
+      # finished with non-zero exit value 1" deaths (runs 738-746, 748) have NO
+      # proven cause. The round-1 memory-pressure diagnosis was WRONG
+      # (Gradle's default maxParallelForks is 1, not the processor count --
+      # see VIBE-1.0.10-HOTFIX-BUILD.md "Round 2"). These steps capture the
+      # evidence the next run needs so the cause can be proved or ruled out
+      # instead of guessed: runner resources before/after the suite, the
+      # EFFECTIVE maxParallelForks of testDebugUnitTest, and any JVM crash
+      # log (hs_err_pid) as an artifact on failure. They change no test
+      # behaviour and never fail the job on their own.
+      - name: Record Runner Diagnostics (before tests)
+        run: |
+          echo "=== DIAG runner resources before tests ==="
+          nproc
+          free -m
+          df -h
+          ulimit -n
+          echo "=== DIAG maxParallelForks: repo-wide search (empty = Gradle default 1 applies) ==="
+          grep -rn "maxParallelForks" app/build.gradle.kts gradle.properties .github/workflows/ || echo "DIAG: maxParallelForks is not set anywhere in the repo"
+          echo "=== DIAG effective maxParallelForks for testDebugUnitTest (best effort) ==="
+          cat > "$RUNNER_TEMP/diag-init.gradle.kts" <<'EOF'
+          import org.gradle.api.tasks.testing.Test
+          gradle.projectsEvaluated {
+              gradle.rootProject.allprojects { proj ->
+                  proj.tasks.withType<Test>().configureEach { test ->
+                      println("DIAG Test[${test.project.path}:${test.name}] maxParallelForks=${test.maxParallelForks} maxHeapSize=${test.maxHeapSize} forkEvery=${test.forkEvery}")
+                  }
+              }
+          }
+          EOF
+          gradle -q -I "$RUNNER_TEMP/diag-init.gradle.kts" help --no-daemon --no-configuration-cache || echo "DIAG: Gradle probe did not print (non-fatal; the grep above is the fallback evidence)"
+
       - name: Run Unit Tests with Firebase Emulators
         env:
           NODE_PATH: ${{ runner.temp }}/firestore-rules-test/node_modules
@@ -61,6 +93,28 @@ jobs:
           fi
           SH
           firebase emulators:exec --project demo-no-project --only auth,firestore "bash $RUNNER_TEMP/run-android-tests.sh"
+
+      - name: Record Runner Diagnostics (after tests)
+        if: always()
+        run: |
+          echo "=== DIAG runner resources after tests ==="
+          free -m
+          df -h
+          echo "=== DIAG JVM crash logs (hs_err_pid) ==="
+          find . -name 'hs_err_pid*.log' -not -path './.git/*' 2>/dev/null || true
+          echo "=== DIAG test executor outputs ==="
+          ls app/build/test-results/testDebugUnitTest/ 2>/dev/null | head -20 || echo "DIAG: no test-results dir"
+
+      - name: Upload JVM Crash Logs (hs_err_pid)
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: jvm-crash-logs
+          path: |
+            hs_err_pid*.log
+            app/hs_err_pid*.log
+            app/build/**/hs_err_pid*.log
+          if-no-files-found: ignore
 
       - name: Upload Unit Test Reports
         if: always()
