@@ -120,7 +120,15 @@ object DependencyProvider {
                 AppDatabase::class.java,
                 "crash_intelligence_db"
             ).addMigrations(AppDatabase.MIGRATION_21_22)
-                .fallbackToDestructiveMigration()
+                // v1.0.9: NO fallbackToDestructiveMigration() on purpose. The only
+                // migration that exists in the repo is MIGRATION_21_22, which covers
+                // the real upgrade path from the published v1.0.8 (DB v21) to v1.0.9
+                // (DB v22). A database older than v21 now FAILS LOUDLY at open with
+                // IllegalStateException instead of being silently wiped — that is the
+                // intended behaviour. Never re-add a destructive fallback: add an
+                // explicit Migration for the missing step instead. (The 1..21 chain
+                // cannot be reconstructed from this repo: exportSchema=false and no
+                // schema history is committed, so no 1->21 migrations exist to add.)
                 .build()
             database = instance
             instance

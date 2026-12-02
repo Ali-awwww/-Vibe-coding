@@ -13,7 +13,6 @@ import com.example.domain.repository.AIModelRepository
 import com.example.domain.repository.GeminiDailyQuotaExceededException
 import com.example.util.SecurityUtils
 import com.example.util.recordCrashlyticsNonFatal
-import com.google.ai.client.generativeai.GenerativeModel
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.content
@@ -218,15 +217,22 @@ class AIModelRepositoryImpl internal constructor(
             return@runProviderOperation
         }
 
-        val apiKey = provider.apiKey?.let(decryptSecret)
-            ?.takeIf { it.isNotBlank() } ?: throw AIProviderOperationException(AIProviderFailureKind.MISCONFIGURED)
-
+        // v1.0.9: only OpenRouter still needs a decrypted user key here. A
+        // GOOGLE_GEMINI provider no longer uses a user-supplied API key: the
+        // deprecated com.google.ai.client.generativeai SDK was removed and all
+        // Gemini traffic now goes through the app's Firebase AI Logic backend
+        // (see verifyFirebaseAiConnection / invokeFirebaseAi). A stored user key,
+        // if any, stays encrypted in the DB but is no longer sent anywhere.
         val openRouterModels = when (provider.type) {
-            AIProviderType.OPEN_ROUTER -> openRouterApi.getModels("Bearer $apiKey").data.also {
-                verifyOpenRouterConnection(apiKey, it)
+            AIProviderType.OPEN_ROUTER -> {
+                val apiKey = provider.apiKey?.let(decryptSecret)
+                    ?.takeIf { it.isNotBlank() } ?: throw AIProviderOperationException(AIProviderFailureKind.MISCONFIGURED)
+                openRouterApi.getModels("Bearer $apiKey").data.also {
+                    verifyOpenRouterConnection(apiKey, it)
+                }
             }
             AIProviderType.GOOGLE_GEMINI -> {
-                verifyGeminiConnection(apiKey)
+                verifyFirebaseAiConnection()
                 emptyList()
             }
             AIProviderType.HUGGING_FACE, AIProviderType.CUSTOM, AIProviderType.FIREBASE_AI_LOGIC ->
@@ -289,13 +295,6 @@ class AIModelRepositoryImpl internal constructor(
         )
         if (response.choices.firstOrNull()?.message?.content.isNullOrBlank()) {
             throw AIProviderOperationException(AIProviderFailureKind.EMPTY_RESPONSE)
-        }
-    }
-
-    private suspend fun verifyGeminiConnection(apiKey: String) {
-        val response = GenerativeModel(GeminiModelCatalog.CONNECTION_MODEL_ID, apiKey).generateContent("ping")
-        if (response.text.isNullOrBlank()) {
-            throw IllegalStateException("Provider returned an empty test response")
         }
     }
 
@@ -406,13 +405,13 @@ class AIModelRepositoryImpl internal constructor(
             return@runProviderOperation
         }
 
-        val apiKey = provider.apiKey?.let(decryptSecret)
-            ?.takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("API key is missing")
-
         when (provider.type) {
-            AIProviderType.GOOGLE_GEMINI -> verifyGeminiConnection(apiKey)
-            AIProviderType.OPEN_ROUTER ->
+            AIProviderType.GOOGLE_GEMINI -> verifyFirebaseAiConnection()
+            AIProviderType.OPEN_ROUTER -> {
+                val apiKey = provider.apiKey?.let(decryptSecret)
+                    ?.takeIf { it.isNotBlank() } ?: throw IllegalArgumentException("API key is missing")
                 verifyOpenRouterConnection(apiKey, openRouterApi.getModels("Bearer $apiKey").data)
+            }
             AIProviderType.HUGGING_FACE, AIProviderType.CUSTOM, AIProviderType.FIREBASE_AI_LOGIC ->
                 throw AIProviderOperationException(AIProviderFailureKind.UNSUPPORTED)
         }
@@ -781,7 +780,14 @@ class AIModelRepositoryImpl internal constructor(
 
         return try {
             when (provider.type) {
-                AIProviderType.FIREBASE_AI_LOGIC -> {
+                // v1.0.9: GOOGLE_GEMINI and FIREBASE_AI_LOGIC share this branch.
+                // The deprecated generativeai SDK is gone, so a user-keyed Gemini
+                // provider now generates through the app's Firebase AI Logic backend
+                // instead of with the user's own key. No model-ID mapping is needed:
+                // GeminiModelCatalog and FirebaseAiModelCatalog use the same apiIds
+                // (e.g. gemini-3.8-flash), and invokeFirebaseAi reports the same
+                // usageMetadata token counts the old branch logged.
+                AIProviderType.FIREBASE_AI_LOGIC, AIProviderType.GOOGLE_GEMINI -> {
                     val result = invokeFirebaseAi(model.apiId, prompt, systemInstruction)
                     val inputTokens = result.inputTokens
                     val outputTokens = result.outputTokens
@@ -799,34 +805,7 @@ class AIModelRepositoryImpl internal constructor(
                     ))
                     result.text
                 }
-                AIProviderType.GOOGLE_GEMINI -> {
-                    val apiKey = provider.apiKey?.let(decryptSecret)
-                        ?: throw IllegalArgumentException("API Key missing for provider ${provider.name}")
-                    val generativeModel = GenerativeModel(
-                        modelName = model.apiId,
-                        apiKey = apiKey,
-                        systemInstruction = systemInstruction?.let { com.google.ai.client.generativeai.type.content { text(it) } }
-                    )
-                    val response = generativeModel.generateContent(prompt)
-                    val text = response.text?.takeIf { it.isNotBlank() }
-                        ?: throw Exception("Gemini returned an empty response")
-                    val inputTokens = response.usageMetadata?.promptTokenCount
-                    val outputTokens = response.usageMetadata?.candidatesTokenCount
-                    val estimatedCost = estimateCostOrUnknown(model, inputTokens, outputTokens)
 
-                    logUsage(AIUsageLog(
-                        id = UUID.randomUUID().toString(),
-                        userId = userId,
-                        modelId = model.id,
-                        taskId = taskId ?: "",
-                        tokensInput = inputTokens ?: 0,
-                        tokensOutput = outputTokens ?: 0,
-                        estimatedCost = estimatedCost,
-                        taskType = taskType,
-                        isSuccess = true
-                    ))
-                    text
-                }
                 AIProviderType.OPEN_ROUTER -> {
                     val apiKey = provider.apiKey?.let(decryptSecret)
                         ?: throw Exception("API Key missing for provider ${provider.name}")

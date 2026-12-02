@@ -1,6 +1,7 @@
 package com.example.util
 
 import android.util.Base64
+import android.util.Log
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.os.Build
@@ -53,7 +54,10 @@ object SecurityUtils {
     private const val MAX_REQUESTS_PER_MINUTE = 60
     private const val WINDOW_MS = 60000L
 
-    // 1. Password Hashing (PBKDF/SHA-256 with Salt)
+    // 1. Password Hashing (single SHA-256 with Salt — NOT PBKDF2: exactly one
+    // digest round, salt prepended before the password. Do not "upgrade" this
+    // construction in place: stored hashes were created with it and must keep
+    // verifying. A stronger KDF would need a versioned hash format + migration.)
     fun generateSalt(): String {
         val salt = ByteArray(16)
         secureRandom.nextBytes(salt)
@@ -86,7 +90,16 @@ object SecurityUtils {
 
     fun decryptSecret(cipherText: String): String {
         if (cipherText.isBlank() || cipherText.startsWith("ENC:")) return ""
-        if (!cipherText.startsWith("ENC2:")) return cipherText
+        if (!cipherText.startsWith("ENC2:")) {
+            // v1.0.9: a stored value that is not ENC2:-encrypted is REFUSED, never
+            // returned as-is. The old behaviour silently treated unencrypted material
+            // as a valid credential, so a plaintext secret stored by mistake worked
+            // everywhere and was invisible. Callers treat "" as "missing credential"
+            // (the key must be re-entered); see maskSecret and the repository
+            // decryptSecret call sites. Existing ENC2: secrets are unaffected.
+            Log.w("SecurityUtils", "decryptSecret refused a non-ENC2 secret: plaintext secrets are not accepted")
+            return ""
+        }
         val combined = Base64.decode(cipherText.removePrefix("ENC2:"), Base64.NO_WRAP)
         require(combined.size >= 28) { "Encrypted API key is malformed" }
         val iv = combined.copyOfRange(0, 12)

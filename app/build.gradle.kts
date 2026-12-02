@@ -23,8 +23,8 @@ android {
     applicationId = "com.aistudio.crashintelligence.vyfrip"
     minSdk = 24
     targetSdk = 36
-    versionCode = 8
-    versionName = "1.0.8"
+    versionCode = 9
+    versionName = "1.0.9"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -162,7 +162,6 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   implementation(libs.kotlinx.serialization.json)
-  implementation(libs.generativeai)
   implementation(libs.javax.inject)
   implementation(platform(libs.firebase.bom))
   implementation(libs.firebase.firestore)
@@ -187,8 +186,18 @@ tasks.withType<Test> {
     // Use the canonical Maven Central host to avoid repo1's intermittent 429 responses.
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     systemProperty("robolectric.dependency.repo.id", "central")
-    val localRobolectricDir = file("/home/appuser/.m2/repository/org/robolectric/android-all-instrumented/16-robolectric-13921718-i7")
-    if (localRobolectricDir.exists()) {
+    // Local-dev only override: an AI Studio workstation may pre-download the
+    // Robolectric android-all artifact into a local Maven repository. Opt in
+    // explicitly with -ProbolectricLocalDir=<path> or the ROBOLECTRIC_LOCAL_DIR
+    // environment variable. No hardcoded workstation path lives here anymore,
+    // and CI never sets either value, so CI always uses the Maven Central
+    // download path (and the default SDK below) instead of a local directory.
+    val localRobolectricDirPath = project.providers.gradleProperty("robolectricLocalDir").orNull
+        ?: System.getenv("ROBOLECTRIC_LOCAL_DIR")
+    val localRobolectricDir = localRobolectricDirPath
+        ?.takeIf { it.isNotBlank() }
+        ?.let { file(it) }
+    if (localRobolectricDir != null && localRobolectricDir.exists()) {
         systemProperty("robolectric.offline", "true")
         systemProperty("robolectric.dependency.dir", localRobolectricDir.absolutePath)
         systemProperty("robolectric.default.sdk", "36")
