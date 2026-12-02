@@ -145,8 +145,13 @@ class IssuesScreenTest {
     fun loadingStateIsNotPresentedAsAnEmptyIssueList() {
         val pendingProjects = CompletableDeferred<List<Project>>()
         val backing = FakeCrashRepository()
+        // IssuesViewModel.loadProjects() collects repository.getProjects(), NOT
+        // getProjectsForUser(...): delaying the latter never delayed the load,
+        // so the fake's projects flow (empty) was collected immediately,
+        // isLoading cleared at once and the loading indicator never appeared.
+        // Delay the flow the ViewModel actually reads.
         val delayedRepository = object : CrashRepository by backing {
-            override fun getProjectsForUser(userId: String): Flow<List<Project>> = flow {
+            override fun getProjects(): Flow<List<Project>> = flow {
                 emit(pendingProjects.await())
             }
         }
@@ -165,7 +170,11 @@ class IssuesScreenTest {
         composeRule.onNodeWithTag("issues_loading_indicator").assertExists()
         composeRule.onNodeWithTag("issues_empty_state").assertDoesNotExist()
 
-        pendingProjects.complete(emptyList())
+        // Complete with a project (not an empty list): with zero projects the
+        // screen shows the no-projects state, never the empty-issues state
+        // this test asserts after loading. One project and no issues is the
+        // state the test's name describes.
+        pendingProjects.complete(listOf(Project(id = "p1", name = "Alpha", ownerId = "u1")))
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("issues_loading_indicator").assertDoesNotExist()
@@ -253,13 +262,26 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithTag("issues_filter_severity").performClick()
         composeRule.onNodeWithTag("issues_filter_severity_HIGH").performClick()
+        // Same viewport reason as below: with three matches the card order
+        // depends on lastOccurrence millisecond ties, so scroll Issue One
+        // into view instead of assuming it sorts first.
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue One"))
         composeRule.onNodeWithText("Issue One").assertIsDisplayed()
         composeRule.onNodeWithText("Issue Two").assertDoesNotExist()
 
         composeRule.onNodeWithTag("issues_filter_status").performClick()
         composeRule.onNodeWithTag("issues_filter_status_RESOLVED").performClick()
         composeRule.onNodeWithText("Issue One").assertDoesNotExist()
+        // "Issue Three" and "Issue Four" both pass the HIGH + RESOLVED filter
+        // (HIGH, RESOLVED, SENTRY / BUGSNAG) and are present in the list, but
+        // only the first card fits this viewport, so scroll each into view
+        // before asserting — the same pattern this test already uses for
+        // "Issue Four" at the end of the test. Scrolling (not reordering the
+        // assertions) also keeps the test robust to which of the two sorts
+        // first: filtered order depends on lastOccurrence millisecond ties.
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Three"))
         composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Four"))
         composeRule.onNodeWithText("Issue Four").assertIsDisplayed()
 
         composeRule.onNodeWithTag("issues_filter_source").performClick()
@@ -267,6 +289,7 @@ class IssuesScreenTest {
         composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
         composeRule.onNodeWithText("Issue Four").assertDoesNotExist()
         composeRule.onNodeWithText("Clear filters").assertIsDisplayed().performClick()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Two"))
         composeRule.onNodeWithText("Issue Two").assertIsDisplayed()
 
         composeRule.onNodeWithTag("issues_filter_severity").performClick()
@@ -275,6 +298,7 @@ class IssuesScreenTest {
         composeRule.onNodeWithText("No issues match these filters.").assertIsDisplayed()
 
         composeRule.onNodeWithText("Clear filters").performClick()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue One"))
         composeRule.onNodeWithText("Issue One").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Four"))
         composeRule.onNodeWithText("Issue Four").assertIsDisplayed()
