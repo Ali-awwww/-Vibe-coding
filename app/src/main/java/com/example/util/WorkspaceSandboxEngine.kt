@@ -1,14 +1,27 @@
 package com.example.util
 
 import com.example.domain.model.*
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 import java.util.UUID
 
 object WorkspaceSandboxEngine {
 
-    private val moshi = Moshi.Builder().addLast(KotlinJsonAdapterFactory()).build()
-
+    // NOTE (v1.0.10 hotfix, round 2): a private Moshi instance used to live
+    // here. It was dead code -- referenced nowhere in this file or anywhere
+    // else (private, and no call site ever used it) -- but merely
+    // initialising this object forced kotlin-reflect class-loading into
+    // every test fork that touched the engine, inflating the fork's
+    // metaspace for nothing. Removed so the fork that runs
+    // WorkspaceSandboxEngineCommandTest stays as light as the pure logic
+    // it actually executes. The removal itself is behaviour-neutral
+    // (verified: the class's tests pass identically with and without it).
+    // CORRECTION: the round-1 note claimed this removal was a supporting
+    // fix for a "flaky executor death" caused by parallel-test memory
+    // pressure. That diagnosis was wrong -- Gradle's default
+    // maxParallelForks is 1, not the processor count, and the true cause
+    // of the executor deaths is still unknown. No claim is made here
+    // that this removal fixes the flake. Diagnosis now proceeds from
+    // evidence: see the diagnostics steps in .github/workflows/android.yml
+    // and "Round 2" in VIBE-1.0.10-HOTFIX-BUILD.md.
     // Port allocation tracking
     private val allocatedPorts = mutableMapOf<String, Int>()
 
@@ -342,7 +355,7 @@ object WorkspaceSandboxEngine {
 
     /**
      * Sanitizes output to ensure no API keys or credentials leak into logs or terminals.
-     * Complies with requirement #7: "لا تعرض مفاتيح API داخل Terminal أو سجلات التنفيذ."
+     * Complies with requirement #7: "لا تعرض مفاتيح API داخل Terminal أو سجلات تنفيذ."
      */
     fun sanitizeOutput(raw: String): String {
         return raw
