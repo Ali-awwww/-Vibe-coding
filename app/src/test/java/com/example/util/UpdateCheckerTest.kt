@@ -1,5 +1,6 @@
 package com.example.util
 
+import com.example.BuildConfig
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,6 +11,13 @@ import org.junit.Test
  */
 class UpdateCheckerTest {
 
+    @Test
+    fun `current version always equals the built version name`() {
+            // درس v1.0.9: بقي الثابت "1.0.8" يدويًا فأظهرت النسخة 1.0.9 بطاقة
+        // تحديث كاذبة دائمة. هذا الاختبار يمنع تكرار ذلك في CI.
+        assertEquals(BuildConfig.VERSION_NAME, UpdateChecker.CURRENT_VERSION)
+    }
+    
     @Test
     fun `1_0_10 is newer than 1_0_9`() {
         assertTrue(UpdateChecker.isNewerVersion("1.0.10", "1.0.9"))
