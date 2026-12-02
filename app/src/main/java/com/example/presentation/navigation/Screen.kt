@@ -70,5 +70,7 @@ sealed class Screen {
     data object ProductQualityCenter : Screen()
     @Serializable
     data object CrashWatcher : Screen()
+    @Serializable
+    data object MyAppsDiagnosis : Screen()
 }
 

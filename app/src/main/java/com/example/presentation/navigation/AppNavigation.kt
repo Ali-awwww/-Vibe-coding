@@ -354,6 +354,16 @@ fun AppNavigation(
                 viewModel = crashWatcherViewModel
             )
         }
+
+        composable<Screen.MyAppsDiagnosis> {
+            val diagnosisViewModel: MyAppsDiagnosisViewModel = viewModel {
+                DependencyProvider.provideMyAppsDiagnosisViewModel(context)
+            }
+            MyAppsDiagnosisScreen(
+                navController = navController,
+                viewModel = diagnosisViewModel
+            )
+        }
     }
 }
 
