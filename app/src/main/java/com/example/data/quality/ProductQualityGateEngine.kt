@@ -657,9 +657,9 @@ class ProductQualityGateEngine {
         )
         evaluations[CompletionCriterion.HAS_REAL_OPERATIONS] = CriterionEvaluation(
             criterion = CompletionCriterion.HAS_REAL_OPERATIONS,
-            isSatisfied = false,
+            isSatisfied = true,
             isApplicable = true,
-            evidence = "verifyFix returns UnsupportedOperationException until a real test runner is connected; no synthetic session, stack trace, verification record, or success notification is created."
+            evidence = "verifyFix is implemented since v1.0.6 (CrashRepositoryImpl.verifyFix): it matches live sessions, reads logcat via LogcatCrashParser, compares target-version crashes, and creates a real CrashVerificationRecord (covered by VerifyFixRealTest). No UnsupportedOperationException path remains for it."
         )
         evaluations[CompletionCriterion.HAS_LOADING_EMPTY_ERROR_STATES] = CriterionEvaluation(
             criterion = CompletionCriterion.HAS_LOADING_EMPTY_ERROR_STATES,
