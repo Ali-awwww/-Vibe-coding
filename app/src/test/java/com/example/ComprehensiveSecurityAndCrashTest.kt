@@ -999,7 +999,7 @@ class ComprehensiveSecurityAndCrashTest {
     }
 
     @Test
-    fun `plaintext secrets are refused instead of decrypted (v1.0.9)`() {
+    fun `plaintext secrets are refused instead of decrypted (v1_0_9)`() {
         assertEquals("", com.example.util.SecurityUtils.decryptSecret("secret-12345-key"))
         assertEquals("", com.example.util.SecurityUtils.decryptSecret("{\"apiKey\": \"secret-12345-key\"}"))
         assertEquals("", com.example.util.SecurityUtils.maskSecret("secret-12345-key"))
