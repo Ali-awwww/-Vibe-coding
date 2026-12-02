@@ -158,12 +158,12 @@ jobs:
           echo "Verified Firebase configuration resources inside release APK."
           sha256sum "$APK"
 
-            - name: Verify release notes
-              run: |
-                test -s RELEASE_NOTES.md
-                grep -q "1.0.10" RELEASE_NOTES.md
+      - name: Verify release notes
+        run: |
+          test -s RELEASE_NOTES.md
+          grep -q "1.0.10" RELEASE_NOTES.md
 
-                - name: Create GitHub Release
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: |
