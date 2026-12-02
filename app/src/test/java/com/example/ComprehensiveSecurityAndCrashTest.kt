@@ -967,9 +967,12 @@ class ComprehensiveSecurityAndCrashTest {
     @Test
     fun `test AES-GCM credential masking and encryption logic`() = runTest(testDispatcher) {
         val rawConfig = "{\"apiKey\": \"secret-12345-key\"}"
-        val masked = com.example.util.SecurityUtils.maskSecret(rawConfig)
-        assertTrue(masked.contains("••••••••") || masked.contains("********"))
-        assertFalse(masked.contains("secret-12345"))
+        // v1.0.9: plaintext is REFUSED, not masked — decryptSecret no longer
+        // returns unencrypted material, so maskSecret has nothing to mask and
+        // returns "". A plaintext value must never surface, even masked.
+        val maskedPlaintext = com.example.util.SecurityUtils.maskSecret(rawConfig)
+        assertEquals("", maskedPlaintext)
+        assertFalse(maskedPlaintext.contains("secret-12345"))
 
         val encrypted = try {
             com.example.util.SecurityUtils.encryptSecret(rawConfig)
@@ -993,6 +996,14 @@ class ComprehensiveSecurityAndCrashTest {
         val legacyPayload = "ENC:c29tZS1sZWdhY3ktY2lwaGVydGV4dA=="
         assertEquals("", com.example.util.SecurityUtils.decryptSecret(legacyPayload))
         assertEquals("", com.example.util.SecurityUtils.maskSecret(legacyPayload))
+    }
+
+    @Test
+    fun `plaintext secrets are refused instead of decrypted (v1.0.9)`() {
+        assertEquals("", com.example.util.SecurityUtils.decryptSecret("secret-12345-key"))
+        assertEquals("", com.example.util.SecurityUtils.decryptSecret("{\"apiKey\": \"secret-12345-key\"}"))
+        assertEquals("", com.example.util.SecurityUtils.maskSecret("secret-12345-key"))
+        assertEquals("", com.example.util.SecurityUtils.decryptSecret(""))
     }
 
     @Test
