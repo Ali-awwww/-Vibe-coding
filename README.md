@@ -1,6 +1,5 @@
-# Crash Intelligence AI — ذكاء الأعطال (Vibe Coding)
-
-> أداة أندرويد للمطوّرين لمراقبة الأعطال وتحليلها وحلّها، تعتمد على الذكاء الاصطناعي. بُني هذا المستودع بأسلوب Vibe Coding في Google AI Studio.
+# فيب كودينغ — Crash Intelligence AI
+> Crash Intelligence AI — أداة لتحليل أعطال التطبيقات بالذكاء الاصطناعي، مبنية بأسلوب Vibe Coding في Google AI Studio.
 
 ## ما هو التطبيق؟
 
