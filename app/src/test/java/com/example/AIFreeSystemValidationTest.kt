@@ -10,6 +10,7 @@ import com.example.data.repository.AIModelRepositoryImpl
 import com.example.data.repository.AIModelPricing
 import com.example.data.repository.GeminiModelCatalog
 import com.example.domain.model.*
+import com.example.util.SecurityUtils
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
@@ -65,7 +66,13 @@ class AIFreeSystemValidationTest {
     @Test
     fun `syncModels parses numeric pricing and keeps free category consistent`() = runTest {
         val userId = "user1"
-        val provider = AIProvider(id = "p1", userId = userId, name = "OR", type = AIProviderType.OPEN_ROUTER, apiKey = "key")
+        // v1.0.9: SecurityUtils.decryptSecret refuses any stored value that is not
+        // ENC2:-encrypted, so a plaintext apiKey reaches syncModels as "" (missing
+        // credential) and the sync fails MISCONFIGURED before the API is called.
+        // Store the key the way production does (AIModelRepositoryImpl.addProvider
+        // encrypts via SecurityUtils.encryptSecret); encryptSecret round-trips
+        // under Robolectric via its AndroidKeyStore fallback key.
+        val provider = AIProvider(id = "p1", userId = userId, name = "OR", type = AIProviderType.OPEN_ROUTER, apiKey = SecurityUtils.encryptSecret("key"))
         aiProviderDao.insertProvider(provider)
         fakeOpenRouterApi.responseContent = "Connection check succeeded"
         fakeOpenRouterApi.models = listOf(
@@ -186,8 +193,11 @@ class AIFreeSystemValidationTest {
     @Test
     fun testConnectionClassifiesProviderFailuresWithoutExposingRawDetails() = runTest {
         val userId = "user-failures"
+        // v1.0.9: see the note on `syncModels ...` above — a plaintext apiKey is
+        // refused by decryptSecret, so testConnection would fail MISCONFIGURED
+        // before the fake API is ever called and no HTTP status could be mapped.
         aiProviderDao.insertProvider(
-            AIProvider(id = "provider-failures", userId = userId, name = "OR", type = AIProviderType.OPEN_ROUTER, apiKey = "key")
+            AIProvider(id = "provider-failures", userId = userId, name = "OR", type = AIProviderType.OPEN_ROUTER, apiKey = SecurityUtils.encryptSecret("key"))
         )
 
         val httpCases = listOf(

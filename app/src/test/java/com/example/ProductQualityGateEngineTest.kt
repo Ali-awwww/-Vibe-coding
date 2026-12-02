@@ -96,20 +96,30 @@ class ProductQualityGateEngineTest {
 
         listOf(fixAssistant, fixHistory).forEach { screen ->
             assertEquals(ScreenCompletionStatus.BLOCKED, screen.status)
-            assertFalse(screen.evaluations.getValue(CompletionCriterion.HAS_REAL_OPERATIONS).isSatisfied)
+            // v1.0.9 corrected HAS_REAL_OPERATIONS to satisfied: verifyFix is a real
+            // implementation since v1.0.6 (CrashRepositoryImpl.verifyFix matches live
+            // sessions, reads logcat via LogcatCrashParser, compares target-version
+            // crashes and creates a real CrashVerificationRecord; no
+            // UnsupportedOperationException path remains for it), covered by
+            // VerifyFixRealTest (6/6 passed in CI run #724). The screens stay
+            // BLOCKED on the two criteria that are still genuinely unproven:
+            assertTrue(screen.evaluations.getValue(CompletionCriterion.HAS_REAL_OPERATIONS).isSatisfied)
             assertFalse(screen.evaluations.getValue(CompletionCriterion.PASSES_REQUIRED_TESTS).isSatisfied)
             assertFalse(screen.evaluations.getValue(CompletionCriterion.PASSES_DESIGN_REVIEW).isSatisfied)
             assertTrue(screen.evaluations.getValue(CompletionCriterion.HAS_LOADING_EMPTY_ERROR_STATES).isSatisfied)
             assertTrue(screen.evaluations.getValue(CompletionCriterion.HAS_TESTS).isSatisfied)
         }
 
+        // v1.0.9 consequence: no screen has HAS_REAL_OPERATIONS unsatisfied any
+        // more, so the engine no longer emits BLK_COSMETIC_OPS at all. What still
+        // blocks the release is the unconfirmed test execution (BLK_FAILED_TESTS).
         assertTrue(
-            "The release gate must surface the unavailable verification operation",
-            assessment.blockers.any {
-                it.id == "BLK_COSMETIC_OPS" &&
-                    it.description.contains(fixAssistant.screenName) &&
-                    it.description.contains(fixHistory.screenName)
-            }
+            "No screen has a cosmetic/mock operation any more, so BLK_COSMETIC_OPS must not be emitted",
+            assessment.blockers.none { it.id == "BLK_COSMETIC_OPS" }
+        )
+        assertTrue(
+            "The release gate must surface the unconfirmed test execution that still blocks the fix screens",
+            assessment.blockers.any { it.id == "BLK_FAILED_TESTS" }
         )
         assertTrue(assessment.criticalBlockersCount > 0)
         assertEquals(GateVerdictStatus.BLOCKED, assessment.verdict)
