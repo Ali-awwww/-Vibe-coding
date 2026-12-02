@@ -342,6 +342,15 @@ object DependencyProvider {
         return com.example.presentation.viewmodel.FixAssistantViewModel(provideCrashRepository(context))
     }
 
+    fun provideMyAppsDiagnosisViewModel(context: Context): com.example.presentation.viewmodel.MyAppsDiagnosisViewModel {
+        return com.example.presentation.viewmodel.MyAppsDiagnosisViewModel(
+            appContext = context.applicationContext,
+            crashRepository = provideCrashRepository(context),
+            aiModelRepository = provideAIModelRepository(context),
+            authRepository = provideAuthRepository(context)
+        )
+    }
+
     fun provideFixHistoryViewModel(context: Context): com.example.presentation.viewmodel.FixHistoryViewModel {
         return com.example.presentation.viewmodel.FixHistoryViewModel(provideCrashRepository(context))
     }
