@@ -509,4 +509,33 @@ class IssuesScreenTest {
             .assertIsDisplayed()
         composeRule.onNodeWithText("No issues found").assertDoesNotExist()
     }
+    @Test
+    fun allProjectsScopeRendersSameIssueIdFromDifferentProjectsWithoutDuplicateLazyKeys() {
+        val backing = FakeCrashRepository().apply {
+            projects.value = listOf(
+                Project(id = "p1", name = "Alpha", ownerId = "u1"),
+                Project(id = "p2", name = "Beta", ownerId = "u1")
+            )
+            // Firestore issue IDs are only unique inside a project subcollection.
+            issues.value = listOf(
+                Issue(id = "shared-issue", projectId = "p1", title = "Alpha duplicate ID"),
+                Issue(id = "shared-issue", projectId = "p2", title = "Beta duplicate ID")
+            )
+        }
+        val viewModel = IssuesViewModel(backing)
+
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                IssuesScreen(
+                    navController = rememberNavController(),
+                    viewModel = viewModel
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText("Alpha duplicate ID").assertIsDisplayed()
+        composeRule.onNodeWithText("Beta duplicate ID").assertIsDisplayed()
+    }
+
 }
