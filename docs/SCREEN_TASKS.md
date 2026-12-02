@@ -4518,3 +4518,27 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect the combined-head Unit Tests, Code Quality, Debug/Release APK and Pixel 6 runs to terminal status. Inspect both screenshot artifacts, then complete accessibility and permission/lifecycle checks without marking the screen complete prematurely.
+
+
+## 2026-12-03 — Issues all-projects duplicate-ID crash guard (IN_PROGRESS)
+
+**Confirmed defect**
+- Firestore issue document IDs are scoped to each project's subcollection, so the same issue ID can legitimately exist in two different projects.
+- The all-projects Issues LazyColumn used `key = { it.id }`, which violated Compose's unique-key requirement when those records appeared together and could crash composition.
+
+**Implementation and regression**
+- Changed the lazy item key to the composite `projectId:issueId`, preserving stable identity across project scopes.
+- Added a Compose regression with two authorized projects containing the same issue ID and distinct visible titles; it asserts both cards render in all-projects scope.
+
+**Verification boundary**
+- Source commit: `74ae0581ed8db1d8d1ba9755fc2f8262ec182009`.
+- Regression commit: `9dd3aeb79200e34c5ee682f9ca353aa06b245f2a`.
+- The test has been added but has not yet been executed at the time of this entry. The new main-head Unit Tests, Code Quality, APK and Pixel 6 workflows must reach terminal status before the fix is considered verified.
+- No local Gradle/Android SDK/ADB build or device run is available in this execution environment. No live Supabase access or production mutation was attempted.
+
+**Criterion state**
+- Cross-project duplicate issue identity in the Issues list: **IN_PROGRESS** pending CI and emulator execution.
+- The Issues screen remains open; its RTL/LTR screenshot review, TalkBack and full acceptance gates remain outstanding.
+
+**Next exact step**
+- Inspect the CI and Pixel 6 runs triggered by `9dd3aeb` to terminal status. If the new regression fails, fix only the cause demonstrated by the test logs; otherwise inspect the uploaded LTR/RTL screenshot artifacts and continue the remaining Issues accessibility and permission checks.
