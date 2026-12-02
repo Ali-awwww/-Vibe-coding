@@ -373,6 +373,14 @@ internal fun DashboardScreenContent(
                                     onClick = { onNavigate(Screen.CrashWatcher) }
                                 )
                                 DashboardToolCard(
+                                    title = stringResource(R.string.my_apps_diagnosis_title),
+                                    subtitle = stringResource(R.string.my_apps_diagnosis_desc),
+                                    icon = Icons.Default.BugReport,
+                                    accent = VibeDesignTokens.Color.Cyan,
+                                    tag = "dashboard_tool_my_apps_diagnosis",
+                                    onClick = { onNavigate(Screen.MyAppsDiagnosis) }
+                                )
+                                DashboardToolCard(
                                     title = stringResource(R.string.builder_dashboard_title),
                                     subtitle = stringResource(R.string.builder_dashboard_subtitle),
                                     icon = Icons.Default.RocketLaunch,
