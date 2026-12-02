@@ -355,7 +355,7 @@ object WorkspaceSandboxEngine {
 
     /**
      * Sanitizes output to ensure no API keys or credentials leak into logs or terminals.
-     * Complies with requirement #7: "لا تعرض مفاتيح API داخل Terminal أو سجلات تنفيذ."
+      * Complies with requirement #7: "لا تعرض مفاتيح API داخل Terminal أو سجلات التنفيذ."
      */
     fun sanitizeOutput(raw: String): String {
         return raw
