@@ -576,16 +576,29 @@ class MyAppsDiagnosisExtractionTest {
     fun `logcat-prefixed target fatal still anchors F1 round 3`() {
         // Real logcat lines carry a brief prefix («E/AndroidRuntime: »);
         // the Process: line and frames under it still count as evidence.
-        // (The exception TYPE is not asserted here: extracting it from
-        // a prefixed exception line is a pre-existing limitation of the
-        // FATAL type regex, out of scope for this round.)
+        // v1.0.13: the exception TYPE is now extracted too — the FATAL
+        // type regex skips the optional logcat prefix before the type.
         val report = "E/AndroidRuntime: FATAL EXCEPTION: main\n" +
             "E/AndroidRuntime: Process: $target, PID: 1234\n" +
             "E/AndroidRuntime: java.lang.NullPointerException: boom\n" +
             "E/AndroidRuntime: \tat $target.Main.run(Main.kt:42)\n"
         val extraction = extractCrash(report, target)
         assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.NullPointerException", extractExceptionType(extraction))
         assertTrue(extraction.section.contains("Main.run(Main.kt:42)"))
+    }
+
+    @Test
+    fun `threadtime-prefixed target fatal returns its exception type v1 0 13`() {
+        // Threadtime form of the same case: «01-01 00:00:00.000  1234
+        // 1234 E AndroidRuntime: » before the exception line.
+        val report = "01-01 00:00:00.000  1234  1234 E AndroidRuntime: FATAL EXCEPTION: main\n" +
+            "01-01 00:00:00.000  1234  1234 E AndroidRuntime: Process: $target, PID: 1234\n" +
+            "01-01 00:00:00.000  1234  1234 E AndroidRuntime: java.lang.IllegalStateException: boom\n" +
+            "01-01 00:00:00.000  1234  1234 E AndroidRuntime: \tat $target.Main.run(Main.kt:42)\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.IllegalStateException", extractExceptionType(extraction))
     }
 
     @Test
@@ -848,5 +861,300 @@ class MyAppsDiagnosisExtractionTest {
         val section = extractCrashSection(report, target)
         assertTrue(section.contains("Main.run(Main.kt:42)"))
         assertFalse(section.contains("fault addr 0x1111"))
+    }
+
+    // ---- v1.0.13 (R2-D4 / F3-D1 / C1 / 371) ----
+
+    @Test
+    fun `tombstone anchor is the header line start not inside the stars line v1 0 13`() {
+        // Latent bug exposed by the R2-D4 trim: the tombstone search
+        // matched "*** *** ***" inside the header line itself (every 4
+        // chars), so the anchor landed at offset 52 and the trim then
+        // cut the section from mid-line (F4: len 262 -> 210). The
+        // header must anchor at its line start and the section must
+        // keep the full header line.
+        val stars = "*** ".repeat(16).trim()
+        val report = "$stars\n" +
+            "pid: 222, tid: 222, name: $target\n" +
+            "Fatal signal 11 (SIGSEGV), code 1, fault addr 0x2222\n" +
+            "    #00 pc 00000000000bbbbb  /system/lib/libc.so\n" +
+            "    #01 pc 00000000000ccccc  /system/lib/libart.so\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals(0, extraction.anchorOffsetInSection)
+        assertTrue(extraction.section.startsWith(stars))
+        assertEquals(report.length, extraction.section.length)
+    }
+
+    @Test
+    fun `short gap real-format tombstones full section contains no other crash text C2 v1 0 13`() {
+        // Exact repro of the tester's C2 probe (QaRetest2): two
+        // real-format tombstones 10 filler lines apart, with a stray
+        // target mention between them. Before the fix the anchor+type
+        // were already right (TOMBSTONE/SIGSEGV) but the FULL section —
+        // the text sent to Gemini — still contained the other's fault
+        // addr (the 50-line pre-context window reached back into the
+        // other's block). After the fix the pre-context is trimmed at
+        // the end of the previous crash block, so the full section is
+        // clean.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("Build fingerprint: 'google/pixel/pixel:14/XY/1:user/release-keys'")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x1111")
+            appendLine("backtrace:")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+            for (i in 0 until 10) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x2222")
+            appendLine("backtrace:")
+            appendLine("    #00 pc 00000000000bbbbb  /system/lib/libtarget.so")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+        assertFalse(extraction.section.contains(other))
+        assertFalse(extraction.section.contains("libother.so"))
+    }
+
+    @Test
+    fun `short gap real-format tombstones no mention full section contains no other crash text C3 v1 0 13`() {
+        // Control of C2 (QaRetest2 C3): real format, NO target mention
+        // between the blocks — the target's own block must anchor and
+        // the full section must contain no text of the other's crash.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x1111")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+            for (i in 0 until 10) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x2222")
+            appendLine("    #00 pc 00000000000bbbbb  /system/lib/libtarget.so")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+        assertFalse(extraction.section.contains(other))
+    }
+
+    @Test
+    fun `short gap other fatal then target fatal full section contains no other crash text Da v1 0 13`() {
+        // Exact repro of the tester's Da probe (QaRetest2): the other's
+        // FATAL, a stray target mention, then the target's own FATAL
+        // 20 filler lines later. Before the fix the full section kept
+        // «other boom»; after the fix the pre-context is trimmed at the
+        // end of the other's FATAL block.
+        val report = buildString {
+            appendLine("FATAL EXCEPTION: main")
+            appendLine("Process: $other, PID: 111")
+            appendLine("java.lang.RuntimeException: other boom")
+            appendLine(" at $other.Main.run(Main.kt:1)")
+            for (i in 0 until 20) appendLine("filler log line $i abcdefghij")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+            appendLine("FATAL EXCEPTION: main")
+            appendLine("Process: $target, PID: 222")
+            appendLine("java.lang.NullPointerException: target boom")
+            appendLine(" at $target.Main.run(Main.kt:42)")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.NullPointerException", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("target boom"))
+        assertFalse(extraction.section.contains("other boom"))
+        assertFalse(extraction.section.contains(other))
+    }
+
+    @Test
+    fun `other fatal plus stray target mention full section contains no other crash text Db v1 0 13`() {
+        // Exact repro of the tester's Db probe (QaRetest2): the other's
+        // FATAL + a stray target mention, NO second FATAL. The anchor
+        // stays the package mention itself (PACKAGE/null), and after the
+        // fix the section is trimmed to the mention line — the other's
+        // «other boom» no longer reaches Gemini.
+        val report = buildString {
+            appendLine("FATAL EXCEPTION: main")
+            appendLine("Process: $other, PID: 111")
+            appendLine("java.lang.RuntimeException: other boom")
+            appendLine(" at $other.Main.run(Main.kt:1)")
+            for (i in 0 until 20) appendLine("filler log line $i abcdefghij")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+        assertFalse(extraction.section.contains("other boom"))
+        assertFalse(extraction.section.contains(other))
+        assertTrue(extraction.section.substring(extraction.anchorOffsetInSection).startsWith(target))
+    }
+
+    @Test
+    fun `single real-format tombstone plus stray target mention full section contains no other crash text C2b v1 0 13`() {
+        // Exact repro of the tester's C2b probe (QaRetest2b): ONE
+        // realistic tombstone of the other app, then a stray target
+        // mention, no second tombstone. Before the fix the PACKAGE
+        // section was the whole +4000 window — the other's fault addr
+        // included. After the fix the section is trimmed to the mention
+        // line itself.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            append(realisticTombstoneBody("/system/lib/libother.so", "0x1111", 5))
+            for (i in 0 until 10) appendLine("unrelated log line $i")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+            for (i in 0 until 10) appendLine("more log line $i")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+        assertFalse(extraction.section.contains(other))
+        assertFalse(extraction.section.contains("libother.so"))
+    }
+
+    @Test
+    fun `signal-less tombstone with stray target mention is not attributed C1 v1 0 13`() {
+        // Exact repro of the tester's C1 probe (QaRetest2): the other's
+        // tombstone has NO signal line in any form, a stray target
+        // mention sits inside the block, and the target's own
+        // (signal-less) tombstone follows. Before the fix the whole
+        // window counted as evidence, so the mention attributed the
+        // other's block to the target. After the fix the evidence for a
+        // signal-less block is the name line + pc lines only, so the
+        // other's block is skipped and the target's own block anchors.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+            for (i in 0 until 10) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            appendLine("    #00 pc 00000000000bbbbb  /system/lib/libtarget.so")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("libtarget.so"))
+        assertFalse(extraction.section.contains("libother.so"))
+        assertFalse(extraction.section.contains(other))
+    }
+
+    @Test
+    fun `signal phrase plus package on same log line is not a sigsegv anchor C-c2 v1 0 13`() {
+        // Exact repro of the tester's C-c2 (QaFinal): an INFO log line
+        // that merely MENTIONS «signal 11 (SIGSEGV)» and the target
+        // package in one sentence. Before the fix it anchored as the
+        // target's SIGSEGV (kind SIGSEGV, anchor at offset 22); after
+        // the fix a signal line must start the line or follow a full
+        // logcat prefix, so this is a plain package mention.
+        val report = "I/Chat: user reported signal 11 (SIGSEGV) seen in $target module yesterday\n" +
+            "D/App: normal log line\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+    }
+
+    @Test
+    fun `signal phrase in comment plus package on later line stays unattributed C-c1 v1 0 13`() {
+        // Control of C-c2 (QaFinal C-c1): the phrase alone in a comment,
+        // the package on ANOTHER line. Already PACKAGE/null before the
+        // fix and must stay so.
+        val report = "D/Notes: remember signal 11 (SIGSEGV) means a segfault, see docs\n" +
+            "I/ActivityManager: Start proc $target for activity\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+    }
+
+    // ---- 371: redaction before Gemini (v1.0.13) ----
+
+    @Test
+    fun `diagnosis prompt scrubs bearer token google key and url token 371 v1 0 13`() {
+        // A section carrying live-looking secrets — a Bearer token, an
+        // AIzaSy key, and a URL with ?token= — must reach the prompt
+        // with NONE of the full secret values, while the crash markers
+        // (exception type, target frame) survive intact for diagnosis.
+        val bearerToken = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789"
+        val googleKey = "AIzaSy" + "A".repeat(33)
+        val urlToken = "x7K9mQ2pL4nR8sT1vW"
+        val section = "FATAL EXCEPTION: main\n" +
+            "Process: $target, PID: 222\n" +
+            "java.lang.NullPointerException: boom at https://example.com/crash?token=$urlToken\n" +
+            "Authorization: Bearer $bearerToken\n" +
+            "apiKey=$googleKey\n" +
+            " at $target.Main.run(Main.kt:42)\n"
+        val prompt = buildMyAppsDiagnosisPrompt(
+            DiagnosisTarget(packageName = target, label = "Target", versionName = "1.0"),
+            DiagnosisOutcome.CRASHED,
+            section
+        )
+        assertFalse(prompt.contains(bearerToken))
+        assertFalse(prompt.contains(googleKey))
+        assertFalse(prompt.contains(urlToken))
+        assertTrue(prompt.contains("NullPointerException"))
+        assertTrue(prompt.contains("Main.run(Main.kt:42)"))
+    }
+
+    @Test
+    fun `scrubber masks openrouter key and keeps crash markers 371 v1 0 13`() {
+        val openRouterKey = "sk-or-v1-" + "a".repeat(64)
+        val section = "signal 11 (SIGSEGV), code 1, fault addr 0x2222\n" +
+            "key=$openRouterKey\n" +
+            "    #00 pc 00000000000bbbbb  /system/lib/libtarget.so\n"
+        val scrubbed = scrubSecretsFromCrashSection(section)
+        assertFalse(scrubbed.contains(openRouterKey))
+        assertTrue(scrubbed.contains("fault addr 0x2222"))
+        assertTrue(scrubbed.contains("libtarget.so"))
+    }
+
+    @Test
+    fun `scrubber redacts json quoted api key and token 371 v1 0 13 fix`() {
+        // Fix round (QA blocker D-D2): JSON-quoted keys leaked before —
+        // the patterns required [: =] immediately after the key name, but
+        // JSON puts a closing quote between the name and the colon.
+        val apiKeyVal = "AbCdEfGhIjKlMnOpQrStUvWx"
+        val tokenVal = "123456789012345678901234567890"
+        val json = "{\"api_key\": \"$apiKeyVal\", \"token\": \"$tokenVal\"}"
+        val scrubbed = scrubSecretsFromCrashSection(json)
+        assertFalse(scrubbed.contains(apiKeyVal))
+        assertFalse(scrubbed.contains(tokenVal))
+    }
+
+    @Test
+    fun `scrubber redacts spaced equals key forms 371 v1 0 13 fix`() {
+        // Fix round (reviewer F2): the common written form `apiKey = …`
+        // (spaces around `=`) leaked before — same root cause as D-D2.
+        val apiKeyVal = "AbCdEfGhIjKlMnOpQrStUvWx"
+        val tokenVal = "123456789012345678901234567890"
+        val secretVal = "ZxYwVuTsRqPoNmLkJiHgFeDcBa"
+        val section = "apiKey = $apiKeyVal\n" +
+            "api_key = $apiKeyVal\n" +
+            "token = $tokenVal\n" +
+            "secret = $secretVal\n"
+        val scrubbed = scrubSecretsFromCrashSection(section)
+        assertFalse(scrubbed.contains(apiKeyVal))
+        assertFalse(scrubbed.contains(tokenVal))
+        assertFalse(scrubbed.contains(secretVal))
+    }
+
+    @Test
+    fun `diagnosis prompt for anr keeps the anr warning 371 v1 0 13`() {
+        // The prompt-builder refactor must not drop the ANR warning
+        // (v1.0.11 ر-5): a freeze is analysed as a freeze, not a crash.
+        val prompt = buildMyAppsDiagnosisPrompt(
+            DiagnosisTarget(packageName = target, label = "Target"),
+            DiagnosisOutcome.ANR,
+            "ANR in $target\n"
+        )
+        assertTrue(prompt.contains("تجمّد"))
+        assertTrue(prompt.contains("غير معروف"))
     }
 }
