@@ -30,11 +30,29 @@ import com.example.R
 import com.example.util.UpdateChecker
 import kotlinx.coroutines.launch
 
-private sealed interface UpdateSectionState {
+internal sealed interface UpdateSectionState {
     data object Idle : UpdateSectionState
     data object Checking : UpdateSectionState
     data object UpToDate : UpdateSectionState
     data class Available(val update: UpdateChecker.UpdateInfo) : UpdateSectionState
+    /**
+     * تعذّر التحقق (v1.0.12، البند 243): فشل جلب أحدث الإصدارات
+     * (بلا إنترنت / مهلة / رد غير صالح) — لا يُقال «إصدارك هو الأحدث»
+     * عند فشل الفحص نفسه؛ يعيد المستخدم المحاولة بالزر نفسه.
+     */
+    data object CheckFailed : UpdateSectionState
+}
+
+/**
+ * ترجمة نتيجة الفحص إلى حالة القسم (v1.0.12، البند 243) — خالصة
+ * لتُختبر: Failed → CheckFailed أبداً لا UpToDate.
+ */
+internal fun mapFetchResultToSectionState(
+    result: UpdateChecker.FetchResult
+): UpdateSectionState = when (result) {
+    UpdateChecker.FetchResult.UpToDate -> UpdateSectionState.UpToDate
+    is UpdateChecker.FetchResult.Available -> UpdateSectionState.Available(result.update)
+    UpdateChecker.FetchResult.Failed -> UpdateSectionState.CheckFailed
 }
 
 /**
@@ -75,12 +93,11 @@ fun UpdateSection(modifier: Modifier = Modifier) {
                     onClick = {
                         scope.launch {
                             state = UpdateSectionState.Checking
-                            val latest = UpdateChecker.fetchLatestUpdate(context)
-                            state = if (latest == null) {
-                                UpdateSectionState.UpToDate
-                            } else {
-                                UpdateSectionState.Available(latest)
-                            }
+                            // البند 243: الفحص المميِّز — الفشل حالة
+                            // مستقلة (CheckFailed) لا «محدَّث».
+                            state = mapFetchResultToSectionState(
+                                UpdateChecker.fetchLatestUpdateResult(context)
+                            )
                         }
                     },
                     enabled = !isChecking,
@@ -128,6 +145,15 @@ fun UpdateSection(modifier: Modifier = Modifier) {
                         Text(
                             text = "إصدارك هو الأحدث",
                             style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.testTag("update_status_text")
+                        )
+                    }
+                    is UpdateSectionState.CheckFailed -> {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "تعذّر التحقق — تحقق من الاتصال وحاول مجدداً",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
                             modifier = Modifier.testTag("update_status_text")
                         )
                     }
