@@ -46,11 +46,28 @@ jobs:
           emulator-boot-timeout: 1200
           script: |
             ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
+            set -euo pipefail
             mkdir -p ui-evidence
-            adb exec-out run-as com.aistudio.crashintelligence.vyfrip cat files/issues-ltr.png > ui-evidence/issues-ltr.png
-            adb exec-out run-as com.aistudio.crashintelligence.vyfrip cat files/issues-rtl.png > ui-evidence/issues-rtl.png
-            test -s ui-evidence/issues-ltr.png
-            test -s ui-evidence/issues-rtl.png
+            APK_PATH="$(find app/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+            test -n "$APK_PATH"
+            APK_ANALYZER="$(find "$ANDROID_HOME" -path '*/bin/apkanalyzer' -type f -print -quit)"
+            test -n "$APK_ANALYZER"
+            TARGET_PACKAGE="$("$APK_ANALYZER" manifest application-id "$APK_PATH")"
+            echo "Target application package: $TARGET_PACKAGE"
+            adb shell pm path "$TARGET_PACKAGE"
+            adb shell run-as "$TARGET_PACKAGE" cat files/issues-ltr.png > ui-evidence/issues-ltr.png
+            adb shell run-as "$TARGET_PACKAGE" cat files/issues-rtl.png > ui-evidence/issues-rtl.png
+            python3 - <<'PY'
+            from pathlib import Path
+
+            signature = b"\\x89PNG\\r\\n\\x1a\\n"
+            for name in ("issues-ltr.png", "issues-rtl.png"):
+                image = Path("ui-evidence") / name
+                data = image.read_bytes()
+                if len(data) < 1024 or not data.startswith(signature):
+                    raise SystemExit(f"Invalid screenshot evidence: {name} ({len(data)} bytes)")
+                print(f"Verified {name}: {len(data)} bytes, valid PNG signature")
+            PY
 
       - name: Upload emulator screenshots
         uses: actions/upload-artifact@v6
