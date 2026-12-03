@@ -173,7 +173,13 @@ data class DiagnosisReport(
      * وقت موافقة المستخدم على أخذ تقرير الأخطاء (epoch ms، v1.0.11 ر-2).
      * null إن لم يوافق (رفض، أو لم يلزم تقرير).
      */
-    val consentGrantedAtMs: Long? = null
+    val consentGrantedAtMs: Long? = null,
+    /**
+     * خطوات الإسعافات الأولى التي أكّد المستخدم إتمامها قبل هذا التقرير
+     * (v1.0.12 D10): تُنسخ من حالة الواجهة عند اكتمال التشخيص، فتبقى على
+     * التقرير حتى إن أُعيد التشخيص بعدها — لا تُمسح بصمت.
+     */
+    val firstAidCompletedSteps: List<FirstAidStep> = emptyList()
 ) {
     /** هل انهار التطبيق أو تجمّد أو خرج فجأة؟ أي هل كان يلزم تقرير أخطاء؟ */
     val needsBugReport: Boolean
@@ -206,6 +212,14 @@ data class DiagnosisReport(
                 val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT)
                     .format(java.util.Date(it))
                 appendLine("وقت الموافقة على التقرير: $time")
+            }
+            if (firstAidCompletedSteps.isNotEmpty()) {
+                // D10: الخطوات المجرّبة جزء من التقرير — تُطبع بأسمائها
+                // العربية حتى يراها المطوّر في الملخص.
+                appendLine(
+                    "خطوات الإسعافات المجرّبة: " +
+                        firstAidCompletedSteps.joinToString("، ") { it.labelAr }
+                )
             }
         }.trimEnd()
     }
