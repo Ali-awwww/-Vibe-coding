@@ -54,6 +54,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.R
 import com.example.presentation.viewmodel.DiagnosisPhase
+import com.example.presentation.viewmodel.DiagnosisReport
+import com.example.presentation.viewmodel.FirstAidStep
 import com.example.presentation.viewmodel.MyAppsDiagnosisConfig
 import com.example.presentation.viewmodel.MyAppsDiagnosisViewModel
 
@@ -148,6 +150,48 @@ fun MyAppsDiagnosisScreen(
                             Spacer(Modifier.height(4.dp))
                             TextButton(onClick = { viewModel.refreshAccessibilityState() }) {
                                 Text(stringResource(R.string.my_apps_diagnosis_refresh_a11y))
+                            }
+                        }
+                    }
+                }
+            }
+
+            // بطاقة الصمت (ر-6): الخدمة مفعّلة لكن لا تصل بيانات منذ N ثانية.
+            uiState.silenceWarningAr?.let { warning ->
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.errorContainer
+                        )
+                    ) {
+                        Column(Modifier.padding(12.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.Warning, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.my_apps_diagnosis_silence_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(warning, style = MaterialTheme.typography.bodyMedium)
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.my_apps_diagnosis_silence_step1),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.my_apps_diagnosis_silence_step2),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Text(
+                                text = stringResource(R.string.my_apps_diagnosis_silence_step3),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(onClick = { viewModel.recheckDataFlow() }) {
+                                Text(stringResource(R.string.my_apps_diagnosis_silence_recheck))
                             }
                         }
                     }
@@ -350,6 +394,21 @@ fun MyAppsDiagnosisScreen(
                 }
             }
 
+            // الإسعافات الأولى (ر-4، جولة إصلاح v1.0.11 الثانية — D2):
+            // تظهر من التقرير الأولي (pendingConfirmationReport) أثناء
+            // الموافقة وأخذ التقرير والانتظار والتحليل — أي قبل تحليل
+            // Gemini — ومن التقرير النهائي (latestReport) بعده. كان
+            // التعليق القديم يدّعي «قبل تحليل Gemini» بينما البطاقة
+            // كانت داخل latestReport وحده، فلا تظهر قبل اكتمال Gemini
+            // أبداً في مسار الموافقة؛ الآن الادعاء صحيح.
+            val firstAidReport = uiState.latestReport ?: uiState.pendingConfirmationReport
+            if (firstAidReport != null && firstAidReport.needsBugReport) {
+                item {
+                    FirstAidCard(report = firstAidReport, viewModel = viewModel)
+                    Spacer(Modifier.height(16.dp))
+                }
+            }
+
             // النتيجة النهائية.
             uiState.latestReport?.let { report ->
                 item {
@@ -393,10 +452,16 @@ fun MyAppsDiagnosisScreen(
             onDismissRequest = { viewModel.answerBugReportConfirmation(false) },
             title = { Text(stringResource(R.string.my_apps_diagnosis_consent_title)) },
             text = {
-                Text(
-                    pending.toSummaryAr() + "\n\n" +
-                        stringResource(R.string.my_apps_diagnosis_consent_body)
-                )
+                Column {
+                    Text(
+                        pending.toSummaryAr() + "\n\n" +
+                            stringResource(R.string.my_apps_diagnosis_consent_body)
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = { viewModel.declineReportAndDiagnoseWithoutIt() }) {
+                        Text(stringResource(R.string.my_apps_diagnosis_consent_without_report))
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { viewModel.answerBugReportConfirmation(true) }) {
@@ -409,5 +474,91 @@ fun MyAppsDiagnosisScreen(
                 }
             }
         )
+    }
+}
+
+/**
+ * بطاقة «الإسعافات الأولى» (v1.0.11 ر-4): خطوات مرتبة من الأرخص للأغلى،
+ * كل خطوة تفتح شاشة نظام يفعلها المستخدم بنفسه. مسح البيانات آخر خطوة
+ * ومعه تحذير صريح. زر «أعد التشخيص» يعيد المراقبة بعد تجربة الخطوات.
+ */
+@Composable
+private fun FirstAidCard(
+    report: DiagnosisReport,
+    viewModel: MyAppsDiagnosisViewModel
+) {
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val targetPackage = report.target.packageName
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text(
+                text = stringResource(R.string.my_apps_diagnosis_first_aid_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+
+                text = stringResource(R.string.my_apps_diagnosis_first_aid_subtitle),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Spacer(Modifier.height(8.dp))
+            FirstAidStep.ORDERED.forEachIndexed { index, step ->
+                val done = step in uiState.firstAidCompletedSteps
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.material3.Checkbox(
+                        checked = done,
+                        onCheckedChange = { checked ->
+                            if (checked) viewModel.markFirstAidStepDone(step)
+                            else viewModel.unmarkFirstAidStep(step)
+                        }
+                    )
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "${index + 1}. ${step.labelAr}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(step.detailAr, style = MaterialTheme.typography.bodySmall)
+                        if (step.isLastResort) {
+                            Text(
+                                text = stringResource(R.string.my_apps_diagnosis_first_aid_last_resort),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    TextButton(
+                        onClick = {
+                            when (step) {
+                                FirstAidStep.FORCE_STOP,
+                                FirstAidStep.CLEAR_CACHE,
+                                FirstAidStep.CLEAR_DATA ->
+                                    viewModel.openTargetAppSettings(targetPackage)
+                                FirstAidStep.UPDATE_APP ->
+                                    viewModel.openPlayStorePage(targetPackage)
+                                FirstAidStep.UPDATE_WEBVIEW ->
+                                    viewModel.openPlayStorePage("com.google.android.webview")
+                                FirstAidStep.FREE_SPACE ->
+                                    viewModel.openStorageSettings()
+                            }
+                        }
+                    ) {
+                        Text(stringResource(R.string.my_apps_diagnosis_first_aid_open))
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = { viewModel.retryDiagnosisAfterFirstAid() },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(stringResource(R.string.my_apps_diagnosis_first_aid_retry))
+            }
+        }
     }
 }
