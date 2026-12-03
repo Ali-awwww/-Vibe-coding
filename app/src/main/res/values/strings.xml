@@ -496,6 +496,7 @@
     <string name="ai_models_feedback_auto_success">Automatic model-selection setting updated.</string>
     <string name="ai_models_feedback_auto_failure">Could not save the automatic model-selection setting.</string>
     <string name="ai_models_failure_misconfigured">Provider details or API key are incomplete. Edit the provider key from its card (“Edit key”) and try again — no need to delete the provider.</string>
+    <string name="ai_models_failure_misconfigured_no_edit">Provider details or API key are incomplete. Check the provider settings and try again — no need to delete the provider.</string>
     <string name="ai_models_failure_invalid_credentials">The API key is invalid or expired.</string>
     <string name="ai_models_failure_access_denied">The provider rejected the API key permissions.</string>
     <string name="ai_models_failure_quota_exceeded">The provider balance or quota is insufficient.</string>
@@ -814,7 +815,7 @@
     <string name="crashes_not_connected_desc">No real crash source is connected or no real crash reports have arrived yet. Connect Sentry or Bugsnag or follow the setup guide for your app.</string>
     <string name="crashes_open_setup_guide">Open setup guide</string>
     <string name="fix_assistant_unavailable_error">تعذّر الوصول إلى المساعد الآن، حاول لاحقاً</string>
-    <string name="fix_assistant_quota_exhausted_note">Daily Gemini quota reached; automatic retries stopped.</string>
+    <string name="fix_assistant_quota_exhausted_note">Daily Gemini quota reached; automatic retries stopped. First-aid steps still work without Gemini.</string>
 
     <!-- Crash Watcher (Shizuku) -->
     <string name="crash_watcher_title">On-Device Crash Watcher</string>
@@ -933,6 +934,7 @@
     <string name="my_apps_diagnosis_a11y_description">تراقب التطبيق المختار أثناء التشخيص وتقود واجهة النظام لأخذ تقرير الأخطاء بموافقتك.</string>
     <string name="my_apps_diagnosis_honest_limit">المراقبة تكشف أنّ التطبيق توقّف، لا لماذا توقّف — السبب لا يظهر إلا من تقرير الأخطاء.</string>
     <string name="my_apps_diagnosis_consent_note">لن يُؤخذ تقرير أخطاء إلا بموافقتك الصريحة خطوة بخطوة.</string>
+    <string name="my_apps_diagnosis_today_count">تشخيصات اليوم: %1$d — تُعاد عند منتصف الليل</string>
     <string name="my_apps_diagnosis_a11y_required">خدمة إمكانية الوصول «تشخيص تطبيقاتي» غير مفعّلة — فعّلها لبدء التشخيص.</string>
     <string name="my_apps_diagnosis_open_a11y_settings">فتح إعدادات إمكانية الوصول</string>
     <string name="my_apps_diagnosis_refresh_a11y">أعد التحقق</string>
