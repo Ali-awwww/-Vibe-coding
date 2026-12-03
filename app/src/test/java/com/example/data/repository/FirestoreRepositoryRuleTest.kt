@@ -271,7 +271,7 @@ class FirestoreRepositoryRuleTest : FirestoreEmulatorTestBase() {
 
         val failure = runCatching {
             withTimeout(DEFAULT_TIMEOUT_MS) {
-                crashRepo.updateIssueStatus(missingIssueId, IssueStatus.RESOLVED)
+                crashRepo.updateIssueStatus(projectId, missingIssueId, IssueStatus.RESOLVED)
             }
         }.exceptionOrNull()
 
