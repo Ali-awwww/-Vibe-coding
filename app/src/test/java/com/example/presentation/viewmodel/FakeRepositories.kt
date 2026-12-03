@@ -212,16 +212,21 @@ class FakeCrashRepository : CrashRepository {
         return issues
     }
 
-    override fun getIssueDetails(issueId: String): Flow<Issue?> = flowOf(null)
+    override fun getIssueDetails(projectId: String, issueId: String): Flow<Issue?> =
+        issues.map { records -> records.firstOrNull { it.projectId == projectId && it.id == issueId } }
     override suspend fun addIssue(issue: Issue) {}
-    override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {
+    override suspend fun updateIssueStatus(projectId: String, issueId: String, status: IssueStatus) {
         failNextWrite?.let { failure ->
             failNextWrite = null
             throw failure
         }
-        if (issues.value.none { it.id == issueId }) throw NoSuchElementException("Issue is no longer available.")
+        if (issues.value.none { it.projectId == projectId && it.id == issueId }) {
+            throw NoSuchElementException("Issue is no longer available in the selected project.")
+        }
         issues.update { records ->
-            records.map { issue -> if (issue.id == issueId) issue.copy(status = status) else issue }
+            records.map { issue ->
+                if (issue.projectId == projectId && issue.id == issueId) issue.copy(status = status) else issue
+            }
         }
     }
     override suspend fun getVersionStats(projectId: String, version: String): VersionStats =
