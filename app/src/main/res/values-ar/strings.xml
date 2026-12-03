@@ -480,6 +480,11 @@
     <string name="ai_models_feedback_add_failure">تعذر حفظ المزود أو مزامنة نماذجه. تحقق من المفتاح والاتصال.</string>
     <string name="ai_models_feedback_delete_success">تم حذف المزود ونماذجه.</string>
     <string name="ai_models_feedback_delete_failure">تعذر حذف المزود. أعد المحاولة.</string>
+    <string name="ai_models_feedback_edit_key_success">تم تحديث مفتاح المزود. اختبر الاتصال أو زامِن نماذجه بالمفتاح الجديد.</string>
+    <string name="ai_models_feedback_edit_key_failure">تعذّر تحديث مفتاح المزود. تحقق من المفتاح وأعد المحاولة.</string>
+    <string name="ai_models_edit_key">تعديل المفتاح</string>
+    <string name="ai_models_edit_key_dialog_title">تعديل مفتاح المزود</string>
+    <string name="ai_models_edit_key_dialog_message">أدخل مفتاح API الجديد لـ %1$s. يبقى المزود ونماذجه المتزامنة كما هي.</string>
     <string name="ai_models_feedback_sync_success">تم تحديث قائمة النماذج.</string>
     <string name="ai_models_feedback_sync_failure">تعذر تحديث النماذج. تحقق من اتصال المزود.</string>
     <string name="ai_models_feedback_test_success">نجح اختبار الاتصال الفعلي بالمزود.</string>
@@ -490,7 +495,7 @@
     <string name="ai_models_feedback_free_failure">تعذر حفظ إعداد النماذج المجانية.</string>
     <string name="ai_models_feedback_auto_success">تم تحديث إعداد الاختيار الذكي.</string>
     <string name="ai_models_feedback_auto_failure">تعذر حفظ إعداد الاختيار الذكي.</string>
-    <string name="ai_models_failure_misconfigured">بيانات المزود أو مفتاح API غير مكتملة.</string>
+    <string name="ai_models_failure_misconfigured">بيانات المزود أو مفتاح API غير مكتملة. عدّل مفتاح المزود من بطاقته («تعديل المفتاح») ثم أعد المحاولة — لا حاجة لحذف المزود.</string>
     <string name="ai_models_failure_invalid_credentials">مفتاح API غير صالح أو منتهي الصلاحية.</string>
     <string name="ai_models_failure_access_denied">المزود رفض صلاحيات مفتاح API.</string>
     <string name="ai_models_failure_quota_exceeded">رصيد المزود أو حصته غير كافية.</string>
