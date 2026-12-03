@@ -700,6 +700,32 @@ class ComprehensiveSecurityAndCrashTest {
     }
 
     @Test
+    fun duplicateIssueIdsRemainDistinctAndStatusMutationTargetsOnlySelectedProject() = runTest(testDispatcher) {
+        val userId = "duplicate_issue_scope_user"
+        val firstProjectId = "duplicate_issue_project_a"
+        val secondProjectId = "duplicate_issue_project_b"
+        activeUserId = userId
+        crashRepository.addProject(Project(id = firstProjectId, name = "Alpha", ownerId = userId))
+        crashRepository.addProject(Project(id = secondProjectId, name = "Beta", ownerId = userId))
+
+        val dao = database.crashDao()
+        dao.insertIssue(Issue(id = "shared_issue", projectId = firstProjectId, title = "Alpha issue"))
+        dao.insertIssue(Issue(id = "shared_issue", projectId = secondProjectId, title = "Beta issue"))
+
+        assertEquals(2, crashRepository.getAllIssues().first().size)
+
+        crashRepository.updateIssueStatus(
+            secondProjectId,
+            "shared_issue",
+            com.example.domain.model.IssueStatus.RESOLVED
+        )
+
+        val issuesByProject = crashRepository.getAllIssues().first().associateBy { it.projectId }
+        assertEquals(com.example.domain.model.IssueStatus.NEW, issuesByProject[firstProjectId]?.status)
+        assertEquals(com.example.domain.model.IssueStatus.RESOLVED, issuesByProject[secondProjectId]?.status)
+    }
+
+    @Test
     fun projectDataStreamsDropRowsWhenProjectAccessIsRevoked() = runTest(testDispatcher) {
         val userId = "project_data_scope_user"
         val projectId = "project_data_scope_project"
