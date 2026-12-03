@@ -8,12 +8,12 @@ object WorkspaceSandboxEngine {
     // NOTE (v1.0.10 hotfix, round 2): a private Moshi instance used to live
     // here. It was dead code -- referenced nowhere in this file or anywhere
     // else (private, and no call site ever used it) -- but merely
-    // initialising this object forced kotlin-reflect class-loading into
-    // every test fork that touched the engine, inflating the fork's
-    // metaspace for nothing. Removed so the fork that runs
-    // WorkspaceSandboxEngineCommandTest stays as light as the pure logic
-    // it actually executes. The removal itself is behaviour-neutral
-    // (verified: the class's tests pass identically with and without it).
+    // initialising this object loaded kotlin-reflect classes in test forks
+    // that touched the engine, adding start-up work for no benefit.
+    // Removed so the fork that runs WorkspaceSandboxEngineCommandTest stays
+    // as light as the pure logic it actually executes. The removal itself
+    // is behaviour-neutral (verified: the class's tests pass identically
+    // with and without it).
     // CORRECTION: the round-1 note claimed this removal was a supporting
     // fix for a "flaky executor death" caused by parallel-test memory
     // pressure. That diagnosis was wrong -- Gradle's default
