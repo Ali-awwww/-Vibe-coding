@@ -152,9 +152,9 @@ class AICodingAgentTest {
             override suspend fun validateWebhook(projectId: String, integrationId: String, payload: String, signatureHeader: String?) = Result.success(true)
             override fun getIssues(projectId: String) = flowOf(emptyList<Issue>())
             override fun getAllIssues() = flowOf(emptyList<Issue>())
-            override fun getIssueDetails(issueId: String) = flowOf(null)
+            override fun getIssueDetails(projectId: String, issueId: String) = flowOf(null)
             override suspend fun addIssue(issue: Issue) {}
-            override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {}
+            override suspend fun updateIssueStatus(projectId: String, issueId: String, status: IssueStatus) {}
             override suspend fun getVersionStats(projectId: String, version: String) = VersionStats(
                 version = version,
                 crashCount = 0,
