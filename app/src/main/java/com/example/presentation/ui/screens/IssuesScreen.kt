@@ -31,6 +31,7 @@ import com.example.domain.model.IssueStatus
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.presentation.navigation.Screen
+import com.example.presentation.viewmodel.IssueKey
 import com.example.presentation.viewmodel.IssuesViewModel
 import com.example.ui.theme.VibeDesignTokens
 import java.text.DateFormat
@@ -395,7 +396,7 @@ fun IssuesScreen(
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(filteredIssues, key = { "${it.projectId}:${it.id}" }) { issue ->
+                            items(filteredIssues, key = { IssueKey(it.projectId, it.id) }) { issue ->
                                 val projectName = uiState.projects.firstOrNull { it.id == issue.projectId }?.name
                                     ?: stringResource(R.string.issues_project_unknown)
                                 IssueItem(
@@ -411,8 +412,8 @@ fun IssuesScreen(
                                             )
                                         )
                                     },
-                                    isUpdatingStatus = issue.id in uiState.updatingIssueIds,
-                                    onStatusChange = { status -> viewModel.updateIssueStatus(issue.id, status) }
+                                    isUpdatingStatus = IssueKey(issue.projectId, issue.id) in uiState.updatingIssueKeys,
+                                    onStatusChange = { status -> viewModel.updateIssueStatus(issue.projectId, issue.id, status) }
                                 )
                             }
                         }
@@ -543,7 +544,7 @@ fun IssueItem(
     isUpdatingStatus: Boolean = false,
     onStatusChange: (IssueStatus) -> Unit = {}
 ) {
-    var statusMenuExpanded by remember(issue.id) { mutableStateOf(false) }
+    var statusMenuExpanded by remember(issue.projectId, issue.id) { mutableStateOf(false) }
     val statusActionDescription = stringResource(
         if (isUpdatingStatus) R.string.issues_updating_status else R.string.issues_change_status
     )
