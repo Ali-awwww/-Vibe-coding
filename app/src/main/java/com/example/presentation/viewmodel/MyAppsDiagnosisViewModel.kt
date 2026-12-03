@@ -64,7 +64,16 @@ data class MyAppsDiagnosisUiState(
     val pendingConfirmationReport: DiagnosisReport? = null,
     val statusMessage: String? = null,
     val accessibilityEnabled: Boolean = false,
-    val pastedReportText: String = ""
+    val pastedReportText: String = "",
+    /** خطوات الإسعافات الأولى التي أكّد المستخدم إتمامها (v1.0.11 ر-4). */
+    val firstAidCompletedSteps: Set<FirstAidStep> = emptySet(),
+    /**
+     * تحذير الصمت (v1.0.11 ر-6): نص البطاقة إن مضت 60 ثانية بلا قراءة
+     * صالحة أثناء المراقبة رغم تفعيل الخدمة؛ null إن كانت البيانات تصل.
+     */
+    val silenceWarningAr: String? = null,
+    /** ثواني الصمت الحالية (بلا قراءة صالحة) أثناء المراقبة. */
+    val silenceSeconds: Int = 0
 ) {
     val filteredApps: List<MonitoredAppItem>
         get() = allApps.filter { app ->
@@ -206,7 +215,10 @@ class MyAppsDiagnosisViewModel(
                 elapsedSeconds = 0,
                 latestReport = null,
                 pendingConfirmationReport = null,
-                statusMessage = null
+                statusMessage = null,
+                silenceWarningAr = null,
+                silenceSeconds = 0,
+                firstAidCompletedSteps = emptySet()
             )
         }
         diagnosisJob = viewModelScope.launch {
@@ -220,7 +232,10 @@ class MyAppsDiagnosisViewModel(
                             phase = DiagnosisPhase.DONE,
                             progressText = null,
                             elapsedSeconds = 0,
-                            latestReport = report
+                            latestReport = report,
+                            // D2 (جولة ثانية): التقرير النهائي حلّ محل التقرير
+                            // الأولي — امسح الأولي هنا فقط.
+                            pendingConfirmationReport = null
                         )
                     }
                 }
@@ -299,6 +314,11 @@ class MyAppsDiagnosisViewModel(
             launchedAtMs = startedAtMs
         )
         var nullStreak = 0
+        // v1.0.11 (ر-6): قراءات متتالية بلا حزمة أمامية مقروءة رغم وصول
+        // اللقطة نفسها — الخدمة مفعّلة لكن لا تصل بيانات. قراءة عابرة
+        // بلا حزمة طبيعية (نافذة انتقالية)؛ 60 ثانية متتالية ليست كذلك.
+        var blankStreak = 0
+        var silenceWarned = false
         var tick: MyAppsDiagnosisStateMachine.TickResult? = null
         while (true) {
             delay(MyAppsDiagnosisConfig.POLL_INTERVAL_MS)
@@ -319,9 +339,30 @@ class MyAppsDiagnosisViewModel(
                 continue
             }
             nullStreak = 0
+            if (snapshot.foregroundPackage.isBlank()) {
+                blankStreak++
+                val silenceMs = blankStreak * MyAppsDiagnosisConfig.POLL_INTERVAL_MS
+                if (!silenceWarned && silenceMs >= MyAppsDiagnosisConfig.SILENCE_WARNING_AFTER_MS) {
+                    silenceWarned = true
+                    _state.update {
+                        it.copy(
+                            silenceSeconds = (silenceMs / 1000L).toInt(),
+                            silenceWarningAr = "المراقبة مفعّلة لكن لا تصل بيانات منذ ${(silenceMs / 1000L).toInt()} ثانية — اللقطات تصل بلا حزمة أمامية مقروءة."
+                        )
+                    }
+                }
+            } else {
+                blankStreak = 0
+                if (silenceWarned) {
+                    // عادت البيانات — أخفِ البطاقة.
+                    silenceWarned = false
+                    _state.update { it.copy(silenceWarningAr = null, silenceSeconds = 0) }
+                }
+            }
             tick = machine.onTick(
                 foregroundPackage = snapshot.foregroundPackage,
                 crashDialogVisible = snapshot.crashDialogVisible,
+                anrDialogVisible = snapshot.anrDialogVisible,
                 nowMs = nowMs
             )
             _state.update {
@@ -342,6 +383,7 @@ class MyAppsDiagnosisViewModel(
         val outcome = when (finish) {
             MyAppsDiagnosisStateMachine.FinishReason.ALIVE -> DiagnosisOutcome.ALIVE
             MyAppsDiagnosisStateMachine.FinishReason.CRASHED -> DiagnosisOutcome.CRASHED
+            MyAppsDiagnosisStateMachine.FinishReason.ANR -> DiagnosisOutcome.ANR
             MyAppsDiagnosisStateMachine.FinishReason.EXITED_UNEXPECTEDLY -> DiagnosisOutcome.EXITED_UNEXPECTEDLY
             MyAppsDiagnosisStateMachine.FinishReason.LAUNCH_FAILED -> DiagnosisOutcome.LAUNCH_FAILED
         }
@@ -362,6 +404,8 @@ class MyAppsDiagnosisViewModel(
                 bugReportStatus = DiagnosisBugReportStatus.DECLINED_BY_USER
             )
         }
+        // v1.0.11 (ر-2): سجّل وقت الموافقة في التقرير نفسه.
+        val consented = preliminary.copy(consentGrantedAtMs = System.currentTimeMillis())
 
         _state.update {
             it.copy(phase = DiagnosisPhase.TAKING_BUG_REPORT, progressText = "جارٍ أخذ تقرير الأخطاء…")
@@ -371,7 +415,7 @@ class MyAppsDiagnosisViewModel(
             _state.update { it.copy(progressText = step) }
         }
         if (!attempt.shareOpened) {
-            return preliminary.copy(
+            return consented.copy(
                 bugReportStatus = DiagnosisBugReportStatus.FAILED,
                 bugReportFailureStepAr = attempt.failedStepAr
             )
@@ -384,7 +428,7 @@ class MyAppsDiagnosisViewModel(
             )
         }
         val sharedText = waitForSharedReportText()
-        return analyzeAndStore(preliminary, sharedText)
+        return analyzeAndStore(consented, sharedText)
     }
 
     /**
@@ -436,12 +480,19 @@ class MyAppsDiagnosisViewModel(
         _state.update {
             it.copy(phase = DiagnosisPhase.ANALYZING, progressText = "جارٍ تحليل التقرير مع Gemini…")
         }
-        val crashSection = extractCrashSection(reportText, preliminary.target.packageName)
+        val extraction = extractCrash(reportText, preliminary.target.packageName)
+        val crashSection = extraction.section
         val uid = authRepository.getCurrentUserSync()?.id.orEmpty()
         val prompt = buildString {
             appendLine("حلّل تقرير الأخطاء التالي لتطبيق أندرويد وحدّد سبب توقفه.")
             appendLine("التطبيق: ${preliminary.target.label} (${preliminary.target.packageName})")
             appendLine("إصدار التطبيق: ${preliminary.target.versionName ?: "غير معروف"}")
+            // v1.0.11 (ر-5): مرّر نوع التوقف المنضبط لا نصاً حراً فقط،
+            // حتى لا يُحلَّل التجمّد كانهيار كودي.
+            appendLine("نوع التوقف: ${preliminary.outcome.name} — ${preliminary.outcome.labelAr}")
+            if (preliminary.outcome == DiagnosisOutcome.ANR) {
+                appendLine("تنبيه: هذا تجمّد (ANR) لا انهيار Java — لا تبحث عن FATAL EXCEPTION؛ السبب المرجح عمل طويل على الخيط الرئيسي أو انتظار مورد، والاقتراح يجب أن يناسب التجمّد (تحديث، تحرير مساحة، إغلاق تطبيقات ثقيلة).")
+            }
             appendLine("النتيجة أثناء المراقبة: ${preliminary.outcome.labelAr}")
             appendLine()
             appendLine("مقطع الانهيار من التقرير:")
@@ -470,19 +521,21 @@ class MyAppsDiagnosisViewModel(
                 "تعذّر تحليل التقرير تلقائياً — مقطع الانهيار محفوظ في سجل الأعطال."
             }
         )
-        runCatching { storeAsCrashReport(final, crashSection, uid) }
+        runCatching { storeAsCrashReport(final, extraction, uid) }
             .onFailure { Log.e(TAG, "Failed to store diagnosis", it) }
         return final
     }
 
     private suspend fun storeAsCrashReport(
         report: DiagnosisReport,
-        crashSection: String,
+        extraction: CrashExtraction,
         uid: String
     ) {
         val firstLine = report.analysisAr.lineSequence()
             .map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
-        val exceptionType = extractExceptionType(crashSection) ?: "تشخيص تقرير أخطاء"
+        // D3/D4: النوع من مرساة الاستخلاص نفسها؛ null (بلا مرساة هدف)
+        // يعني النوع العام — لا نوع عطل تطبيق آخر.
+        val exceptionType = extractExceptionType(extraction) ?: "تشخيص تقرير أخطاء"
         crashRepository.addCrash(
             CrashReport(
                 id = UUID.randomUUID().toString(),
@@ -490,7 +543,7 @@ class MyAppsDiagnosisViewModel(
                 projectId = "",
                 exceptionType = exceptionType,
                 message = firstLine,
-                stackTrace = crashSection,
+                stackTrace = extraction.section,
                 deviceModel = "${Build.MANUFACTURER} ${Build.MODEL}",
                 osVersion = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                 appVersion = report.target.versionName ?: "1.0",
@@ -563,7 +616,11 @@ class MyAppsDiagnosisViewModel(
         _state.update {
             it.copy(
                 phase = DiagnosisPhase.RUNNING,
-                pendingConfirmationReport = null,
+                // D2 (جولة ثانية): لا تُمسح pendingConfirmationReport هنا —
+                // يبقى التقرير الأولي مصدر بطاقة الإسعافات أثناء أخذ
+                // التقرير والانتظار والتحليل (قبل تحليل Gemini)، حتى يحل
+                // محله التقرير النهائي في latestReport. حوار الموافقة
+                // نفسه لا يظهر إلا في AWAITING_CONSENT فلا يتأثر.
                 progressText = "جارٍ أخذ تقرير الأخطاء…"
             )
         }
@@ -572,6 +629,102 @@ class MyAppsDiagnosisViewModel(
 
     fun answerBugReportConfirmation(approved: Boolean) {
         confirmationDeferred?.complete(approved)
+    }
+
+    /**
+     * «شخّص دون تقرير» (v1.0.11 ر-2): رفض أخذ التقرير، ويبقى التشخيص
+     * الجزئي متاحاً — بطاقة الإسعافات الأولى تظهر مع التقرير الأولي.
+     * هي الرفض نفسه من جهة حوار الموافقة، لكن بنية صريحة: المستخدم لم
+     * يرفض التشخيص، بل رفض التقرير الكامل فقط.
+     */
+    fun declineReportAndDiagnoseWithoutIt() {
+        answerBugReportConfirmation(false)
+    }
+
+    // ---- الإسعافات الأولى (v1.0.11 ر-4) ----
+
+    fun markFirstAidStepDone(step: FirstAidStep) {
+        _state.update { it.copy(firstAidCompletedSteps = it.firstAidCompletedSteps + step) }
+    }
+
+    fun unmarkFirstAidStep(step: FirstAidStep) {
+        _state.update { it.copy(firstAidCompletedSteps = it.firstAidCompletedSteps - step) }
+    }
+
+    /** يفتح صفحة التطبيق في إعدادات النظام (للإيقاف الإجباري ومسح الذاكرة/البيانات). */
+    fun openTargetAppSettings(packageName: String) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:$packageName")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { appContext.startActivity(intent) }.onFailure {
+            _state.update { it.copy(statusMessage = "تعذّر فتح إعدادات التطبيق.") }
+        }
+    }
+
+    /** يفتح صفحة تطبيق في المتجر (تحديث التطبيق أو WebView). */
+    fun openPlayStorePage(packageName: String) {
+        val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val web = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+        ).apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        val opened = runCatching { appContext.startActivity(market) }.isSuccess ||
+            runCatching { appContext.startActivity(web) }.isSuccess
+        if (!opened) {
+            _state.update { it.copy(statusMessage = "تعذّر فتح المتجر.") }
+        }
+    }
+
+    /** يفتح إعدادات التخزين (لتحرير مساحة). */
+    fun openStorageSettings() {
+        val intent = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { appContext.startActivity(intent) }.onFailure {
+            _state.update { it.copy(statusMessage = "تعذّر فتح إعدادات التخزين.") }
+        }
+    }
+
+    /** بعد الإسعافات: امسح التقرير وأعد التشخيص من جديد لترى هل ما زال يتعطل. */
+    fun retryDiagnosisAfterFirstAid() {
+        _state.update { it.copy(latestReport = null, phase = DiagnosisPhase.IDLE) }
+        startDiagnosis()
+    }
+
+    // ---- إعادة فحص وصول البيانات (v1.0.11 ر-6) ----
+
+    /**
+     * يعيد فحص وصول البيانات الآن: يلتقط لقطة شاشة فورية ويقول بصراحة
+     * إن كانت البيانات تصل أم لا — لا يعيد فحص التفعيل فقط.
+     */
+    fun recheckDataFlow() {
+        refreshAccessibilityState()
+        val service = MyAppsDiagnosisAccessibilityService.instance
+        if (service == null) {
+            _state.update {
+                it.copy(statusMessage = "خدمة إمكانية الوصول غير مفعّلة — فعّلها أولاً من إعدادات النظام.")
+            }
+            return
+        }
+        val snapshot = runCatching { service.captureCurrentScreen() }.getOrNull()
+        if (snapshot != null && snapshot.foregroundPackage.isNotBlank()) {
+            _state.update {
+                it.copy(
+                    silenceWarningAr = null,
+                    silenceSeconds = 0,
+                    statusMessage = "تصل البيانات الآن — الحزمة الأمامية مقروءة (${snapshot.foregroundPackage})."
+                )
+            }
+        } else {
+            _state.update {
+                it.copy(
+                    statusMessage = "ما زالت لا تصل بيانات — جرّب الخطوات: أغلق Vibe Coding تماماً وأعد فتحه، ثم أعد منح الصلاحية، ثم أعد تشغيل الهاتف."
+                )
+            }
+        }
     }
 
     fun cancelDiagnosis() {
@@ -649,33 +802,231 @@ class MyAppsDiagnosisViewModel(
 
 /**
  * يقتطع مقطع الانهيار من تقرير أخطاء كامل (قد يكون ميغابايتات) قبل إرساله
- * إلى Gemini: يفضّل نافذة حول «FATAL EXCEPTION»، ثم نافذة حول أول ظهور
- * لحزمة التطبيق، ثم بداية النص. خالص Kotlin ليُختبر مباشرة.
+ * إلى Gemini. ترتيب المراسي: FATAL EXCEPTION، ثم إشارة أصلية SIGSEGV
+ * (Fatal signal 11 / كتلة النجوم)، ثم ANR في حزمة الهدف، ثم أول ظهور
+ * لحزمة التطبيق، ثم بداية النص.
+ *
+ * v1.0.11 (ر-3): الاستخلاص دائم لا مشروط بالطول — النص الملصوق القصير
+ * قد يحوي بيانات تطبيقات أخرى، فإن وُجد مرساة للهدف يُرسل مقطعها فقط.
+ * نافذة ما قبل العطل: حتى 50 سطراً قبل سطر المرساة (سياق ما قبل العطل).
+ * خالص Kotlin ليُختبر مباشرة.
+ *
+ * جولة إصلاح ثانية (D1/D3/D8):
+ * - D1: يُقتطع المقطع عند أول مرساة عطل تالية بعد المرساة المختارة، فلا
+ *   يتسرب عطل لاحق — لتطبيق آخر أو للهدف نفسه — إلى المقطع.
+ * - D3: إن لم يوجد عطل يذكر حزمة الهدف، يُعاد النص بلا مرساة هدف
+ *   (لا يُسند عطل تطبيق آخر إليه)؛ ونوع الاستثناء null حينها، فيُخزَّن
+ *   التقرير بالنوع العام «تشخيص تقرير أخطاء» لا بنوع عطل الآخر.
+ *   الاستثناء الوحيد: حزمة فارغة (لا هدف يُنسب إليه أصلاً) فيُقبل أول
+ *   عطل مطلقاً مرساةً، كما كان من قبل.
+ * - D8: الناتج لا يتجاوز MAX_ANALYSIS_CHARS أبداً — نافذة الـ 50 سطراً
+ *   قبل المرساة تُقلَّص (دون تجاوز المرساة نفسها) إن تجاوز المجموع السقف.
  */
-internal fun extractCrashSection(reportText: String, packageName: String): String {
+internal fun extractCrashSection(reportText: String, packageName: String): String =
+    extractCrash(reportText, packageName).section
+
+/** نوع مرساة العطل — يحدد نوع الاستثناء من المرساة المختارة نفسها (D4). */
+internal enum class CrashAnchorKind { FATAL, SIGSEGV, TOMBSTONE, ANR, PACKAGE, NONE }
+
+/**
+ * نتيجة الاستخلاص: المقطع + موضع المرساة المختارة فيه + نوعها.
+ * موضع -1 ونوع NONE يعنيان: لا مرساة عطل للهدف في النص (D3).
+ */
+internal data class CrashExtraction(
+    val section: String,
+    val anchorOffsetInSection: Int,
+    val anchorKind: CrashAnchorKind
+)
+
+/**
+ * الاستخلاص الكامل (المقطع + بيانات المرساة). [extractCrashSection] غلاف
+ * فوقه للمستدعين الذين يحتاجون المقطع وحده.
+ */
+internal fun extractCrash(reportText: String, packageName: String): CrashExtraction {
     val max = MyAppsDiagnosisConfig.MAX_ANALYSIS_CHARS
-    if (reportText.length <= max) return reportText
-    val fatalIndex = reportText.indexOf("FATAL EXCEPTION")
-    if (fatalIndex >= 0) {
-        val start = (fatalIndex - 2000).coerceAtLeast(0)
-        val end = (fatalIndex + max).coerceAtMost(reportText.length)
-        return reportText.substring(start, end)
+    val anchorIndex = findCrashAnchorIndex(reportText, packageName)
+    if (anchorIndex < 0) {
+        // D3: بلا مرساة للهدف يُعاد النص بلا مرساة هدف (مقتطعاً إلى السقف).
+        return CrashExtraction(reportText.take(max), -1, CrashAnchorKind.NONE)
     }
-    val pkgIndex = reportText.indexOf(packageName)
-    if (pkgIndex >= 0) {
-        val start = (pkgIndex - 2000).coerceAtLeast(0)
-        val end = (pkgIndex + max).coerceAtMost(reportText.length)
-        return reportText.substring(start, end)
-    }
-    return reportText.substring(0, max)
+    val start0 = startOfLineUpTo50LinesBefore(reportText, anchorIndex)
+    // D1: اقتطاع عند أول مرساة عطل تالية بعد المرساة المختارة.
+    val nextAnchor = findNextCrashAnchorIndex(reportText, anchorIndex)
+    var end = (anchorIndex + max).coerceAtMost(reportText.length)
+    if (nextAnchor >= 0) end = minOf(end, nextAnchor)
+    // D8: نافذة الـ 50 سطراً قبل المرساة تُضاف فوق السقف — قلّصها (دون
+    // تجاوز المرساة نفسها، فهي دائماً ضمن السقف من النهاية) حتى لا
+    // يتجاوز الناتج MAX_ANALYSIS_CHARS أبداً.
+    var start = start0
+    if (end - start > max) start = (end - max).coerceAtMost(anchorIndex)
+    return CrashExtraction(
+        section = reportText.substring(start, end),
+        anchorOffsetInSection = anchorIndex - start,
+        anchorKind = crashAnchorKindAt(reportText, anchorIndex)
+    )
 }
 
-/** يستخرج نوع الاستثناء من مقطع الانهيار (السطر الذي يلي FATAL EXCEPTION). */
+/**
+ * أول مرساة عطل بعد سطر المرساة المختارة (D1): يُقتطع المقطع عندها فلا
+ * يتسرب عطل لاحق — لتطبيق آخر أو للهدف نفسه — إلى المقطع المرسَل إلى
+ * Gemini. البحث من بداية السطر التالي حتى لا تطابق المرساة سطرها نفسه
+ * (سطر النجوم في tombstone يحوي «*** *** ***» مكرراً في السطر الواحد).
+ * تعيد -1 إن لم توجد مرساة تالية.
+ */
+internal fun findNextCrashAnchorIndex(reportText: String, anchorIndex: Int): Int {
+    if (anchorIndex < 0) return -1
+    val lineEnd = reportText.indexOf('\n', anchorIndex)
+    if (lineEnd < 0) return -1
+    val from = lineEnd + 1
+    if (from >= reportText.length) return -1
+    val anchors = listOf("FATAL EXCEPTION", "Fatal signal", "ANR in ", "*** *** ***")
+    return anchors.mapNotNull { anchor ->
+        reportText.indexOf(anchor, from).takeIf { it >= 0 }
+    }.minOrNull() ?: -1
+}
+
+/** يحدد نوع المرساة عند الموضع المعطى من النص (NONE إن لم يكن مرساة). */
+internal fun crashAnchorKindAt(text: String, anchorIndex: Int): CrashAnchorKind {
+    if (anchorIndex < 0 || anchorIndex >= text.length) return CrashAnchorKind.NONE
+    return when {
+        text.startsWith("FATAL EXCEPTION", anchorIndex) -> CrashAnchorKind.FATAL
+        text.startsWith("Fatal signal", anchorIndex) -> CrashAnchorKind.SIGSEGV
+        text.startsWith("*** *** ***", anchorIndex) -> CrashAnchorKind.TOMBSTONE
+        text.startsWith("ANR in ", anchorIndex) -> CrashAnchorKind.ANR
+        else -> CrashAnchorKind.PACKAGE
+    }
+}
+
+/** يجد أول مرساة عطل تخص الهدف، بالترتيب المذكور في [extractCrashSection]. */
+private fun findCrashAnchorIndex(reportText: String, packageName: String): Int {
+    // FATAL EXCEPTION: قد يحوي التقرير عطلين لتطبيقين مختلفين — نفضّل
+    // الكتلة التي تذكر حزمة الهدف (سطر Process:)، لا أول ظهور مطلقاً.
+    var fatal = reportText.indexOf("FATAL EXCEPTION")
+    var firstFatal = -1
+    while (fatal >= 0) {
+        if (firstFatal < 0) firstFatal = fatal
+        val blockEnd = reportText.indexOf("FATAL EXCEPTION", fatal + 1)
+            .takeIf { it >= 0 } ?: (fatal + 2000).coerceAtMost(reportText.length)
+        if (packageName.isNotBlank() &&
+            reportText.substring(fatal, blockEnd).contains(packageName)
+        ) return fatal
+        fatal = reportText.indexOf("FATAL EXCEPTION", fatal + 1)
+    }
+    // D3 (جولة ثانية): الرجوع إلى أول عطل مطلقاً مسموح فقط حين تكون حزمة
+    // الهدف فارغة (لا هدف يُنسب إليه أصلاً). أما مع حزمة معروفة فعطل
+    // تطبيق آخر ليس مرساة للهدف — يُترك للمراسي التالية، وإلا -1.
+    if (firstFatal >= 0 && packageName.isBlank()) return firstFatal
+    // SIGSEGV: فضّل الكتلة التي تذكر حزمة الهدف (مسار .so أو سطر الاسم).
+    var sigsegv = reportText.indexOf("Fatal signal 11 (SIGSEGV)")
+    var firstSigsegv = -1
+    while (sigsegv >= 0) {
+        if (firstSigsegv < 0) firstSigsegv = sigsegv
+        val blockEnd = (sigsegv + 4000).coerceAtMost(reportText.length)
+        if (packageName.isNotBlank() &&
+            reportText.substring(sigsegv, blockEnd).contains(packageName)
+        ) return sigsegv
+        sigsegv = reportText.indexOf("Fatal signal 11 (SIGSEGV)", sigsegv + 1)
+    }
+    if (firstSigsegv >= 0 && packageName.isBlank()) return firstSigsegv
+    var tombstone = reportText.indexOf("*** *** ***")
+    var firstTombstone = -1
+    while (tombstone >= 0) {
+        if (firstTombstone < 0) firstTombstone = tombstone
+        val blockEnd = reportText.indexOf("*** *** ***", tombstone + 1)
+            .takeIf { it >= 0 } ?: (tombstone + 4000).coerceAtMost(reportText.length)
+        if (packageName.isNotBlank() &&
+            reportText.substring(tombstone, blockEnd).contains(packageName)
+        ) return tombstone
+        tombstone = reportText.indexOf("*** *** ***", tombstone + 1)
+    }
+    if (firstTombstone >= 0 && packageName.isBlank()) return firstTombstone
+    if (packageName.isNotBlank()) {
+        val anr = reportText.indexOf("ANR in $packageName")
+        if (anr >= 0) return anr
+    }
+    // D3: «ANR in» لتطبيق آخر ليس ANR للهدف — يُقبل فقط مع حزمة فارغة.
+    val anrAny = reportText.indexOf("ANR in ")
+    if (anrAny >= 0 && packageName.isBlank()) return anrAny
+    if (packageName.isNotBlank()) {
+        val pkg = reportText.indexOf(packageName)
+        if (pkg >= 0) return pkg
+    }
+    return -1
+}
+
+/** بداية السطر الذي يبعد حتى 50 سطراً قبل موضع المرساة (0 إن كان النص أقصر). */
+internal fun startOfLineUpTo50LinesBefore(text: String, anchorIndex: Int): Int {
+    var index = anchorIndex
+    var linesBack = 0
+    while (linesBack < 50) {
+        // نبحث من index - 2 لا index - 1: الحرف عند index - 1 هو محدد نهاية
+        // السطر السابق نفسه، فالبحث منه يعيده كل مرة ولا يتحرك المؤشر أبداً
+        // (خلل كان يجعل النافذة صفر سطر — كشفه اختبار «fifty lines…» بالتنفيذ).
+        val lineBreak = text.lastIndexOf('\n', index - 2)
+        if (lineBreak < 0) return 0
+        index = lineBreak + 1
+        linesBack++
+    }
+    return index
+}
+
+/**
+ * يستخرج نوع الاستثناء من المرساة المختارة نفسها (أو السطور بعدها) —
+ * لا من المقطع كله (D4: سطر «ANR in» في سياق ما قبل العطل كان يجعل
+ * انهيار Java يُخزَّن نوعه ANR خطأً).
+ *
+ * النسخة ذات المقطع وحده (للبطارية والاختبارات القديمة — توقيع JVM
+ * نفسه): النوع من آخر مرساة عطل في المقطع. والمرساة المختارة هي
+ * دائماً الأخيرة، لأن الاستخلاص يقتطع عند المرساة التالية (D1).
+ * تعيد null إن لم يحتوِ المقطع أي مرساة عطل.
+ */
 internal fun extractExceptionType(crashSection: String): String? {
-    val fatalIndex = crashSection.indexOf("FATAL EXCEPTION")
-    if (fatalIndex < 0) return null
-    val after = crashSection.substring(fatalIndex)
-    val match = Regex("""(?m)^(?:FATAL EXCEPTION.*\n)?\s*([A-Za-z0-9_.$]+(?:Exception|Error))\b""")
-        .find(after)
-    return match?.groupValues?.getOrNull(1)
+    val (offset, kind) = lastCrashAnchorIn(crashSection) ?: return null
+    return extractExceptionTypeFromAnchor(crashSection, offset, kind)
+}
+
+/**
+ * النسخة الإنتاجية (D3/D4): النوع من مرساة الاستخلاص نفسها؛ null بلا
+ * مرساة هدف (لا يُسند نوع عطل تطبيق آخر إلى الهدف) أو حين تكون المرساة
+ * مجرد ذكر للحزمة بلا عطل.
+ */
+internal fun extractExceptionType(extraction: CrashExtraction): String? {
+    if (extraction.anchorOffsetInSection < 0) return null
+    return extractExceptionTypeFromAnchor(
+        extraction.section,
+        extraction.anchorOffsetInSection,
+        extraction.anchorKind
+    )
+}
+
+/** آخر مرساة عطل في النص مع موضعها ونوعها، أو null إن لم توجد. */
+internal fun lastCrashAnchorIn(text: String): Pair<Int, CrashAnchorKind>? {
+    val candidates = listOf(
+        "FATAL EXCEPTION" to CrashAnchorKind.FATAL,
+        "Fatal signal" to CrashAnchorKind.SIGSEGV,
+        "*** *** ***" to CrashAnchorKind.TOMBSTONE,
+        "ANR in " to CrashAnchorKind.ANR
+    ).mapNotNull { (marker, kind) ->
+        val idx = text.lastIndexOf(marker)
+        if (idx >= 0) idx to kind else null
+    }
+    return candidates.maxByOrNull { it.first }
+}
+
+private fun extractExceptionTypeFromAnchor(
+    section: String,
+    anchorOffset: Int,
+    kind: CrashAnchorKind
+): String? {
+    return when (kind) {
+        CrashAnchorKind.SIGSEGV, CrashAnchorKind.TOMBSTONE -> "SIGSEGV"
+        CrashAnchorKind.ANR -> "ANR"
+        CrashAnchorKind.FATAL -> {
+            val after = section.substring(anchorOffset)
+            val match = Regex("""(?m)^(?:FATAL EXCEPTION.*\n)?\s*([A-Za-z0-9_.$]+(?:Exception|Error))\b""")
+                .find(after)
+            match?.groupValues?.getOrNull(1)
+        }
+        CrashAnchorKind.PACKAGE, CrashAnchorKind.NONE -> null
+    }
 }
