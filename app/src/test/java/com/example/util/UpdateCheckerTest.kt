@@ -87,6 +87,22 @@ class UpdateCheckerTest {
     }
 
     @Test
+    fun `parse malformed app fields fails without throwing`() {
+        assertEquals(
+            UpdateChecker.FetchResult.Failed,
+            UpdateChecker.parseLatestUpdateResult("""{"apps":[{"repo":{},"tag":"v99.0.0","apkUrl":"https://example.test/app.apk"}]}""")
+        )
+        assertEquals(
+            UpdateChecker.FetchResult.Failed,
+            UpdateChecker.parseLatestUpdateResult("""{"apps":[{"repo":"-Vibe-coding","tag":{},"apkUrl":"https://example.test/app.apk"}]}""")
+        )
+        assertEquals(
+            UpdateChecker.FetchResult.Failed,
+            UpdateChecker.parseLatestUpdateResult("""{"apps":{}}""")
+        )
+    }
+
+    @Test
     fun `parse response without our repo is Failed not UpToDate`() {
         val json = """{"apps":[{"repo":"other-app","tag":"v99.0.0","apkUrl":"https://example.test/app.apk","body":""}]}"""
         assertEquals(UpdateChecker.FetchResult.Failed, UpdateChecker.parseLatestUpdateResult(json))
