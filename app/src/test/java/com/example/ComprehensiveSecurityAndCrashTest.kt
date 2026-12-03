@@ -374,7 +374,7 @@ class ComprehensiveSecurityAndCrashTest {
         assertTrue(crashRepository.getLatestCrashes("local_project_b").first().isEmpty())
         assertNull(crashRepository.getCrashDetails("local_crash_b").first())
         assertTrue(crashRepository.getIssues("local_project_b").first().isEmpty())
-        assertNull(crashRepository.getIssueDetails("local_issue_b").first())
+        assertNull(crashRepository.getIssueDetails("local_project_b", "local_issue_b").first())
         assertTrue(crashRepository.getNotificationsForProject("local_project_b").first().isEmpty())
 
         val foreignNotificationWrite = runCatching {
@@ -674,7 +674,7 @@ class ComprehensiveSecurityAndCrashTest {
             crashRepository.getIssues(projectId).collect { issues.value = it }
         }
         backgroundScope.launch(testDispatcher) {
-            crashRepository.getIssueDetails("screen_issue").collect { issueDetails.value = it }
+            crashRepository.getIssueDetails(projectId, "screen_issue").collect { issueDetails.value = it }
         }
         backgroundScope.launch(testDispatcher) {
             crashRepository.getIntegrations(projectId).collect { integrations.value = it }
