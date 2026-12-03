@@ -123,6 +123,14 @@ class IssuesScreenInstrumentedTest {
         output.outputStream().use { stream ->
             assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream))
         }
-        assertTrue(output.exists() && output.length() > 0L)
+        assertTrue(output.exists() && output.length() > 1024L)
+        val signature = ByteArray(8)
+        val signatureLength = output.inputStream().use { it.read(signature) }
+        assertTrue(signatureLength == 8)
+        assertTrue(
+            signature.contentEquals(
+                byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)
+            )
+        )
     }
 }
