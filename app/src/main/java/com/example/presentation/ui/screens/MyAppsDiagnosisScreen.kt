@@ -119,6 +119,14 @@ fun MyAppsDiagnosisScreen(
                             text = stringResource(R.string.my_apps_diagnosis_consent_note),
                             style = MaterialTheme.typography.bodyMedium
                         )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            // v1.0.13 (232/ر-8): عدّاد تشخيصات اليوم من
+                            // سجل استخدام الذكاء الاصطناعي — يُعاد عند
+                            // منتصف الليل.
+                            text = stringResource(R.string.my_apps_diagnosis_today_count, uiState.diagnosesToday),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
                     }
                 }
             }
