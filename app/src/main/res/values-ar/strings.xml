@@ -496,6 +496,7 @@
     <string name="ai_models_feedback_auto_success">تم تحديث إعداد الاختيار الذكي.</string>
     <string name="ai_models_feedback_auto_failure">تعذر حفظ إعداد الاختيار الذكي.</string>
     <string name="ai_models_failure_misconfigured">بيانات المزود أو مفتاح API غير مكتملة. عدّل مفتاح المزود من بطاقته («تعديل المفتاح») ثم أعد المحاولة — لا حاجة لحذف المزود.</string>
+    <string name="ai_models_failure_misconfigured_no_edit">بيانات المزود أو مفتاح API غير مكتملة. تحقق من إعدادات المزود ثم أعد المحاولة — لا حاجة لحذف المزود.</string>
     <string name="ai_models_failure_invalid_credentials">مفتاح API غير صالح أو منتهي الصلاحية.</string>
     <string name="ai_models_failure_access_denied">المزود رفض صلاحيات مفتاح API.</string>
     <string name="ai_models_failure_quota_exceeded">رصيد المزود أو حصته غير كافية.</string>
@@ -814,7 +815,7 @@
     <string name="crashes_not_connected_desc">لا يوجد مصدر أعطال حقيقي متصل أو لم تصل تقارير أعطال حقيقية بعد. اربط Sentry أو Bugsnag أو افتح دليل الإعداد لتهيئة تطبيقك.</string>
     <string name="crashes_open_setup_guide">دليل الإعداد</string>
     <string name="fix_assistant_unavailable_error">تعذّر الوصول إلى المساعد الآن، حاول لاحقاً</string>
-    <string name="fix_assistant_quota_exhausted_note">تم بلوغ الحصة اليومية لـ Gemini؛ تم إيقاف المحاولات المتكررة.</string>
+    <string name="fix_assistant_quota_exhausted_note">تم بلوغ الحصة اليومية لـ Gemini؛ تم إيقاف المحاولات المتكررة. خطوات الإسعافات الأولى ما زالت تعمل دون Gemini.</string>
 
     <!-- On-device Crash Watcher (Shizuku) -->
     <string name="crash_watcher_title">مراقب الأعطال على الجهاز</string>
