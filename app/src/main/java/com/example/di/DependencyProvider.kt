@@ -121,8 +121,8 @@ object DependencyProvider {
                 "crash_intelligence_db"
             ).addMigrations(AppDatabase.MIGRATION_21_22, AppDatabase.MIGRATION_22_23, AppDatabase.MIGRATION_23_24)
                 // v1.0.9: NO fallbackToDestructiveMigration() on purpose. The migrations that exist in the repo cover the real upgrade path from the
-                // published v1.0.8 (DB v21) through v1.0.12 (DB v23) and v1.0.13
-                // (DB v24). A database older than v21 now FAILS LOUDLY at open with
+                // published v1.0.8 (DB v21) through v1.0.12 (DB v23), plus the
+                // project-scoped issue-cache migration to DB v24. A database older than v21 now FAILS LOUDLY at open with
                 // IllegalStateException instead of being silently wiped — that is the
                 // intended behaviour. Never re-add a destructive fallback: add an
                 // explicit Migration for the missing step instead. (The 1..21 chain
