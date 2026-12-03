@@ -36,6 +36,7 @@ class AIModelsScreenTest {
                     onNavigateBack = {},
                     onAddProvider = { _, _, _, _ -> },
                     onDeleteProvider = {},
+                    onEditProviderKey = { _, _ -> },
                     onSyncProvider = {},
                     onTestProvider = {},
                     onSelectDefaultModel = {},
@@ -65,6 +66,7 @@ class AIModelsScreenTest {
                     onNavigateBack = {},
                     onAddProvider = { _, _, _, _ -> },
                     onDeleteProvider = {},
+                    onEditProviderKey = { _, _ -> },
                     onSyncProvider = {},
                     onTestProvider = {},
                     onSelectDefaultModel = {},
@@ -129,6 +131,7 @@ class AIModelsScreenTest {
                     onNavigateBack = {},
                     onAddProvider = { _, _, _, _ -> },
                     onDeleteProvider = { deletedId = it },
+                    onEditProviderKey = { _, _ -> },
                     onSyncProvider = {},
                     onTestProvider = {},
                     onSelectDefaultModel = {},
@@ -190,6 +193,7 @@ class AIModelsScreenTest {
                         submittedKey = key
                     },
                     onDeleteProvider = {},
+                    onEditProviderKey = { _, _ -> },
                     onSyncProvider = {},
                     onTestProvider = {},
                     onSelectDefaultModel = {},
@@ -238,6 +242,7 @@ class AIModelsScreenTest {
                     onNavigateBack = {},
                     onAddProvider = { _, _, key, _ -> submittedKey = key },
                     onDeleteProvider = {},
+                    onEditProviderKey = { _, _ -> },
                     onSyncProvider = {},
                     onTestProvider = {},
                     onSelectDefaultModel = {},
@@ -281,6 +286,7 @@ class AIModelsScreenTest {
                     onNavigateBack = {},
                     onAddProvider = { _, _, _, _ -> },
                     onDeleteProvider = {},
+                    onEditProviderKey = { _, _ -> },
                     onSyncProvider = {},
                     onTestProvider = {},
                     onSelectDefaultModel = {},
@@ -322,6 +328,79 @@ class AIModelsScreenTest {
         composeRule.onNodeWithTag("ai_models_add_provider_button").assertContentDescriptionEquals("إضافة مزود")
     }
 
+    @Test
+    fun editKeyButtonShowsOnlyForOpenRouterAndSubmitsTrimmedKey() {
+        // F3 (v1.0.12): «تعديل المفتاح» يظهر لمزود OpenRouter وحده
+        // (Gemini بلا مفتاح)، ويفتح حواراً يرسل المفتاح مقصوصاً.
+        val openRouterProvider = AIProvider(
+            id = "or-1",
+            userId = "user-1",
+            name = "Primary OpenRouter",
+            type = AIProviderType.OPEN_ROUTER,
+            apiKey = "sk-or-v1-old",
+            status = AIProviderStatus.ERROR
+        )
+        val geminiProvider = AIProvider(
+            id = "g-1",
+            userId = "user-1",
+            name = "Gemini",
+            type = AIProviderType.GOOGLE_GEMINI,
+            apiKey = null,
+            status = AIProviderStatus.CONNECTED
+        )
+        var editedId: String? = null
+        var editedKey: String? = null
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                AIModelsScreenContent(
+                    uiState = AIModelsUiState(
+                        isAuthenticated = true,
+                        providers = listOf(openRouterProvider, geminiProvider)
+                    ),
+                    onNavigateBack = {},
+                    onAddProvider = { _, _, _, _ -> },
+                    onDeleteProvider = {},
+                    onEditProviderKey = { id, key ->
+                        editedId = id
+                        editedKey = key
+                    },
+                    onSyncProvider = {},
+                    onTestProvider = {},
+                    onSelectDefaultModel = {},
+                    onToggleFreeOnly = {},
+                    onToggleAutoSelect = {},
+                    onRefresh = {},
+                    onClearFeedback = {}
+                )
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("ai_models_lazy_column")
+            .performScrollToNode(hasTestTag("ai_provider_card_or-1"))
+        composeRule.onNodeWithTag("ai_provider_edit_key_or-1").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("ai_models_lazy_column")
+            .performScrollToNode(hasTestTag("ai_provider_card_g-1"))
+        composeRule.onNodeWithTag("ai_provider_edit_key_g-1").assertDoesNotExist()
+
+        composeRule.onNodeWithTag("ai_models_lazy_column")
+            .performScrollToNode(hasTestTag("ai_provider_edit_key_or-1"))
+        composeRule.onNodeWithTag("ai_provider_edit_key_or-1").performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("edit_provider_key_dialog").assertIsDisplayed()
+        composeRule.onNodeWithTag("edit_provider_key_save_button").assertIsNotEnabled()
+        composeRule.onNodeWithTag("edit_provider_key_input").performTextInput("  sk-or-v1-new-key  ")
+        composeRule.waitForIdle()
+        composeRule.onNodeWithTag("edit_provider_key_save_button").assertIsEnabled().performClick()
+        composeRule.waitForIdle()
+
+        assertEquals("or-1", editedId)
+        assertEquals("sk-or-v1-new-key", editedKey)
+        composeRule.onNodeWithTag("edit_provider_key_dialog").assertDoesNotExist()
+    }
+
     private fun appContext(): Context = ApplicationProvider.getApplicationContext()
 
     private fun renderUnauthenticatedScreen(locale: Locale) {
@@ -336,6 +415,7 @@ class AIModelsScreenTest {
                         onNavigateBack = {},
                         onAddProvider = { _, _, _, _ -> },
                         onDeleteProvider = {},
+                        onEditProviderKey = { _, _ -> },
                         onSyncProvider = {},
                         onTestProvider = {},
                         onSelectDefaultModel = {},
