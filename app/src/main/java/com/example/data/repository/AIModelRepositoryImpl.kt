@@ -132,6 +132,27 @@ class AIModelRepositoryImpl internal constructor(
         aiProviderDao.deleteProvider(userId, id)
     }
 
+    /**
+     * تعديل مفتاح مزود قائم (v1.0.12 F3): يحدّث المفتاح المشفّر وحده.
+     * يبقى معرّف المزود كما هو، وتبقى نماذجه المتزامنة (لا حذف نماذج
+     * هنا — خلاف deleteProvider)؛ وتُصفَّر حالة الاتصال الموثقة لأن
+     * المفتاح الجديد لم يُختبر بعد، فيعيد المستخدم اختبار الاتصال أو
+     * المزامنة. المزود المدمج (Firebase AI Logic) بلا مفتاح أصلاً.
+     */
+    override suspend fun updateProviderApiKey(userId: String, id: String, apiKey: String) {
+        if (isPlatformFirebaseAiEnabled(userId) && id == FirebaseAiModelCatalog.platformProviderId(userId)) {
+            throw UnsupportedOperationException("Built-in Firebase AI Logic provider has no API key to edit")
+        }
+        val normalizedKey = apiKey.trim()
+        require(normalizedKey.isNotBlank()) { "A non-blank API key is required." }
+        // ملكية أولاً: لا تعديل لمزود غير موجود أو لمستخدم آخر.
+        getProviderById(userId, id)
+            ?: throw AIProviderOperationException(AIProviderFailureKind.MISCONFIGURED)
+        verifiedProviderConnections.remove(userId to id)
+        aiProviderDao.updateProviderApiKey(userId, id, encryptSecret(normalizedKey))
+        updateProviderStatus(userId, id, AIProviderStatus.DISCONNECTED, nowMillis())
+    }
+
     override suspend fun updateProviderStatus(userId: String, id: String, status: AIProviderStatus, syncTime: Long) {
         val connectionKey = userId to id
         if (status == AIProviderStatus.CONNECTED && connectionKey !in verifiedProviderConnections) {
