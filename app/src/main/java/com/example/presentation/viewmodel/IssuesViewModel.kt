@@ -311,7 +311,7 @@ class IssuesViewModel(
     private fun onScopeChanged() {
         scopeGeneration += 1
         cancelSync()
-        _uiState.update { it.copy(updatingIssueIds = emptySet(), statusUpdateError = null) }
+        _uiState.update { it.copy(updatingIssueKeys = emptySet(), statusUpdateError = null) }
     }
 
     private fun cancelSync() {
