@@ -4568,3 +4568,25 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect the three workflows for commit `94a258d` to terminal status. If parser tests pass, separately investigate the three remaining `AIFreeSystemValidationTest` failures from their exact test logs; do not weaken assertions to obtain a green suite. Continue the Issues screen's outstanding emulator, screenshot, RTL/LTR and accessibility verification independently.
+
+
+## 2026-12-04 — AI provider inference tests now use production-format credentials
+
+**Confirmed test-fixture defect**
+- The main-head Unit Tests report from `3727f157` also showed three failures in `AIFreeSystemValidationTest`: free-model failover, task-type usage logging, and diagnosis-model prioritization.
+- All three fixtures inserted an OpenRouter provider with plaintext `apiKey = "key"`. Production deliberately rejects plaintext secrets: `SecurityUtils.decryptSecret` returns an empty value unless the stored value uses the encrypted format. Consequently inference stopped before reaching the fake API, so these tests were not exercising failover, usage logging or prioritization at all.
+
+**Implementation**
+- Updated only those three inference fixtures to store `SecurityUtils.encryptSecret("key")`, matching the production repository's encryption contract and the existing passing `syncModels`/connection tests.
+- No production authentication or encryption behavior was weakened.
+
+**Commit**
+- `076b9072d4adf055156929dae3046ad002526396`.
+
+**Verification boundary**
+- The change is committed on `main`. The prior six-failure run is evidence of the defect, not evidence of the fix.
+- The parser fix and malformed-payload regression are committed in `bb28557`, `4d898a6`, and `94a258d`. Their CI run `47216963110` (Unit Tests), `47216963283` (Code Quality) and `47216963143` (APK) had started; this subsequent fixture commit requires its own post-commit workflow result.
+- No local Gradle, emulator or device execution is available in this environment.
+
+**Next exact step**
+- Inspect the workflows triggered by `076b907` to terminal status and read any remaining failing test report. Do not treat earlier successful APK/lint jobs as proof that the unit suite passed.
