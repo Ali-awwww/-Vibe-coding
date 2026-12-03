@@ -1,5 +1,7 @@
 package com.example.presentation.viewmodel
 
+import com.example.domain.model.AITaskType
+import com.example.domain.model.AIUsageLog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -132,6 +134,116 @@ class MyAppsDiagnosisSilenceAndFirstAidTest {
             listOf(FirstAidStep.CLEAR_DATA),
             done.latestReport?.firstAidCompletedSteps
         )
+    }
+
+    // ---- D10 v1.0.13: نطاق خطوات الإسعافات بهدف التشخيص ----
+
+    @Test
+    fun `steps are cleared when the diagnosis target changes D10 v1 0 13`() {
+        // تشخيص B بعد A: خطوات A لا تُنسخ إلى تقرير B — بدء تشخيص
+        // هدف جديد يبدأ بقائمة فارغة (withFirstAidScopedTo).
+        val stateA = MyAppsDiagnosisUiState(
+            phase = DiagnosisPhase.RUNNING,
+            firstAidCompletedSteps = setOf(FirstAidStep.FORCE_STOP, FirstAidStep.CLEAR_CACHE),
+            firstAidStepsPackage = "com.example.target"
+        )
+        val stateB = stateA.withFirstAidScopedTo("com.example.other")
+        assertTrue(stateB.firstAidCompletedSteps.isEmpty())
+        assertEquals("com.example.other", stateB.firstAidStepsPackage)
+    }
+
+    @Test
+    fun `steps survive a rediagnosis of the same target D10 v1 0 13`() {
+        // إعادة تشخيص الهدف نفسه (زر «جرّبتها — أعد التشخيص») تُبقي
+        // الخطوات — النطاق لا يمسح إلا عند تغيير الهدف.
+        val state = MyAppsDiagnosisUiState(
+            phase = DiagnosisPhase.RUNNING,
+            firstAidCompletedSteps = setOf(FirstAidStep.CLEAR_DATA),
+            firstAidStepsPackage = "com.example.target"
+        )
+        val scoped = state.withFirstAidScopedTo("com.example.target")
+        assertEquals(setOf(FirstAidStep.CLEAR_DATA), scoped.firstAidCompletedSteps)
+        assertEquals("com.example.target", scoped.firstAidStepsPackage)
+    }
+
+    @Test
+    fun `steps without a package tag are adopted by the first diagnosis target D10 v1 0 13`() {
+        // خطوات سُجلت قبل أي تشخيص (بلا وسم حزمة) يعتمدها أول هدف
+        // يُشخَّص — فلا تُمحى لمجرد أنها بلا وسم.
+        val state = MyAppsDiagnosisUiState(
+            phase = DiagnosisPhase.RUNNING,
+            firstAidCompletedSteps = setOf(FirstAidStep.FORCE_STOP)
+        )
+        val scoped = state.withFirstAidScopedTo("com.example.target")
+        assertEquals(setOf(FirstAidStep.FORCE_STOP), scoped.firstAidCompletedSteps)
+        assertEquals("com.example.target", scoped.firstAidStepsPackage)
+    }
+
+    @Test
+    fun `diagnosing B after A leaves B report without A steps D10 v1 0 13`() {
+        // نهاية-إلى-نهاية على مستوى الحالة النقية: A مع خطوات، ثم
+        // بدء تشخيص B، ثم اكتمال تقرير B — تقرير B بلا خطوات A.
+        val stateA = MyAppsDiagnosisUiState(
+            phase = DiagnosisPhase.RUNNING,
+            firstAidCompletedSteps = setOf(FirstAidStep.FORCE_STOP, FirstAidStep.CLEAR_CACHE),
+            firstAidStepsPackage = "com.example.target"
+        )
+        val stateB = stateA.withFirstAidScopedTo("com.example.other")
+        val reportB = DiagnosisReport(
+            target = DiagnosisTarget(packageName = "com.example.other", label = "Other", versionName = "2.0"),
+            startedAtMs = 0L,
+            outcome = DiagnosisOutcome.ALIVE,
+            aliveMs = 0L,
+            watchedMs = 180_000L
+        )
+        val done = stateB.withDiagnosisDone(reportB)
+        assertTrue(done.latestReport?.firstAidCompletedSteps.isNullOrEmpty())
+    }
+
+    // ---- 232/ر-8: عدّاد تشخيصات اليوم (من AIUsageLog، بلا مخزن جديد) ----
+
+    private fun usageLog(taskType: AITaskType, isSuccess: Boolean, timestamp: Long) =
+        AIUsageLog(
+            id = "$taskType-$isSuccess-$timestamp",
+            userId = "user-a",
+            modelId = "m1",
+            taskId = "t1",
+            taskType = taskType,
+            isSuccess = isSuccess,
+            timestamp = timestamp
+        )
+
+    private fun millisAt(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long {
+        val cal = java.util.Calendar.getInstance()
+        cal.set(year, month, day, hour, minute, 0)
+        cal.set(java.util.Calendar.MILLISECOND, 0)
+        return cal.timeInMillis
+    }
+
+    @Test
+    fun `diagnoses today counts successful root cause diagnoses since midnight 232 v1 0 13`() {
+        // الآن 2026-12-03 10:00: تشخيصان ناجحان اليوم + فاشل اليوم +
+        // ناجح أمس + مهمة أخرى ناجحة اليوم → العدّاد 2 فقط.
+        val now = millisAt(2026, java.util.Calendar.DECEMBER, 3, 10, 0)
+        val logs = listOf(
+            usageLog(AITaskType.ROOT_CAUSE_DIAGNOSIS, true, millisAt(2026, java.util.Calendar.DECEMBER, 3, 9, 0)),
+            usageLog(AITaskType.ROOT_CAUSE_DIAGNOSIS, true, millisAt(2026, java.util.Calendar.DECEMBER, 3, 9, 30)),
+            usageLog(AITaskType.ROOT_CAUSE_DIAGNOSIS, false, millisAt(2026, java.util.Calendar.DECEMBER, 3, 9, 45)),
+            usageLog(AITaskType.ROOT_CAUSE_DIAGNOSIS, true, millisAt(2026, java.util.Calendar.DECEMBER, 2, 23, 59)),
+            usageLog(AITaskType.GENERAL_CHAT, true, millisAt(2026, java.util.Calendar.DECEMBER, 3, 9, 15))
+        )
+        assertEquals(2, diagnosesToday(logs, now))
+    }
+
+    @Test
+    fun `diagnoses today counts midnight exactly and excludes yesterday 232 v1 0 13`() {
+        val now = millisAt(2026, java.util.Calendar.DECEMBER, 3, 10, 0)
+        val logs = listOf(
+            usageLog(AITaskType.ROOT_CAUSE_DIAGNOSIS, true, millisAt(2026, java.util.Calendar.DECEMBER, 3, 0, 0)),
+            usageLog(AITaskType.ROOT_CAUSE_DIAGNOSIS, true, millisAt(2026, java.util.Calendar.DECEMBER, 2, 23, 59))
+        )
+        assertEquals(1, diagnosesToday(logs, now))
+        assertEquals(0, diagnosesToday(emptyList(), now))
     }
 
     // ---- سباق cancelDiagnosis ----
