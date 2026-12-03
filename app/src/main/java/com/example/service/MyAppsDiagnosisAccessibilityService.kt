@@ -23,9 +23,13 @@ class MyAppsDiagnosisAccessibilityService : AccessibilityService() {
         val foregroundPackage: String,
         val visibleTexts: List<String>
     ) {
-        /** هل ظهر حوار انهيار على الشاشة الآن؟ */
+        /** هل ظهر حوار انهيار على الشاشة الآن؟ (حوار التجمّد لا يُحسب هنا.) */
         val crashDialogVisible: Boolean
             get() = CrashDialogPhrases.containsCrashPhrase(visibleTexts)
+
+        /** هل ظهر حوار «لا يستجيب» (تجمّد ANR) على الشاشة الآن؟ (v1.0.11 ر-5) */
+        val anrDialogVisible: Boolean
+            get() = CrashDialogPhrases.containsAnrPhrase(visibleTexts)
     }
 
     companion object {
