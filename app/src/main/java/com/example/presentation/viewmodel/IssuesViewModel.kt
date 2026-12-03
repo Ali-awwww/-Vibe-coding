@@ -14,6 +14,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
+data class IssueKey(val projectId: String, val issueId: String)
+
 data class IssuesUiState(
     val projects: List<Project> = emptyList(),
     val selectedProject: Project? = null,
@@ -23,7 +25,7 @@ data class IssuesUiState(
     val error: String? = null,
     val isAllProjectsScope: Boolean = false,
     val lastSyncAt: Long? = null,
-    val updatingIssueIds: Set<String> = emptySet(),
+    val updatingIssueKeys: Set<IssueKey> = emptySet(),
     val statusUpdateError: String? = null
 )
 
@@ -270,21 +272,22 @@ class IssuesViewModel(
         }
     }
 
-    fun updateIssueStatus(issueId: String, status: IssueStatus) {
+    fun updateIssueStatus(projectId: String, issueId: String, status: IssueStatus) {
         val state = _uiState.value
-        val issue = state.issues.firstOrNull { it.id == issueId } ?: return
-        if (issue.status == status || issueId in state.updatingIssueIds) return
+        val issue = state.issues.firstOrNull { it.projectId == projectId && it.id == issueId } ?: return
+        val issueKey = IssueKey(projectId, issueId)
+        if (issue.status == status || issueKey in state.updatingIssueKeys) return
 
         val generation = scopeGeneration
         _uiState.update {
             it.copy(
-                updatingIssueIds = it.updatingIssueIds + issueId,
+                updatingIssueKeys = it.updatingIssueKeys + issueKey,
                 statusUpdateError = null
             )
         }
         viewModelScope.launch {
             try {
-                repository.updateIssueStatus(issueId, status)
+                repository.updateIssueStatus(projectId, issueId, status)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -295,7 +298,7 @@ class IssuesViewModel(
                 // A completion from an older project scope must not clear a same-ID
                 // update indicator started after the user switched projects.
                 if (generation == scopeGeneration) {
-                    _uiState.update { it.copy(updatingIssueIds = it.updatingIssueIds - issueId) }
+                    _uiState.update { it.copy(updatingIssueKeys = it.updatingIssueKeys - issueKey) }
                 }
             }
         }
