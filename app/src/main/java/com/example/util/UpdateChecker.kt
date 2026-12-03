@@ -10,7 +10,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import java.net.HttpURLConnection
 import java.net.URL
@@ -157,10 +157,10 @@ object UpdateChecker {
         } ?: return FetchResult.Failed
         for (element in apps) {
             val app = element as? JsonObject ?: continue
-            val repo = app["repo"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val repo = (app["repo"] as? JsonPrimitive)?.contentOrNull.orEmpty()
             if (repo != REPO_SLUG) continue
-            val tag = app["tag"]?.jsonPrimitive?.contentOrNull.orEmpty()
-            val apkUrl = app["apkUrl"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val tag = (app["tag"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            val apkUrl = (app["apkUrl"] as? JsonPrimitive)?.contentOrNull.orEmpty()
             if (tag.isBlank() || apkUrl.isBlank()) return FetchResult.Failed
             val version = tag.trim().removePrefix("v").removePrefix("V")
             if (!isNewerVersion(version, CURRENT_VERSION)) return FetchResult.UpToDate
@@ -169,7 +169,7 @@ object UpdateChecker {
                     version = version,
                     tag = tag,
                     apkUrl = apkUrl,
-                    body = app["body"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                    body = (app["body"] as? JsonPrimitive)?.contentOrNull.orEmpty()
                 )
             )
         }
