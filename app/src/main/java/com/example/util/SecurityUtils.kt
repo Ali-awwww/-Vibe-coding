@@ -88,7 +88,26 @@ object SecurityUtils {
         return "ENC2:" + Base64.encodeToString(iv + encrypted, Base64.NO_WRAP)
     }
 
-    fun decryptSecret(cipherText: String): String {
+    fun decryptSecret(cipherText: String?): String {
+        // D6 (جولة ثانية): الوسيط يقبل null — مستدعٍ Java كان يرمي
+        // NullPointerException من فحص Intrinsics قبل كتلة try/catch،
+        // فادعاء «لا يرمي أبداً» لم يكن صحيحاً إلا لمستدعي Kotlin.
+        // null تعني «لا قيمة مخزنة» فتُعامل كمفقود وتعيد "".
+        if (cipherText == null) return ""
+        // v1.0.11 (F1): TOTAL — never throws. A malformed stored ENC2: value
+        // (bad Base64, too short, bad GCM tag, Keystore failure) used to throw
+        // from here and crash IntegrationsScreen during composition, which
+        // called this directly inside Text(...). Every failure now logs and
+        // returns "" ("missing credential" — the key must be re-entered).
+        return try {
+            decryptSecretOrThrow(cipherText)
+        } catch (e: Exception) {
+            Log.w("SecurityUtils", "decryptSecret failed on a stored value; treating as missing", e)
+            ""
+        }
+    }
+
+    private fun decryptSecretOrThrow(cipherText: String): String {
         if (cipherText.isBlank() || cipherText.startsWith("ENC:")) return ""
         if (!cipherText.startsWith("ENC2:")) {
             // v1.0.9: a stored value that is not ENC2:-encrypted is REFUSED, never
