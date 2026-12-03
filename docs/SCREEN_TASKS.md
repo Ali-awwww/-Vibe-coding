@@ -4607,3 +4607,33 @@ The project must not stall while the Supabase migration is in progress. Work is 
 - The old Pixel 6 job's test success is retained as instrumentation-test evidence only; its screenshot artifact is explicitly invalidated.
 - The corrected screenshot-export workflow has not yet produced a new verified artifact. Issues visual review remains BLOCKED pending a fresh run and inspection of actual PNG pixels. Do not count the old artifact as evidence.
 - Issues remains IN_PROGRESS; RTL/LTR rendered review, small-screen/font-scale review and accessibility/TalkBack checks are still outstanding.
+
+
+## 2026-12-04 — Issue identity and status writes are project-scoped end to end (IN_PROGRESS)
+
+**Confirmed data-integrity defect**
+- Firestore issue document IDs are unique only within `users/{uid}/projects/{projectId}/issues`, but the Room `issues` table used `id` as its sole primary key. Synchronizing two projects containing the same issue ID therefore replaced one project's cached record.
+- The status mutation API accepted only `issueId`; the repository selected the first matching record from all projects, then updated that project's Firestore document and every local row sharing the ID. In all-projects scope, the UI could therefore mutate the wrong project's issue.
+- The pending-status set and per-card remembered menu state also used only `issueId`, so two same-ID cards could share transient UI state.
+
+**Implementation**
+- Changed the Room issue primary key to `(id, projectId)` and added non-destructive migration `23 → 24`, preserving every existing cached row.
+- Scoped Room detail/update queries, repository reads and Firestore status writes by both project and issue ID. The status path now validates the selected project and exact issue before writing.
+- Changed the repository and ViewModel status API to require `projectId`; the UI passes the issue's own project ID. Pending mutation identity and Compose item/menu state now use the composite `IssueKey`.
+- Added a migration regression that preserves an existing issue and inserts the same document ID for a second project. Added ViewModel and real local-repository regressions asserting that updating project B leaves project A's same-ID issue unchanged. Updated test fakes and scoped-read/security tests.
+
+**Commits**
+- Composite Room identity: `0bad042aa758ff881fa721561775ef1e785700b3`.
+- DB 23→24 migration: `881d9819f31a028e39f7b4822657da6db0936f8c`.
+- Migration registration: `1872b429a749a55f72477750e78906e7a1c321ee`.
+- Project-scoped repository contract and persistence: `41fecaf3955cd14191678d5830397ef95f6716bc`, `9f237f8c657bccb4c5c1ef6791bc9c67f6c96c44`.
+- ViewModel/UI composite identity: `3b8295a6859688521c787594a0035cd1c9f4f0da`, `3326a38fa8ed4d0ac8c99b1eb37a5449a0dd20d9`, `5f875eb085d64d588ff13e6dccae0ba89c40f30d`.
+- Regression and fake updates: `41a12898f161846533706f25deab5c14f5adff5b`, `e15f524d56c167e6cbb47d38052a7a64bb78bd61`, `8ea65289673aa94f5acac0c416dfa95e37e2b4da`, `e7796eb8e2d833110031c9a9aa2617e2a4b346d6`, `fe1c207c368edf506558bc04f7d4ce31195394e2`, `565fad2714ee4fe6fe7356d804fb5147fe00850f`, `d6e96aafda20cea8c49d784b25a6a4ad7c47895b`, `6f16e33cb71cc4193b8a25cf5af89e2603cfd5d8`, `991fbe9c6f34dbe0fcb9738c23334fa85a60342a`, `c7e092247200e56ce15a0ac06c7179efed8a343d`.
+
+**Verification boundary**
+- Code and regression tests are committed to `main`; none of the new Room migration, repository or ViewModel tests has yet been executed in this run.
+- Latest combined-head Unit Tests `47218502060`, Code Quality `47218501991`, Pixel 6 emulator evidence `47218502019` and Debug/Release APK `47218502089` were queued at the last status check. Earlier APK/lint successes on older commits do not validate this migration.
+- No local Gradle/Android SDK/ADB environment is available. No live Supabase access or production DDL/DML was attempted.
+
+**Next exact step**
+- Inspect all four workflows for the latest main head to terminal status. Fix any demonstrated migration/schema/compiler/test failures. Inspect the new Pixel 6 PNG artifacts after the strict package/signature checks; only then resume visual, accessibility and remaining Issues acceptance checks.
