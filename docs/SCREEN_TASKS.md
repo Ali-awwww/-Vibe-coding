@@ -4542,3 +4542,29 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect the CI and Pixel 6 runs triggered by `9dd3aeb` to terminal status. If the new regression fails, fix only the cause demonstrated by the test logs; otherwise inspect the uploaded LTR/RTL screenshot artifacts and continue the remaining Issues accessibility and permission checks.
+
+
+## 2026-12-04 — Update-check response parsing is JVM-testable and fail-closed
+
+**Confirmed defect**
+- The 2026-12-03 main-head Unit Tests run (472? predecessor commit `3727f157`) completed 674 tests with six failures. Three failures were the newly added `UpdateCheckerTest` response-parser cases: valid current, older and newer version payloads all returned `Failed`.
+- Root cause: the parser used Android's `org.json.JSONObject` from the local unit-test runtime. That Android stub is not a reliable JVM JSON implementation; its exception was swallowed by the parser's catch block and converted into `Failed`.
+
+**Implementation**
+- Replaced the Android `org.json` parser with the already-declared `kotlinx.serialization.json` runtime, keeping the parser pure and usable in JVM tests without adding dependencies.
+- Read optional payload fields through safe `JsonPrimitive` casts so malformed object/array field values do not throw or fabricate a successful update.
+- Added regression cases for wrong field types and an invalid `apps` shape. Existing current/newer/older/malformed/no-matching-repository cases remain.
+
+**Commits**
+- Parser replacement: `bb28557d0f89fc8e8d423afd94703cc149723e3b`.
+- Defensive malformed-field handling: `4d898a61eff9452064cf829fd50f6d20a7f78c63`.
+- Regression tests: `94a258d4ce49fcd6f1b7f6bf17fa1074aa39224b`.
+
+**Verification**
+- The failed main-head run's uploaded HTML report was inspected. It records 674 tests, six failures: the three parser assertions above and three separate `AIFreeSystemValidationTest` failures (`failover chain works when first free model fails`, `prioritization prefers gemini-3_8-flash over generic models for diagnosis`, and `usage logs store task type and success status`). The latter are not attributed to this parser defect and remain open for separate root-cause investigation.
+- The parser fix and new regression tests triggered Unit Tests run `47216963110`, Code Quality run `47216963283`, and Debug/Release APK run `47216963143`. They were still in progress at the time this record was written; no CI pass is claimed yet.
+- No local Gradle/Android SDK/ADB environment is available here. No local test/build or emulator result is claimed.
+- No Supabase project or production data was accessed or modified.
+
+**Next exact step**
+- Inspect the three workflows for commit `94a258d` to terminal status. If parser tests pass, separately investigate the three remaining `AIFreeSystemValidationTest` failures from their exact test logs; do not weaken assertions to obtain a green suite. Continue the Issues screen's outstanding emulator, screenshot, RTL/LTR and accessibility verification independently.
