@@ -161,7 +161,12 @@ jobs:
       - name: Verify release notes
         run: |
           test -s RELEASE_NOTES.md
-          grep -q "1.0.11" RELEASE_NOTES.md
+          # Version comes from the tag (v1.0.12 -> 1.0.12), never a
+          # hardcoded number: the old check still said 1.0.11 and failed
+          # any release whose notes do not mention it.
+          VERSION="${GITHUB_REF_NAME#v}"
+          test -n "$VERSION"
+          grep -q "$VERSION" RELEASE_NOTES.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
