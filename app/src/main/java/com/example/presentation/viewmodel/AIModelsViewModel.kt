@@ -139,16 +139,20 @@ class AIModelsViewModel(
             }
             return
         }
+        // v1.0.13: يُولَّد معرّف المزود هنا (لا داخل العملية) ليُمرَّر
+        // إلى runOperation — فتُحلّ رسالة MISCONFIGURED بحسب نوعه.
+        val providerId = UUID.randomUUID().toString()
         viewModelScope.launch {
             runOperation(
                 userId,
                 "تم حفظ المزود ومزامنة نماذجه بنجاح.",
                 "تعذر حفظ المزود أو مزامنة نماذجه. تحقق من المفتاح والاتصال.",
                 R.string.ai_models_feedback_add_success,
-                R.string.ai_models_feedback_add_failure
+                R.string.ai_models_feedback_add_failure,
+                providerId = providerId
             ) {
                 val provider = AIProvider(
-                    id = UUID.randomUUID().toString(),
+                    id = providerId,
                     userId = userId,
                     name = normalizedName,
                     type = type,
@@ -174,7 +178,8 @@ class AIModelsViewModel(
                 "تم حذف المزود ونماذجه.",
                 "تعذر حذف المزود. أعد المحاولة.",
                 R.string.ai_models_feedback_delete_success,
-                R.string.ai_models_feedback_delete_failure
+                R.string.ai_models_feedback_delete_failure,
+                providerId = providerId
             ) {
                 aiModelRepository.deleteProvider(userId, providerId)
             }
@@ -206,7 +211,8 @@ class AIModelsViewModel(
                 "تم تحديث مفتاح المزود. اختبر الاتصال أو حدّث النماذج بالمفتاح الجديد.",
                 "تعذر تحديث مفتاح المزود. تحقق من المفتاح وأعد المحاولة.",
                 R.string.ai_models_feedback_edit_key_success,
-                R.string.ai_models_feedback_edit_key_failure
+                R.string.ai_models_feedback_edit_key_failure,
+                providerId = providerId
             ) {
                 aiModelRepository.updateProviderApiKey(userId, providerId, normalizedKey)
             }
@@ -221,7 +227,8 @@ class AIModelsViewModel(
                 "تم تحديث قائمة النماذج.",
                 "تعذر تحديث النماذج. تحقق من اتصال المزود.",
                 R.string.ai_models_feedback_sync_success,
-                R.string.ai_models_feedback_sync_failure
+                R.string.ai_models_feedback_sync_failure,
+                providerId = providerId
             ) {
                 val result = aiModelRepository.syncModels(userId, providerId)
                 if (result.isFailure) {
@@ -240,7 +247,8 @@ class AIModelsViewModel(
                 "نجح اختبار الاتصال الفعلي بالمزود.",
                 "تعذر اختبار اتصال المزود. تحقق من المفتاح والاتصال.",
                 R.string.ai_models_feedback_test_success,
-                R.string.ai_models_feedback_test_failure
+                R.string.ai_models_feedback_test_failure,
+                providerId = providerId
             ) {
                 val result = aiModelRepository.testConnection(userId, providerId)
                 if (result.isFailure) {
@@ -356,6 +364,7 @@ class AIModelsViewModel(
         failureMessage: String,
         successMessageResId: Int,
         failureMessageResId: Int,
+        providerId: String? = null,
         action: suspend () -> Unit
     ) {
         activeOperations.update { it + 1 }
@@ -374,8 +383,17 @@ class AIModelsViewModel(
             throw cancelled
         } catch (failure: Exception) {
             if (isCurrentUser(userId)) {
-                val safeMessage = failure.toProviderFailureMessage() ?: failureMessage
-                val safeMessageResId = failure.toProviderFailureResource() ?: failureMessageResId
+                // v1.0.13 (F3 MISCONFIGURED scope): زر «تعديل المفتاح»
+                // موجود لبطاقة OpenRouter فقط (AIModelsComponents:
+                // canEditKey) — فالرسالة تشير إليه فقط حين يكون
+                // المزود الفاشل OpenRouter؛ ولمزود بلا زر تُستخدم
+                // صياغة محايدة لا تشير إلى زر غير موجود. بلا سياق
+                // مزود (null) تُحفظ الصياغة الحالية (سلوك v1.0.12).
+                val canEditKey = providerId?.let { id ->
+                    _uiState.value.providers.firstOrNull { it.id == id }?.type
+                }?.let { it == AIProviderType.OPEN_ROUTER }
+                val safeMessage = failure.toProviderFailureMessage(canEditKey) ?: failureMessage
+                val safeMessageResId = failure.toProviderFailureResource(canEditKey) ?: failureMessageResId
                 _uiState.update {
                     it.copy(
                         error = safeMessage,
@@ -389,9 +407,13 @@ class AIModelsViewModel(
         }
     }
 
-    private fun Throwable.toProviderFailureResource(): Int? =
+    private fun Throwable.toProviderFailureResource(canEditKey: Boolean? = null): Int? =
         when ((this as? AIProviderOperationException)?.kind) {
-            AIProviderFailureKind.MISCONFIGURED -> R.string.ai_models_failure_misconfigured
+            // v1.0.13 (F3 MISCONFIGURED scope): صياغة تشير إلى زر
+            // التعديل فقط حين يكون للمزود زر فعلاً (OpenRouter).
+            AIProviderFailureKind.MISCONFIGURED ->
+                if (canEditKey == false) R.string.ai_models_failure_misconfigured_no_edit
+                else R.string.ai_models_failure_misconfigured
             AIProviderFailureKind.INVALID_CREDENTIALS -> R.string.ai_models_failure_invalid_credentials
             AIProviderFailureKind.ACCESS_DENIED -> R.string.ai_models_failure_access_denied
             AIProviderFailureKind.QUOTA_EXCEEDED -> R.string.ai_models_failure_quota_exceeded
@@ -404,12 +426,16 @@ class AIModelsViewModel(
             AIProviderFailureKind.UNKNOWN, null -> null
         }
 
-    private fun Throwable.toProviderFailureMessage(): String? =
+    private fun Throwable.toProviderFailureMessage(canEditKey: Boolean? = null): String? =
         when ((this as? AIProviderOperationException)?.kind) {
             // F3 (v1.0.12): رسالة MISCONFIGURED تشير إلى إجراء التعديل —
             // كان المستخدم يُقال له «البيانات غير مكتملة» بلا أي طريق
             // سوى الحذف (الذي يحذف النماذج أيضاً) وإعادة الإضافة.
-            AIProviderFailureKind.MISCONFIGURED -> "بيانات المزود أو مفتاح API غير مكتملة. عدّل مفتاح المزود من بطاقته («تعديل المفتاح») ثم أعد المحاولة — لا حاجة لحذف المزود."
+            // v1.0.13: الإشارة إلى زر التعديل فقط حين يكون للمزود زر
+            // فعلاً (OpenRouter)؛ وإلا صياغة محايدة بلا زر.
+            AIProviderFailureKind.MISCONFIGURED ->
+                if (canEditKey == false) "بيانات المزود أو مفتاح API غير مكتملة. تحقق من إعدادات المزود ثم أعد المحاولة — لا حاجة لحذف المزود."
+                else "بيانات المزود أو مفتاح API غير مكتملة. عدّل مفتاح المزود من بطاقته («تعديل المفتاح») ثم أعد المحاولة — لا حاجة لحذف المزود."
             AIProviderFailureKind.INVALID_CREDENTIALS -> "مفتاح API غير صالح أو منتهي الصلاحية."
             AIProviderFailureKind.ACCESS_DENIED -> "المزود رفض صلاحيات مفتاح API."
             AIProviderFailureKind.QUOTA_EXCEEDED -> "رصيد المزود أو حصته غير كافية."
