@@ -4547,7 +4547,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 ## 2026-12-04 — Update-check response parsing is JVM-testable and fail-closed
 
 **Confirmed defect**
-- The 2026-12-03 main-head Unit Tests run (472? predecessor commit `3727f157`) completed 674 tests with six failures. Three failures were the newly added `UpdateCheckerTest` response-parser cases: valid current, older and newer version payloads all returned `Failed`.
+- The 2026-12-03 main-head Unit Tests run for commit `3727f157` completed 674 tests with six failures. Three failures were the newly added `UpdateCheckerTest` response-parser cases: valid current, older and newer version payloads all returned `Failed`.
 - Root cause: the parser used Android's `org.json.JSONObject` from the local unit-test runtime. That Android stub is not a reliable JVM JSON implementation; its exception was swallowed by the parser's catch block and converted into `Failed`.
 
 **Implementation**
@@ -4601,6 +4601,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 **Correction**
 - Workflow `.github/workflows/issues-emulator.yml` now enables strict shell failure handling, derives the target package from the built debug APK, confirms the package is installed, exports the private files using `adb shell run-as`, and verifies both PNG signatures and a minimum file size before upload.
 - Workflow fix commit: `b51a4cd9c4da0cbae435cf61a50af166d198e8c7`.
+- Instrumentation now independently asserts a PNG signature and a meaningful image size before considering evidence captured: `1586b53079b601c6ef7b75470255e9d0d8f2ff7b`.
 
 **Verification boundary**
 - The old Pixel 6 job's test success is retained as instrumentation-test evidence only; its screenshot artifact is explicitly invalidated.
