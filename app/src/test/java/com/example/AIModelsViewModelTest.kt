@@ -229,6 +229,58 @@ class AIModelsViewModelTest {
     }
 
     @Test
+    fun misconfiguredFailureForProviderWithoutEditButtonUsesNeutralWording() = runTest(mainDispatcher) {
+        // v1.0.13 (F3 MISCONFIGURED scope, option B): the «edit key»
+        // button exists only on OpenRouter cards — so a MISCONFIGURED
+        // failure for a Google Gemini provider must NOT point at a
+        // button that is not there. It gets the neutral wording instead.
+        val users = MutableStateFlow<UserAccount?>(UserAccount(id = "user-a"))
+        val provider = AIProvider(
+            id = "provider-gemini", userId = "user-a", name = "Gemini",
+            type = AIProviderType.GOOGLE_GEMINI
+        )
+        val repository = FakeAIModelRepository().apply {
+            providersByUser["user-a"] = listOf(provider)
+            connectionResult = Result.failure(
+                AIProviderOperationException(AIProviderFailureKind.MISCONFIGURED)
+            )
+        }
+        val viewModel = AIModelsViewModel(repository, FakeAuthRepository(users))
+        advanceUntilIdle()
+        viewModel.testConnection(provider.id)
+        advanceUntilIdle()
+
+        assertEquals(R.string.ai_models_failure_misconfigured_no_edit, viewModel.uiState.value.feedbackMessageResId)
+        assertFalse(viewModel.uiState.value.error.orEmpty().contains("تعديل المفتاح"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تحقق من إعدادات المزود"))
+    }
+
+    @Test
+    fun misconfiguredFailureForOpenRouterProviderKeepsEditButtonWording() = runTest(mainDispatcher) {
+        // v1.0.13 (F3 MISCONFIGURED scope): the positive branch — an
+        // OpenRouter provider HAS the edit-key button, so its
+        // MISCONFIGURED message keeps pointing at it.
+        val users = MutableStateFlow<UserAccount?>(UserAccount(id = "user-a"))
+        val provider = AIProvider(
+            id = "provider-or", userId = "user-a", name = "OpenRouter",
+            type = AIProviderType.OPEN_ROUTER
+        )
+        val repository = FakeAIModelRepository().apply {
+            providersByUser["user-a"] = listOf(provider)
+            connectionResult = Result.failure(
+                AIProviderOperationException(AIProviderFailureKind.MISCONFIGURED)
+            )
+        }
+        val viewModel = AIModelsViewModel(repository, FakeAuthRepository(users))
+        advanceUntilIdle()
+        viewModel.testConnection(provider.id)
+        advanceUntilIdle()
+
+        assertEquals(R.string.ai_models_failure_misconfigured, viewModel.uiState.value.feedbackMessageResId)
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تعديل المفتاح"))
+    }
+
+    @Test
     fun providerTestSuccessMarksConnectedOnlyAfterRepositorySuccess() = runTest(mainDispatcher) {
         val users = MutableStateFlow<UserAccount?>(UserAccount(id = "user-a"))
         val provider = AIProvider(id = "provider-a", userId = "user-a", name = "Provider A")
