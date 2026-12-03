@@ -49,7 +49,13 @@ data class CrashReport(
     val userId: String = "",
     val source: IntegrationType? = null,
     @get:PropertyName("isSimulatedQaReport") @field:PropertyName("isSimulatedQaReport")
-    val isSimulatedQaReport: Boolean = false
+    val isSimulatedQaReport: Boolean = false,
+    /**
+     * خطوات الإسعافات الأولى المجرّبة قبل هذا العطل (v1.0.12 D10):
+     * أسماء الخطوات مفصولة بفاصلة (مثال: "FORCE_STOP,CLEAR_CACHE")،
+     * فارغ إن لم يُجرَّب شيء. عمود جديد في ترحيل 22←23.
+     */
+    val firstAidStepsTried: String = ""
 )
 
 fun CrashReport.isSimulatedQa(): Boolean =
