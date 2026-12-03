@@ -480,6 +480,11 @@
     <string name="ai_models_feedback_add_failure">Could not save the provider or synchronize its models. Check the key and connection.</string>
     <string name="ai_models_feedback_delete_success">Provider and its models deleted.</string>
     <string name="ai_models_feedback_delete_failure">Could not delete the provider. Try again.</string>
+    <string name="ai_models_feedback_edit_key_success">Provider key updated. Test the connection or sync its models with the new key.</string>
+    <string name="ai_models_feedback_edit_key_failure">Could not update the provider key. Check the key and try again.</string>
+    <string name="ai_models_edit_key">تعديل المفتاح</string>
+    <string name="ai_models_edit_key_dialog_title">Edit provider key</string>
+    <string name="ai_models_edit_key_dialog_message">Enter the new API key for %1$s. The provider and its synced models stay as they are.</string>
     <string name="ai_models_feedback_sync_success">Model list synchronized.</string>
     <string name="ai_models_feedback_sync_failure">Could not synchronize models. Check the provider connection.</string>
     <string name="ai_models_feedback_test_success">The provider connection test succeeded with a real request.</string>
@@ -490,7 +495,7 @@
     <string name="ai_models_feedback_free_failure">Could not save the free-model setting.</string>
     <string name="ai_models_feedback_auto_success">Automatic model-selection setting updated.</string>
     <string name="ai_models_feedback_auto_failure">Could not save the automatic model-selection setting.</string>
-    <string name="ai_models_failure_misconfigured">Provider details or API key are incomplete.</string>
+    <string name="ai_models_failure_misconfigured">Provider details or API key are incomplete. Edit the provider key from its card (“Edit key”) and try again — no need to delete the provider.</string>
     <string name="ai_models_failure_invalid_credentials">The API key is invalid or expired.</string>
     <string name="ai_models_failure_access_denied">The provider rejected the API key permissions.</string>
     <string name="ai_models_failure_quota_exceeded">The provider balance or quota is insufficient.</string>
