@@ -274,7 +274,7 @@ private fun FixAssistantContent(
     ) {
         FixCrashHeader(crash)
 
-        uiState.diagnosis?.let { FixDiagnosisPanel(it) }
+        uiState.diagnosis?.let { FixDiagnosisPanel(it, stackTrace = crash.stackTrace) }
 
         FixVerificationLaunchBanner(
             isVerifying = uiState.isVerifying,
@@ -313,7 +313,11 @@ private fun FixAssistantContent(
 
             is FixAssistantContentState.GenerationError -> FixAssistantNoticePanel(
                 title = stringResource(R.string.fix_assistant_generation_error_title),
-                description = contentState.message,
+                // v1.0.13 (232/ر-8): عند نفاد الحصة اليومية تُعرض
+                // ملاحظة الحصة (وكانت سلسلة ميتة بلا استخدام) بدل
+                // رسالة الخطأ العامة — وتقول صراحة إن الإسعافات
+                // الأولى تعمل دون Gemini.
+                description = if (uiState.isDailyQuotaExhausted) stringResource(R.string.fix_assistant_quota_exhausted_note) else contentState.message,
                 icon = Icons.Default.ErrorOutline,
                 accent = VibeDesignTokens.Color.Error,
                 actionLabel = stringResource(R.string.fix_assistant_retry_generation),
@@ -721,7 +725,32 @@ private fun CrashMetadataChip(label: String, value: String, modifier: Modifier =
 }
 
 @Composable
-private fun FixDiagnosisPanel(diagnosis: AIDiagnosis) {
+/**
+ * هل موضع المصدر مثبَت في تتبع الانهيار؟ (237/ر-7 — v1.0.13، عرض
+ * فقط): نفس قاعدة الدليل التتبعي في resolveVerifiedCrashSourceLocation
+ * (مسار الإصلاح) — ملف:سطر واحد صالح في الموضع، واسمه:سطره يظهر في
+ * التتبع الخام. بلا هذا الفحص كان أي موضع يكتبه Gemini — وقد يكون
+ * مختلقاً، فموضع التشخيص ناتج Gemini الخام لا موضع مثبَت — يُعرض
+ * «مثبَتاً» كذباً؛ فالشارة لا تُعرض إلا بعد الفحص. لا حارس جديد هنا:
+ * لا يمنع شيئاً ولا يخزّن شيئاً — يقرر التسمية المعروضة فقط.
+ * قيد موثّق: بلا إطارات مفكوكة هنا، فموضع لا يثبته التتبع الخام
+ * وحده يظهر «تقديرياً» (اتجاه محافظ: التقليل من الادعاء لا المبالغة
+ * فيه) — والتحقق الكامل يبقى في مسار الإصلاح.
+ */
+internal fun isDiagnosisSourceLocationVerified(sourceLocation: String, stackTrace: String): Boolean {
+    val matches = Regex("""([A-Za-z0-9_./-]+\.(?:kt|java)):(\d+)""", RegexOption.IGNORE_CASE)
+        .findAll(sourceLocation.trim()).toList()
+    if (matches.size != 1) return false
+    val pathHint = matches.single().groupValues[1].replace('\\', '/')
+    if (pathHint.startsWith("/") || pathHint.split('/').any { it.isBlank() || it == "." || it == ".." }) return false
+    val fileName = Regex("""([A-Za-z0-9_-]+\.(?:kt|java))$""", RegexOption.IGNORE_CASE)
+        .find(pathHint)?.groupValues?.get(1) ?: return false
+    val lineNumber = matches.single().groupValues[2].toIntOrNull()?.takeIf { it > 0 } ?: return false
+    return Regex("""${Regex.escape(fileName)}:$lineNumber(?!\d)""", RegexOption.IGNORE_CASE)
+        .containsMatchIn(stackTrace)
+}
+
+private fun FixDiagnosisPanel(diagnosis: AIDiagnosis, stackTrace: String = "") {
     var evidenceExpanded by remember(diagnosis.crashId) { mutableStateOf(false) }
     val certaintyLabel = when (diagnosis.certainty) {
         DiagnosisCertainty.CONFIRMED -> "مؤكد"
@@ -750,12 +779,43 @@ private fun FixDiagnosisPanel(diagnosis: AIDiagnosis) {
                 DiagnosisMetadataChip("CONFIDENCE", if (diagnosis.confidence > 0f) "${confidencePercent}%" else "—", Modifier.weight(1f))
             }
 
+            // v1.0.13 (237/ر-7): شارة التحقق — تُعرض «✓ تم التحقق»
+            // فقط حين يثبت الموضع في التتبع (isDiagnosisSourceLocationVerified)؛
+            // وموضع بلا إثبات تتبعي يظهر «تقديرياً» لا «مثبَتاً»، وبلا
+            // موضع أصلاً يظهر سطر «التشخيص تقديري».
             if (diagnosis.sourceLocation.isNotBlank()) {
                 Text("المصدر", style = MaterialTheme.typography.labelMedium, color = VibeDesignTokens.Color.Cyan, fontWeight = FontWeight.Bold)
                 Text(
                     diagnosis.sourceLocation,
                     color = VibeDesignTokens.Color.TextPrimary,
                     fontFamily = JetBrainsMono,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                if (isDiagnosisSourceLocationVerified(diagnosis.sourceLocation, stackTrace)) {
+                    Surface(
+                        color = VibeDesignTokens.Color.Success.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(VibeDesignTokens.Shape.Compact),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, VibeDesignTokens.Color.Success.copy(alpha = 0.4f))
+                    ) {
+                        Text(
+                            "✓ تم التحقق — الموضع مثبَت في التتبّع",
+                            modifier = Modifier.padding(10.dp),
+                            color = VibeDesignTokens.Color.Success,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    Text(
+                        "الموضع غير مثبَت في التتبّع — التشخيص تقديري",
+                        color = VibeDesignTokens.Color.Warning,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            } else {
+                Text(
+                    "التشخيص تقديري — بلا موضع مصدر مثبَت",
+                    color = VibeDesignTokens.Color.TextMuted,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
