@@ -177,11 +177,15 @@ class AIFreeSystemValidationTest {
         assertEquals(GeminiModelCatalog.CONNECTION_MODEL_ID, models.first().apiId)
         assertTrue("Google account tier is unknown, so Gemini must not enter guaranteed-free mode", models.none { it.isFree })
         assertEquals(1_048_576, models.first().contextWindow)
-        assertEquals(0.75, models.first().inputPricePer1M, 0.000001)
-        assertEquals(3.75, models.first().outputPricePer1M, 0.000001)
+        // v1.0.13 (251): 3.8 Flash standard rates from 2027-01-01
+        // ($1.50/$7.50, verified live 2026-12-03) — this pins the NEW
+        // correct rates, not a weakening: the old intro rates
+        // ($0.75/$3.75) applied only through 2026-12-31.
+        assertEquals(1.50, models.first().inputPricePer1M, 0.000001)
+        assertEquals(7.50, models.first().outputPricePer1M, 0.000001)
         assertEquals(0.30, models.last().inputPricePer1M, 0.000001)
         assertEquals(2.50, models.last().outputPricePer1M, 0.000001)
-        assertEquals(4.50, AIModelPricing.estimateCost(models.first(), 1_000_000, 1_000_000), 0.000001)
+        assertEquals(9.00, AIModelPricing.estimateCost(models.first(), 1_000_000, 1_000_000), 0.000001)
         assertEquals(2.80, AIModelPricing.estimateCost(models.last(), 1_000_000, 1_000_000), 0.000001)
 
         aiProviderDao.insertModels(models)
@@ -245,6 +249,10 @@ class AIFreeSystemValidationTest {
     @Test
     fun `failover chain works when first free model fails`() = runTest {
         val userId = "user1"
+        // v1.0.13 (item 10): the key MUST be stored encrypted — a plaintext
+        // apiKey is refused by decryptSecret (v1.0.9) and inference dies
+        // with "API Key missing" before the fake API is ever called, so the
+        // failover chain never runs. Same pattern as the sync test above.
         val provider = AIProvider(id = "p1", userId = userId, name = "OR", type = AIProviderType.OPEN_ROUTER, status = AIProviderStatus.CONNECTED, apiKey = SecurityUtils.encryptSecret("key"))
         aiProviderDao.insertProvider(provider)
 
@@ -279,6 +287,7 @@ class AIFreeSystemValidationTest {
     @Test
     fun `usage logs store task type and success status`() = runTest {
         val userId = "user1"
+        // v1.0.13 (item 10): encrypted key — see the failover test above.
         val provider = AIProvider(id = "p1", userId = userId, name = "OR", type = AIProviderType.OPEN_ROUTER, status = AIProviderStatus.CONNECTED, apiKey = SecurityUtils.encryptSecret("key"))
         aiProviderDao.insertProvider(provider)
         aiProviderDao.insertModels(listOf(AIModel(id = "p1:m1", providerId = "p1", apiId = "m1", name = "M1", isFree = true)))
@@ -294,6 +303,7 @@ class AIFreeSystemValidationTest {
     @Test
     fun `prioritization prefers gemini-3_8-flash over generic models for diagnosis`() = runTest {
         val userId = "diag_user"
+        // v1.0.13 (item 10): encrypted key — see the failover test above.
         val provider = AIProvider(id = "p_or", userId = userId, name = "OR", type = AIProviderType.OPEN_ROUTER, status = AIProviderStatus.CONNECTED, apiKey = SecurityUtils.encryptSecret("key"))
         aiProviderDao.insertProvider(provider)
         aiProviderDao.insertUserSettings(AIUserSettings(userId = userId, freeOnly = true, autoSelectFree = true))
