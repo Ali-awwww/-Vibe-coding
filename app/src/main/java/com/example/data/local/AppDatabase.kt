@@ -542,7 +542,7 @@ abstract class AppDatabase : RoomDatabase() {
                         trend REAL NOT NULL,
                         mostAffectedOs TEXT NOT NULL,
                         mostAffectedDevice TEXT NOT NULL,
-                        PRIMARY KEY(id, projectId)
+                        PRIMARY KEY(projectId, id)
                     )
                     """.trimIndent()
                 )
