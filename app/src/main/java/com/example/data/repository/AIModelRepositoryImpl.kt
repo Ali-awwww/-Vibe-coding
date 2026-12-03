@@ -937,7 +937,17 @@ class AIModelRepositoryImpl internal constructor(
                     if (model.apiId.contains("deepseek-coder", ignoreCase = true)) score += 10
                     if (model.apiId.contains("qwen", ignoreCase = true)) score += 5
                 }
-                AITaskType.VIBE_AGENT_PLANNING, AITaskType.ROOT_CAUSE_DIAGNOSIS -> {
+                AITaskType.VIBE_AGENT_PLANNING -> {
+                    // v1.0.13 (251): planning is a cheap, structured task —
+                    // route it to Flash-Lite, which suffices for it and
+                    // costs ~3x less than 3.8 Flash at the 2027 rates
+                    // ($2.80 vs $9.00 per 1M in + 1M out). Diagnosis keeps
+                    // Flash first below (reasoning quality matters there).
+                    if (model.capabilities.contains(AICapability.REASONING)) score += 12
+                    if (model.apiId.contains("gemini-3.5-flash-lite", ignoreCase = true)) score += 9
+                    if (model.apiId.contains(GeminiModelCatalog.CONNECTION_MODEL_ID, ignoreCase = true)) score += 8
+                }
+                AITaskType.ROOT_CAUSE_DIAGNOSIS -> {
                     if (model.capabilities.contains(AICapability.REASONING)) score += 12
                     if (model.apiId.contains(GeminiModelCatalog.CONNECTION_MODEL_ID, ignoreCase = true)) score += 8
                     if (model.apiId.contains("gemini-3.5-flash-lite", ignoreCase = true)) score += 5
