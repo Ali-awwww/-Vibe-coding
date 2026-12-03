@@ -498,7 +498,6 @@ private fun FirstAidCard(
             )
             Spacer(Modifier.height(4.dp))
             Text(
-
                 text = stringResource(R.string.my_apps_diagnosis_first_aid_subtitle),
                 style = MaterialTheme.typography.bodyMedium
             )
