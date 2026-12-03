@@ -51,4 +51,56 @@ class UpdateCheckerTest {
         )
         assertEquals("", UpdateChecker.firstNewsLine("   \n  "))
     }
+
+    // ---- v1.0.12 (البند 243): الفحص المميِّز — الفشل ليس «محدَّثاً» ----
+
+    private fun latestJson(tag: String, apkUrl: String = "https://example.test/app.apk"): String =
+        """{"apps":[{"repo":"-Vibe-coding","tag":"$tag","apkUrl":"$apkUrl","body":"notes"}]}"""
+
+    @Test
+    fun `parse newer version is Available`() {
+        val result = UpdateChecker.parseLatestUpdateResult(latestJson("v99.0.0"))
+        assertTrue(result is UpdateChecker.FetchResult.Available)
+        assertEquals("99.0.0", (result as UpdateChecker.FetchResult.Available).update.version)
+    }
+
+    @Test
+    fun `parse current version is UpToDate not Failed`() {
+        // الرد الصالح بلا إصدار أحدث = محدَّث فعلاً (وليس فشلاً).
+        val result = UpdateChecker.parseLatestUpdateResult(latestJson("v${UpdateChecker.CURRENT_VERSION}"))
+        assertEquals(UpdateChecker.FetchResult.UpToDate, result)
+    }
+
+    @Test
+    fun `parse older version is UpToDate not Failed`() {
+        assertEquals(
+            UpdateChecker.FetchResult.UpToDate,
+            UpdateChecker.parseLatestUpdateResult(latestJson("v0.0.1"))
+        )
+    }
+
+    @Test
+    fun `parse malformed json is Failed not UpToDate`() {
+        assertEquals(UpdateChecker.FetchResult.Failed, UpdateChecker.parseLatestUpdateResult("not json at all"))
+        assertEquals(UpdateChecker.FetchResult.Failed, UpdateChecker.parseLatestUpdateResult("{}"))
+        assertEquals(UpdateChecker.FetchResult.Failed, UpdateChecker.parseLatestUpdateResult("""{"apps":[]}"""))
+    }
+
+    @Test
+    fun `parse response without our repo is Failed not UpToDate`() {
+        val json = """{"apps":[{"repo":"other-app","tag":"v99.0.0","apkUrl":"https://example.test/app.apk","body":""}]}"""
+        assertEquals(UpdateChecker.FetchResult.Failed, UpdateChecker.parseLatestUpdateResult(json))
+    }
+
+    @Test
+    fun `parse blank tag or apk url is Failed not UpToDate`() {
+        assertEquals(
+            UpdateChecker.FetchResult.Failed,
+            UpdateChecker.parseLatestUpdateResult(latestJson("v99.0.0", apkUrl = ""))
+        )
+        assertEquals(
+            UpdateChecker.FetchResult.Failed,
+            UpdateChecker.parseLatestUpdateResult(latestJson("", apkUrl = "https://example.test/app.apk"))
+        )
+    }
 }
