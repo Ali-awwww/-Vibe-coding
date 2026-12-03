@@ -4590,3 +4590,19 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect the workflows triggered by `076b907` to terminal status and read any remaining failing test report. Do not treat earlier successful APK/lint jobs as proof that the unit suite passed.
+
+
+## 2026-12-04 — Invalid Issues emulator artifacts rejected (visual gate remains open)
+
+**Confirmed evidence-pipeline defect**
+- The earlier Issues Pixel 6 workflow `46981634164` reported success, but downloading its artifact `15663940350` showed that both files named `issues-ltr.png` and `issues-rtl.png` were only 63-byte text files containing `run-as: unknown package: com.aistudio.crashintelligence.vyfrip`.
+- The workflow's `test -s` checks accepted these non-empty error messages as screenshots. The UI tests themselves completed, but the uploaded artifacts are not images and provide no visual evidence.
+
+**Correction**
+- Workflow `.github/workflows/issues-emulator.yml` now enables strict shell failure handling, derives the target package from the built debug APK, confirms the package is installed, exports the private files using `adb shell run-as`, and verifies both PNG signatures and a minimum file size before upload.
+- Workflow fix commit: `b51a4cd9c4da0cbae435cf61a50af166d198e8c7`.
+
+**Verification boundary**
+- The old Pixel 6 job's test success is retained as instrumentation-test evidence only; its screenshot artifact is explicitly invalidated.
+- The corrected screenshot-export workflow has not yet produced a new verified artifact. Issues visual review remains BLOCKED pending a fresh run and inspection of actual PNG pixels. Do not count the old artifact as evidence.
+- Issues remains IN_PROGRESS; RTL/LTR rendered review, small-screen/font-scale review and accessibility/TalkBack checks are still outstanding.
