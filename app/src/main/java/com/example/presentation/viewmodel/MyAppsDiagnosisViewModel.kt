@@ -9,12 +9,14 @@ import android.provider.Settings
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.domain.model.AIUsageLog
 import com.example.domain.model.CrashReport
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.domain.repository.AIModelRepository
 import com.example.domain.repository.AuthRepository
 import com.example.domain.repository.CrashRepository
+import com.example.domain.repository.GeminiDailyQuotaExceededException
 import com.example.domain.model.AITaskType
 import com.example.service.MyAppsDiagnosisAccessibilityService
 import com.example.util.bugreport.BugReportDriver
@@ -67,13 +69,22 @@ data class MyAppsDiagnosisUiState(
     val pastedReportText: String = "",
     /** خطوات الإسعافات الأولى التي أكّد المستخدم إتمامها (v1.0.11 ر-4). */
     val firstAidCompletedSteps: Set<FirstAidStep> = emptySet(),
+    /** الحزمة التي تنتمي إليها [firstAidCompletedSteps] (v1.0.13 —
+     * D10/372: خطوات تطبيق لا تُنسخ إلى تقرير تطبيق آخر). */
+    val firstAidStepsPackage: String? = null,
     /**
      * تحذير الصمت (v1.0.11 ر-6): نص البطاقة إن مضت 60 ثانية بلا قراءة
      * صالحة أثناء المراقبة رغم تفعيل الخدمة؛ null إن كانت البيانات تصل.
      */
     val silenceWarningAr: String? = null,
     /** ثواني الصمت الحالية (بلا قراءة صالحة) أثناء المراقبة. */
-    val silenceSeconds: Int = 0
+    val silenceSeconds: Int = 0,
+    /**
+     * عدد تشخيصات اليوم الناجحة (232/ر-8 — v1.0.13): من سجل استخدام
+     * الذكاء الاصطناعي (AIUsageLog) لا من عدّاد جديد — يُعاد عند
+     * منتصف الليل المحلي. 0 قبل تحميل السجل أو بلا مستخدم مسجَّل.
+     */
+    val diagnosesToday: Int = 0
 ) {
     val filteredApps: List<MonitoredAppItem>
         get() = allApps.filter { app ->
@@ -99,6 +110,28 @@ internal fun silenceSecondsFor(blankStreak: Int): Int =
 internal fun silenceWarningAr(seconds: Int): String =
     "المراقبة مفعّلة لكن لا تصل بيانات منذ $seconds ثانية — اللقطات تصل بلا حزمة أمامية مقروءة."
 
+/**
+ * عدد تشخيصات اليوم من سجل استخدام الذكاء الاصطناعي (232/ر-8 —
+ * v1.0.13): سجلات مهمة ROOT_CAUSE_DIAGNOSIS الناجحة منذ بداية اليوم
+ * المحلي (منتصف الليل). خالصة لتُختبر على JVM مباشرة.
+ * قيد موثّق: السجل يُقرأ عبر getRecentUsageLogs (آخر 100 سجل) —
+ * فيوم بأكثر من 100 استدعاء ذكاء اصطناعي يُقلَّل عدّه؛ عملياً
+ * مستحيل للتشخيصات، والعدّاد إعلامي لا رقابي. والمحاولات الفاشلة
+ * (بلا تشخيص مسلَّم) لا تُحسب — العدّاد عدّاد تشخيصات لا محاولات.
+ */
+internal fun diagnosesToday(logs: List<AIUsageLog>, nowMs: Long): Int {
+    val calendar = java.util.Calendar.getInstance()
+    calendar.timeInMillis = nowMs
+    calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
+    calendar.set(java.util.Calendar.MINUTE, 0)
+    calendar.set(java.util.Calendar.SECOND, 0)
+    calendar.set(java.util.Calendar.MILLISECOND, 0)
+    val startOfDayMs = calendar.timeInMillis
+    return logs.count {
+        it.taskType == AITaskType.ROOT_CAUSE_DIAGNOSIS && it.isSuccess && it.timestamp >= startOfDayMs
+    }
+}
+
 /** يمسح بطاقة الصمت وعدّادها (D9) — عند عودة البيانات أو انتهاء التشخيص. */
 internal fun MyAppsDiagnosisUiState.withoutSilence(): MyAppsDiagnosisUiState =
     copy(silenceWarningAr = null, silenceSeconds = 0)
@@ -116,6 +149,29 @@ internal fun MyAppsDiagnosisUiState.withoutSilence(): MyAppsDiagnosisUiState =
  * - يمسح بطاقة الصمت (D9): لا تبقى «لا تصل بيانات» على شاشة DONE.
  * - ينسخ خطوات الإسعافات المكتملة إلى التقرير النهائي (D10).
  */
+/**
+ * نطاق خطوات الإسعافات بهدف التشخيص (v1.0.13 — D10/372): خطوات
+ * التطبيق السابق لا تُنسخ إلى تقرير تطبيق آخر. إعادة تشخيص الهدف
+ * نفسه تُبقي الخطوات (زر «جرّبتها — أعد التشخيص»)؛ وهدف جديد يبدأ
+ * بقائمة فارغة. خالصة لتُختبر على JVM مباشرة. النطاق يُطبَّق عند
+ * بدء التشخيص (startDiagnosis) لا عند اختيار التطبيق — فاختيار
+ * تطبيق ثم العودة إلى السابق قبل التشخيص لا يمحو خطواته.
+ */
+internal fun MyAppsDiagnosisUiState.withFirstAidScopedTo(targetPackage: String): MyAppsDiagnosisUiState =
+    when {
+        // خطوات بلا وسم (سُجلت قبل أي تشخيص) يعتمدها أول هدف يُشخَّص.
+        firstAidStepsPackage == null -> copy(firstAidStepsPackage = targetPackage)
+        firstAidStepsPackage == targetPackage -> this
+        else -> copy(firstAidCompletedSteps = emptySet(), firstAidStepsPackage = targetPackage)
+    }
+
+/** الحزمة الحالية من وجهة نظر خطوات الإسعافات: هدف آخر تقرير، أو المختار، أو المدخول. */
+internal fun MyAppsDiagnosisUiState.firstAidCurrentPackage(): String? =
+    latestReport?.target?.packageName
+        ?: pendingConfirmationReport?.target?.packageName
+        ?: selectedPackage
+        ?: packageInput.trim().takeIf { it.isNotBlank() }
+
 internal fun MyAppsDiagnosisUiState.withDiagnosisDone(
     report: DiagnosisReport
 ): MyAppsDiagnosisUiState {
@@ -166,10 +222,29 @@ class MyAppsDiagnosisViewModel(
 
     private var diagnosisJob: Job? = null
     private var confirmationDeferred: CompletableDeferred<Boolean>? = null
+    private var usageLogsJob: Job? = null
 
     init {
         refreshAccessibilityState()
         loadInstalledApps()
+        observeUsageLogs()
+    }
+
+    /**
+     * يراقب سجل استخدام الذكاء الاصطناعي لعدّاد «تشخيصات اليوم»
+     * (232/ر-8 — v1.0.13): كل سجل تشخيص ناجح جديد يرفع العدّاد
+     * تلقائياً عبر التدفق. بلا مستخدم مسجَّل يبقى العدّاد 0؛ وتُعاد
+     * المراقبة عند بدء كل تشخيص (startDiagnosis) في حال سجّل
+     * المستخدم دخوله بعد إنشاء الشاشة.
+     */
+    private fun observeUsageLogs() {
+        val userId = authRepository.getCurrentUserSync()?.id ?: return
+        usageLogsJob?.cancel()
+        usageLogsJob = viewModelScope.launch {
+            aiModelRepository.getRecentUsageLogs(userId).collect { logs ->
+                _state.update { it.copy(diagnosesToday = diagnosesToday(logs, System.currentTimeMillis())) }
+            }
+        }
     }
 
     /** هل خدمة إمكانية الوصول الخاصة بالتشخيص مفعّلة في النظام؟ */
@@ -275,8 +350,13 @@ class MyAppsDiagnosisViewModel(
             return
         }
         val target = resolveTarget() ?: return
+        observeUsageLogs()
         _state.update {
-            it.copy(
+            // v1.0.13 (D10/372): نطاق خطوات الإسعافات بهدف التشخيص —
+            // إعادة تشخيص الهدف نفسه تُبقي الخطوات (زر «جرّبتها —
+            // أعد التشخيص»)، وهدف جديد يبدأ بقائمة فارغة فلا تُنسخ
+            // خطوات التطبيق السابق إلى تقريره.
+            it.withFirstAidScopedTo(target.packageName).copy(
                 phase = DiagnosisPhase.RUNNING,
                 progressText = "جارٍ فتح «${target.label}»…",
                 elapsedSeconds = 0,
@@ -285,10 +365,6 @@ class MyAppsDiagnosisViewModel(
                 statusMessage = null,
                 silenceWarningAr = null,
                 silenceSeconds = 0
-                // D10: لا تُمسح firstAidCompletedSteps هنا — خطوات
-                // الإسعافات المجرّبة تُحمل إلى التشخيص الجديد (زر
-                // «جرّبتها — أعد التشخيص» يعيد التشخيص بعدها تحديداً)،
-                // وتُنسخ إلى التقرير النهائي عند اكتماله.
             )
         }
         diagnosisJob = viewModelScope.launch {
@@ -541,7 +617,8 @@ class MyAppsDiagnosisViewModel(
         BugReportInbox.postText(text)
     }
 
-    /** يحلّل نص التقرير بـ Gemini ويحفظ العطل المشخَّص كـ CrashReport. */
+
+/** يحلّل نص التقرير بـ Gemini ويحفظ العطل المشخَّص كـ CrashReport. */
     private suspend fun analyzeAndStore(
         preliminary: DiagnosisReport,
         reportText: String
@@ -552,23 +629,7 @@ class MyAppsDiagnosisViewModel(
         val extraction = extractCrash(reportText, preliminary.target.packageName)
         val crashSection = extraction.section
         val uid = authRepository.getCurrentUserSync()?.id.orEmpty()
-        val prompt = buildString {
-            appendLine("حلّل تقرير الأخطاء التالي لتطبيق أندرويد وحدّد سبب توقفه.")
-            appendLine("التطبيق: ${preliminary.target.label} (${preliminary.target.packageName})")
-            appendLine("إصدار التطبيق: ${preliminary.target.versionName ?: "غير معروف"}")
-            // v1.0.11 (ر-5): مرّر نوع التوقف المنضبط لا نصاً حراً فقط،
-            // حتى لا يُحلَّل التجمّد كانهيار كودي.
-            appendLine("نوع التوقف: ${preliminary.outcome.name} — ${preliminary.outcome.labelAr}")
-            if (preliminary.outcome == DiagnosisOutcome.ANR) {
-                appendLine("تنبيه: هذا تجمّد (ANR) لا انهيار Java — لا تبحث عن FATAL EXCEPTION؛ السبب المرجح عمل طويل على الخيط الرئيسي أو انتظار مورد، والاقتراح يجب أن يناسب التجمّد (تحديث، تحرير مساحة، إغلاق تطبيقات ثقيلة).")
-            }
-            appendLine("النتيجة أثناء المراقبة: ${preliminary.outcome.labelAr}")
-            appendLine()
-            appendLine("مقطع الانهيار من التقرير:")
-            appendLine(crashSection)
-            appendLine()
-            appendLine("أعد بالعربية: نوع الاستثناء، الرسالة، السبب المرجح بجملة أو جملتين، واقتراح إصلاح واحد عملي للمطور.")
-        }
+        val prompt = buildMyAppsDiagnosisPrompt(preliminary.target, preliminary.outcome, crashSection)
         val analysis = try {
             val (_, response) = aiModelRepository.generateWithFirebaseAiChain(
                 userId = uid,
@@ -580,6 +641,11 @@ class MyAppsDiagnosisViewModel(
             response
         } catch (e: CancellationException) {
             throw e
+        } catch (e: GeminiDailyQuotaExceededException) {
+            // v1.0.13 (232/ر-8): نفاد الحصة ليس فشلاً مبهماً — التقرير
+            // نفسه محفوظ، وخطوات الإسعافات الأولى تعمل دون Gemini.
+            Log.e(TAG, "Gemini daily quota exhausted", e)
+            "تم استنفاد الحصة اليومية لـ Gemini — لن يُحلَّل هذا التقرير تلقائياً، لكن خطوات الإسعافات الأولى ما زالت تعمل دون Gemini."
         } catch (e: Exception) {
             Log.e(TAG, "Gemini analysis failed", e)
             ""
@@ -718,11 +784,22 @@ class MyAppsDiagnosisViewModel(
     // ---- الإسعافات الأولى (v1.0.11 ر-4) ----
 
     fun markFirstAidStepDone(step: FirstAidStep) {
-        _state.update { it.copy(firstAidCompletedSteps = it.firstAidCompletedSteps + step) }
+        _state.update {
+            // v1.0.13 (D10/372): وسم الخطوة بهدفها الحالي، وتنقيتها
+            // إن كان الهدف الحالي غير هدف الخطوات المسجلة — فلا تختلط
+            // خطوات تطبيقين في تقرير واحد.
+            val pkg = it.firstAidCurrentPackage()
+            val scoped = if (pkg != null) it.withFirstAidScopedTo(pkg) else it
+            scoped.copy(firstAidCompletedSteps = scoped.firstAidCompletedSteps + step)
+        }
     }
 
     fun unmarkFirstAidStep(step: FirstAidStep) {
-        _state.update { it.copy(firstAidCompletedSteps = it.firstAidCompletedSteps - step) }
+        _state.update {
+            val pkg = it.firstAidCurrentPackage()
+            val scoped = if (pkg != null) it.withFirstAidScopedTo(pkg) else it
+            scoped.copy(firstAidCompletedSteps = scoped.firstAidCompletedSteps - step)
+        }
     }
 
     /** يفتح صفحة التطبيق في إعدادات النظام (للإيقاف الإجباري ومسح الذاكرة/البيانات). */
@@ -926,6 +1003,11 @@ class MyAppsDiagnosisViewModel(
  *   tombstoneAttributionEnd وفرع SIGSEGV وقطع المرساة التالية
  *   (findNextCrashAnchorIndex) وقاعدة N1 تعرف الصيغتين معاً.
  *   كتلة بلا أي سطر إشارة تبقى حداً موثقاً (النافذة الكاملة).
+ *
+ * v1.0.13 (R2-D4): نافذة ما قبل العطل تُقصّ عند كتلة العطل السابقة
+ * (previousCrashBlockEnd) — فالمقطع الكامل بلا نص عطل آخر حين يقع
+ * العطلان ضمن 50 سطراً؛ وبلا مرساة سابقة تُحفظ الـ 50 سطراً كاملة.
+ * ومقطع PACKAGE يُقصّ إلى سطر المرساة حين يحوي سياقه مرساة عطل أخرى.
  */
 internal fun extractCrashSection(reportText: String, packageName: String): String =
     extractCrash(reportText, packageName).section
@@ -954,10 +1036,26 @@ internal fun extractCrash(reportText: String, packageName: String): CrashExtract
         // D3: بلا مرساة للهدف يُعاد النص بلا مرساة هدف (مقتطعاً إلى السقف).
         return CrashExtraction(reportText.take(max), -1, CrashAnchorKind.NONE)
     }
+    val anchorKind = crashAnchorKindAt(reportText, anchorIndex)
     val start0 = startOfLineUpTo50LinesBefore(reportText, anchorIndex)
+    // v1.0.13 (R2-D4): قصّ نافذة السياق عند كتلة العطل السابقة — فلا
+    // يتسرب نص عطل تطبيق آخر إلى المقطع حين يقع العطلان ضمن 50 سطراً.
+    // القاعدة حرفياً «ابدأ عند المرساة السابقة» تُبقي سطر إشارة الآخر
+    // نفسه (وفيه عنوان الخطأ) داخل المقطع، فالمطبَّق هنا: ابدأ بعد
+    // نهاية كتلة العطل السابقة (previousCrashBlockEnd) — وفي الحالة
+    // الشائعة (بلا مرساة سابقة) تُحفظ الـ 50 سطراً كاملة كما كانت.
+    var start = maxOf(start0, previousCrashBlockEnd(reportText, anchorIndex, anchorKind))
+    // v1.0.13 (R2-D4 secondary): مرساة PACKAGE بلا عطل للهدف أصلاً —
+    // فما قبلها سياق لا عطل؛ فإن حوى السياق مرساة عطل أخرى (سطر إشارة
+    // مثلاً) يُقصّ إلى سطر المرساة نفسه، فيبقى المقطع نظيفاً من نص
+    // العطل الآخر كلياً (C2b/V3). بلا مرساة سابقة تُحفظ الـ 50 سطراً.
+    if (anchorKind == CrashAnchorKind.PACKAGE &&
+        preContextContainsCrashAnchor(reportText, start0, anchorIndex)
+    ) {
+        start = lineStartOf(reportText, anchorIndex)
+    }
     // D1: اقتطاع عند أول مرساة عطل تالية بعد المرساة المختارة.
     val nextAnchor = findNextCrashAnchorIndex(reportText, anchorIndex)
-    val anchorKind = crashAnchorKindAt(reportText, anchorIndex)
     var end = (anchorIndex + max).coerceAtMost(reportText.length)
     if (nextAnchor >= 0) end = minOf(end, nextAnchor)
     // N1 (v1.0.12): إن كانت المرساة المختارة tombstone وكانت المرساة
@@ -978,8 +1076,8 @@ internal fun extractCrash(reportText: String, packageName: String): CrashExtract
     }
     // D8: نافذة الـ 50 سطراً قبل المرساة تُضاف فوق السقف — قلّصها (دون
     // تجاوز المرساة نفسها، فهي دائماً ضمن السقف من النهاية) حتى لا
-    // يتجاوز الناتج MAX_ANALYSIS_CHARS أبداً.
-    var start = start0
+    // يتجاوز الناتج MAX_ANALYSIS_CHARS أبداً. (start هنا بعد قصّ
+    // R2-D4 أعلاه، فالتقليص يبدأ منه لا من start0.)
     if (end - start > max) start = (end - max).coerceAtMost(anchorIndex)
     return CrashExtraction(
         section = reportText.substring(start, end),
@@ -1100,13 +1198,37 @@ private val SIGNAL_LINE = Regex("(?:Fatal )?signal \\d+ \\([A-Z]+\\)")
 private val SIGSEGV_SIGNAL_LINE = Regex("(?:Fatal )?signal 11 \\(SIGSEGV\\)")
 
 /**
- * أول سطر إشارة يبدأ في [from, endLimit)؛ -1 إن لم يوجد. (R2-D1.)
- * بلا تقييد بداية سطر — كما كان بحث «Fatal signal» الحرفي — فسطر
- * logcat يحمل السطر بعد بادئة («A/libc: Fatal signal ...»).
+ * هل يبدأ سطر إشارة صالح عند [matchStart]؟ (v1.0.13 F3-D1 — نفس قاعدة
+ * indexOfAnrAnchor): بداية السطر، أو بعد بادئة logcat كاملة (مختصرة أو
+ * threadtime). سطر سجل عادي يذكر العبارة («user reported signal 11
+ * (SIGSEGV) seen in ...») ليس سطر إشارة — فقبل هذا التقييد كان يُعامل
+ * مرساة SIGSEGV زائفة حين تقع العبارة والحزمة في سطر واحد (C-c2).
+ * سطور الإشارة الحقيقية تقع في بداية السطر (tombstone debuggerd) أو
+ * بعد بادئة logcat («A/libc: Fatal signal …») فلا يمسّها التضييق.
+ */
+internal fun isSignalLineStart(text: String, matchStart: Int): Boolean {
+    if (matchStart == 0 || text[matchStart - 1] == '\n') return true
+    val lineStart = text.lastIndexOf('\n', matchStart - 1) + 1
+    val before = text.substring(lineStart, matchStart)
+    return LOGCAT_BRIEF_PREFIX.matchEntire(before) != null ||
+        LOGCAT_THREADTIME_PREFIX.matchEntire(before) != null
+}
+
+/**
+ * أول سطر إشارة صالح يبدأ في [from, endLimit)؛ -1 إن لم يوجد. (R2-D1؛
+ * v1.0.13 F3-D1: بلا تقييد بداية سطر كان أي ذكر للعبارة في سطر سجل
+ * مرساةً — الآن بداية السطر أو بعد بادئة logcat كاملة فقط، كما في
+ * indexOfAnrAnchor.)
  */
 internal fun indexOfSignalLine(text: String, from: Int, endLimit: Int): Int {
-    val match = SIGNAL_LINE.find(text, from) ?: return -1
-    return match.range.first.takeIf { it < endLimit } ?: -1
+    var match = SIGNAL_LINE.find(text, from)
+    while (match != null) {
+        val start = match.range.first
+        if (start >= endLimit) return -1
+        if (isSignalLineStart(text, start)) return start
+        match = match.next()
+    }
+    return -1
 }
 
 /** هل يبدأ سطر إشارة (بأي صيغة) عند [index]؟ (R2-D1؛ لقاعدة N1.) */
@@ -1127,6 +1249,9 @@ internal fun isSignalLineAt(text: String, index: Int): Boolean {
  * (يحافظ على السلوك الحالي لكتلة tombstone بلا إشارة — وهي في
  * التقارير الحقيقية لا توجد: الإشارة جزء إلزامي من tombstone،
  * بصيغة debuggerd «signal 11 (SIGSEGV)»).
+ * v1.0.13 (C1): هذا الاحتياطي يخص نهاية النافذة فقط (لقصّ R2-D4) —
+ * أما الإسناد نفسه لكتلة بلا إشارة فصار سطر الاسم + سطور pc فقط
+ * (tombstoneBlockMentionsPackageWithoutSignal)، لا النافذة الكاملة.
  *
  * لماذا: سطر سجل عابر بعد التتبع — مثل
  * «I/ActivityManager: Start proc <target>» — كان يكفي وحده ليُسند
@@ -1159,6 +1284,31 @@ private fun isBacktraceLine(line: String): Boolean {
     val digits = afterHash.takeWhile { it.isDigit() }
     if (digits.isEmpty()) return false
     return afterHash.drop(digits.length).trimStart().startsWith("pc")
+}
+
+/**
+ * هل تذكر كتلة tombstone بلا سطر إشارة [packageName] في دليلها وحده
+ * (C1 — v1.0.13)؟ الدليل سطر الاسم («pid: …, name: <الحزمة>») وسطور
+ * التتبع («#NN pc …») فقط — أي سطر آخر في الكتلة (سطر سجل عابر يذكر
+ * الحزمة، خريطة ذاكرة) ليس دليلاً، فلا يُسند عطل الآخر إلى الهدف.
+ */
+internal fun tombstoneBlockMentionsPackageWithoutSignal(
+    reportText: String,
+    blockStart: Int,
+    blockEnd: Int,
+    packageName: String
+): Boolean {
+    var lineStart = blockStart
+    while (lineStart < blockEnd) {
+        val nl = reportText.indexOf('\n', lineStart)
+        val lineEnd = if (nl < 0 || nl >= blockEnd) blockEnd else nl
+        val line = reportText.substring(lineStart, lineEnd)
+        val isEvidence = line.contains("name:") || isBacktraceLine(line)
+        if (isEvidence && line.contains(packageName)) return true
+        if (lineEnd >= blockEnd) break
+        lineStart = lineEnd + 1
+    }
+    return false
 }
 
 /** رأس استثناء: اسم منقّط ينتهي بـ Exception/Error مع رسالة اختيارية. */
@@ -1276,6 +1426,12 @@ private fun findCrashAnchorIndex(reportText: String, packageName: String): Int {
     while (true) {
         val match = SIGSEGV_SIGNAL_LINE.find(reportText, searchFrom) ?: break
         val sigsegv = match.range.first
+        searchFrom = match.range.last + 1
+        // F3-D1 (v1.0.13): العبارة في منتصف سطر سجل عادي («user
+        // reported signal 11 (SIGSEGV) seen in ...») ليست سطر إشارة —
+        // تُتخطى هنا كما في indexOfSignalLine، فلا تُحتسب مرساةً ولا
+        // «أول إشارة» للرجوع مع حزمة فارغة.
+        if (!isSignalLineStart(reportText, sigsegv)) continue
         if (firstSigsegv < 0) firstSigsegv = sigsegv
         val blockEnd = findNextCrashAnchorIndex(reportText, sigsegv)
             .takeIf { it >= 0 } ?: (sigsegv + 4000).coerceAtMost(reportText.length)
@@ -1283,23 +1439,36 @@ private fun findCrashAnchorIndex(reportText: String, packageName: String): Int {
         if (packageName.isNotBlank() &&
             reportText.substring(sigsegv, evidenceEnd).contains(packageName)
         ) return sigsegv
-        searchFrom = match.range.last + 1
     }
     if (firstSigsegv >= 0 && packageName.isBlank()) return firstSigsegv
-    var tombstone = reportText.indexOf("*** *** ***")
+    // v1.0.13: رأس tombstone يُبحث في بداية سطر فقط
+    // (nextTombstoneHeaderIndex) — فالبحث الحرفي كان يطابق داخل سطر
+    // النجوم نفسه كل 4 أحرف، فيرسو المرساة في منتصف السطر (52 لا 0)
+    // ويحسب نهاية كتلة من هناك؛ والقاعدة نفسها لنهاية الكتلة
+    // والتقدم إلى الرأس التالي.
+    var tombstone = nextTombstoneHeaderIndex(reportText, 0)
     var firstTombstone = -1
     while (tombstone >= 0) {
         if (firstTombstone < 0) firstTombstone = tombstone
-        val blockEnd = reportText.indexOf("*** *** ***", tombstone + 1)
+        val blockEnd = nextTombstoneHeaderIndex(reportText, tombstone + 1)
             .takeIf { it >= 0 } ?: (tombstone + 4000).coerceAtMost(reportText.length)
         // D1 (جولة إصلاح ثانية): الدليل مقصور على سطور الكتلة
         // المعرِّفة (رأس + سطر الاسم + سطر الإشارة + سطور التتبع) —
         // سطر سجل عابر بعد التتبع لا يُسند الكتلة إلى الهدف (V3).
-        val evidenceEnd = tombstoneAttributionEnd(reportText, tombstone, blockEnd)
-        if (packageName.isNotBlank() &&
+        // C1 (v1.0.13): كتلة بلا سطر إشارة بأي صيغة — الدليل سطر
+        // الاسم + سطور pc فقط (tombstoneBlockMentionsPackageWithoutSignal)،
+        // لا النافذة الكاملة: وإلا أسند ذكر عابر للهدف داخل الكتلة
+        // عطلَ الآخر إليه. tombstone حقيقي يحمل إشارة إلزاماً، فلا
+        // مدخل حقيقي يتأثر بهذا التقييد.
+        val hasSignal = indexOfSignalLine(reportText, tombstone, blockEnd) >= 0
+        val attributed = if (hasSignal) {
+            val evidenceEnd = tombstoneAttributionEnd(reportText, tombstone, blockEnd)
             reportText.substring(tombstone, evidenceEnd).contains(packageName)
-        ) return tombstone
-        tombstone = reportText.indexOf("*** *** ***", tombstone + 1)
+        } else {
+            tombstoneBlockMentionsPackageWithoutSignal(reportText, tombstone, blockEnd, packageName)
+        }
+        if (packageName.isNotBlank() && attributed) return tombstone
+        tombstone = nextTombstoneHeaderIndex(reportText, tombstone + 1)
     }
     if (firstTombstone >= 0 && packageName.isBlank()) return firstTombstone
     if (packageName.isNotBlank()) {
@@ -1314,6 +1483,146 @@ private fun findCrashAnchorIndex(reportText: String, packageName: String): Int {
         if (pkg >= 0) return pkg
     }
     return -1
+}
+
+/** بداية السطر الذي يحوي الموضع [index] (أول حرف بعد '\n' السابق، أو 0). */
+internal fun lineStartOf(text: String, index: Int): Int {
+    if (index <= 0) return 0
+    return text.lastIndexOf('\n', index - 1) + 1
+}
+
+/**
+ * آخر مرساة عطل تبدأ قبل [limit] (v1.0.13 R2-D4): أي من «FATAL EXCEPTION»
+ * و«*** *** ***» وسطر إشارة صالح (F3-D1) و«ANR in » صالح (N3/F7)؛
+ * -1 إن لم يوجد. مرساة PACKAGE (ذكر الحزمة وحده) ليست مرساة عطل
+ * فلا تُحسب.
+ */
+internal fun findPreviousCrashAnchorIndex(text: String, limit: Int): Int {
+    if (limit <= 0) return -1
+    var prev = -1
+    val fatal = text.lastIndexOf("FATAL EXCEPTION", limit - 1).takeIf { it >= 0 }
+    if (fatal != null) prev = maxOf(prev, fatal)
+    // v1.0.13: النجوم تُبحث برأس سطر فقط (nextTombstoneHeaderIndex) —
+    // فالبحث الحرفي كان يعيد تكراراً داخل سطر النجوم نفسه (كل 4 أحرف)
+    // لا بداية السطر، فيحسب نهاية كتلة سابقة خاطئة ويقصّ المقطع من
+    // منتصف سطر النجوم (F4: المرساة 52 لا 0).
+    var stars = nextTombstoneHeaderIndex(text, 0)
+    while (stars >= 0 && stars < limit) {
+        prev = maxOf(prev, stars)
+        stars = nextTombstoneHeaderIndex(text, stars + 1)
+    }
+    var match = SIGNAL_LINE.find(text, 0)
+    while (match != null && match.range.first < limit) {
+        if (isSignalLineStart(text, match.range.first)) prev = maxOf(prev, match.range.first)
+        match = match.next()
+    }
+    var anr = indexOfAnrAnchor(text, 0)
+    while (anr >= 0 && anr < limit) {
+        prev = maxOf(prev, anr)
+        anr = indexOfAnrAnchor(text, anr + 1)
+    }
+    return prev
+}
+
+/**
+ * أول رأس tombstone («*** *** ***») يبدأ في بداية سطر عند/بعد [from]؛
+ * -1 إن لم يوجد. (v1.0.13: البحث الحرفي عن السلسلة كان يطابق داخل
+ * سطر النجوم نفسه كل 4 أحرف — فيرسو المرساة في منتصف السطر (52 لا 0)
+ * ويحسب نهاية الكتلة من هناك؛ فقبل القصّ كان المقطع كاملاً فلم
+ * يظهر الخلل، وبعد قصّ R2-D4 صار المقطع يبدأ من منتصف السطر.
+ * رأس tombstone حقيقي يبدأ سطراً دائماً.)
+ */
+internal fun nextTombstoneHeaderIndex(text: String, from: Int): Int {
+    var idx = text.indexOf("*** *** ***", from)
+    while (idx >= 0) {
+        if (idx == 0 || text[idx - 1] == '\n') return idx
+        idx = text.indexOf("*** *** ***", idx + 1)
+    }
+    return -1
+}
+
+/** هل يحوي [text] مرساة عطل في [from, to)؟ (لقصّ PACKAGE الثانوي.) */
+internal fun preContextContainsCrashAnchor(text: String, from: Int, to: Int): Boolean {
+    if (from >= to) return false
+    return findPreviousCrashAnchorIndex(text, to) >= from
+}
+
+/**
+ * نهاية كتلة العطل التي تبدأ عند [blockAnchor] (v1.0.13 R2-D4) — حيث
+ * تنتهي الكتلة لا حيث تبدأ: سطر الإشارة + سطور التتبع لكتلة tombstone،
+ * وآخر سطر كتلة متصلة لـ FATAL، ونهاية سطر ANR نفسه. تُقصّ عند [cap]
+ * (موضع مرساة الهدف) فلا تتجاوزها أبداً.
+ */
+internal fun crashBlockEnd(text: String, blockAnchor: Int, cap: Int): Int {
+    if (blockAnchor < 0 || blockAnchor >= cap) return cap
+    return when {
+        text.startsWith("FATAL EXCEPTION", blockAnchor) -> {
+            var lineStart = blockAnchor
+            while (lineStart < cap) {
+                val nl = text.indexOf('\n', lineStart)
+                val lineEnd = if (nl < 0 || nl >= cap) cap else nl
+                val line = text.substring(lineStart, lineEnd)
+                if (lineStart != blockAnchor && !isFatalBlockLine(line)) return lineStart
+                if (lineEnd >= cap) return cap
+                lineStart = lineEnd + 1
+            }
+            cap
+        }
+        text.startsWith("*** *** ***", blockAnchor) || isSignalLineAt(text, blockAnchor) -> {
+            // tombstoneAttributionEnd: نهاية آخر سطر تتبع يلي الإشارة، أو
+            // نهاية الكتلة حين لا إشارة فيها (C1) — وفي الحالتين ≤ cap.
+            tombstoneAttributionEnd(text, blockAnchor, cap)
+        }
+        text.startsWith("ANR in ", blockAnchor) -> {
+            val nl = text.indexOf('\n', blockAnchor)
+            if (nl < 0 || nl >= cap) cap else nl + 1
+        }
+        else -> cap
+    }
+}
+
+/**
+ * نهاية آخر كتلة عطل تنتهي قبل مرساة الهدف [anchorIndex] (v1.0.13
+ * R2-D4)، أو 0 إن لم توجد كتلة سابقة — فيُحفظ السياق كاملاً.
+ * تُتخطى مرساة «***» التي تفتح tombstone مرساة SIGSEGV نفسها
+ * (إشارتها هي المرساة، ولا سطر تتبع بينهما): فقصّ السياق عندها كان
+ * سيحذف رأس كتلة الهدف وسطر اسمها من المقطع (شكل B2/F6). والتمييز
+ * عن كتلة أخرى بلا إشارة: سطر تتبع («#NN pc») بين «***» والمرساة
+ * يثبت أنها كتلة أخرى مكتملة، فلا تُتخطى.
+ */
+internal fun previousCrashBlockEnd(
+    text: String,
+    anchorIndex: Int,
+    anchorKind: CrashAnchorKind
+): Int {
+    var searchLimit = anchorIndex
+    while (true) {
+        val prev = findPreviousCrashAnchorIndex(text, searchLimit)
+        if (prev < 0) return 0
+        if (anchorKind == CrashAnchorKind.SIGSEGV &&
+            text.startsWith("*** *** ***", prev) &&
+            indexOfSignalLine(text, prev, anchorIndex) < 0 &&
+            isSignalLineAt(text, anchorIndex) &&
+            !hasBacktraceLineBetween(text, prev, anchorIndex)
+        ) {
+            searchLimit = prev
+            continue
+        }
+        return crashBlockEnd(text, prev, anchorIndex)
+    }
+}
+
+/** هل يوجد سطر تتبع («#NN pc») في [from, to)؟ */
+private fun hasBacktraceLineBetween(text: String, from: Int, to: Int): Boolean {
+    var lineStart = from
+    while (lineStart < to) {
+        val nl = text.indexOf('\n', lineStart)
+        val lineEnd = if (nl < 0 || nl >= to) to else nl
+        if (isBacktraceLine(text.substring(lineStart, lineEnd))) return true
+        if (lineEnd >= to) break
+        lineStart = lineEnd + 1
+    }
+    return false
 }
 
 /** بداية السطر الذي يبعد حتى 50 سطراً قبل موضع المرساة (0 إن كان النص أقصر). */
@@ -1361,10 +1670,101 @@ private fun extractExceptionTypeFromAnchor(
         CrashAnchorKind.ANR -> "ANR"
         CrashAnchorKind.FATAL -> {
             val after = section.substring(anchorOffset)
-            val match = Regex("""(?m)^(?:FATAL EXCEPTION.*\n)?\s*([A-Za-z0-9_.$]+(?:Exception|Error))\b""")
+            // v1.0.13: سطر الاستثناء قد يحمل بادئة logcat (مختصرة أو
+            // threadtime) — تُتخطى قبل اسم النوع، وإلا عاد null
+            // للحالات المختصرة (قيد سابق موثّق في مراجعة v1.0.12 §1.2).
+            val prefix = "(?:${LOGCAT_BRIEF_PREFIX.pattern}|${LOGCAT_THREADTIME_PREFIX.pattern})?"
+            val match = Regex("""(?m)^(?:FATAL EXCEPTION.*\n)?$prefix\s*([A-Za-z0-9_.$]+(?:Exception|Error))\b""")
                 .find(after)
             match?.groupValues?.getOrNull(1)
         }
         CrashAnchorKind.PACKAGE, CrashAnchorKind.NONE -> null
     }
 }
+
+/**
+ * يبني مطالبة تحليل Gemini من هدف التشخيص ونتيجته ومقطع الانهيار
+ * (371 — v1.0.13). خالصة لتُختبر على JVM مباشرة. المقطع يُنقَّى من
+ * الأسرار داخل الباني نفسه (scrubSecretsFromCrashSection) — فأي
+ * مستدعٍ للباني يرسل نصاً منقّى حتماً، لا بذاكرة المستدعي.
+ * المقطع المخزَّن محلياً (CrashReport.stackTrace) يبقى خاماً كما كان —
+ * التنقية هنا لبوابة الخروج إلى Gemini فقط.
+ */
+internal fun buildMyAppsDiagnosisPrompt(
+target: DiagnosisTarget,
+outcome: DiagnosisOutcome,
+crashSection: String
+): String = buildString {
+appendLine("حلّل تقرير الأخطاء التالي لتطبيق أندرويد وحدّد سبب توقفه.")
+appendLine("التطبيق: ${target.label} (${target.packageName})")
+appendLine("إصدار التطبيق: ${target.versionName ?: "غير معروف"}")
+// v1.0.11 (ر-5): مرّر نوع التوقف المنضبط لا نصاً حراً فقط،
+// حتى لا يُحلَّل التجمّد كانهيار كودي.
+appendLine("نوع التوقف: ${outcome.name} — ${outcome.labelAr}")
+if (outcome == DiagnosisOutcome.ANR) {
+    appendLine("تنبيه: هذا تجمّد (ANR) لا انهيار Java — لا تبحث عن FATAL EXCEPTION؛ السبب المرجح عمل طويل على الخيط الرئيسي أو انتظار مورد، والاقتراح يجب أن يناسب التجمّد (تحديث، تحرير مساحة، إغلاق تطبيقات ثقيلة).")
+}
+appendLine("النتيجة أثناء المراقبة: ${outcome.labelAr}")
+appendLine()
+appendLine("مقطع الانهيار من التقرير:")
+appendLine(scrubSecretsFromCrashSection(crashSection))
+appendLine()
+appendLine("أعد بالعربية: نوع الاستثناء، الرسالة، السبب المرجح بجملة أو جملتين، واقتراح إصلاح واحد عملي للمطور.")
+}
+
+/**
+ * تنقية أسرار من مقطع عطل قبل إرساله إلى Gemini (371 — v1.0.13، ج10).
+ * مجموعة الأنماط منسوخة من TeamGovernanceEngineImpl.maskSecrets
+ * (المنقّي المستخدم في مسارات فرق الوكلاء) + نمط إضافي واحد لرموز
+ * الاستعلام في الروابط («?token=…» القصيرة التي لا يمسكها نمط
+ * «token:=» العام — عتبته 25 حرفاً). القرار: منقّ خفيف مستقل هنا بدل
+ * حقن TeamGovernanceEngine — فالحاكم يحتاج AIModelTeamRepository
+ * (Room) وسياق فرق كامل لا علاقة له بتشخيص «تطبيقاتي»، ولأن الدالة
+ * خالصة تُختبر على JVM مباشرة بلا Android/Room. الثمن: مجموعتا أنماط
+ * (هنا وفي الحاكم) يجب مزامنتهما يدوياً عند أي إضافة.
+ *
+ * التغطية: Bearer، و«api_key»/«secret»/«token» مع «:» أو «=» —
+ * بما فيها الصيغة JSON المقتبسة («"api_key": "…"») والصيغة المكتوبة
+ * بمسافات («apiKey = …») بعد جولة الإصلاح (حاجب QA ‏D-D2 / مراجعة F2:
+ * الأنماط تقبل الآن علامة اقتباس اختيارية ومسافات قبل الفاصل) —
+ * بعتبة 20+ حرفاً لـ api_key/secret و25+ لـ token، ومفاتيح Google
+ * (AIzaSy…) وOpenRouter (sk-or-v1-…)، ورموز الاستعلام في الروابط
+ * (8+ أحرف). ما لا يغطيه (حدود موثّقة، لا ادعاء تغطية كاملة):
+ * كلمات مرور («password=…» وBasic auth في الروابط)، ورموز قصيرة
+ * (أقل من 20 حرفاً لـ api_key/secret، وأقل من 25 لـ token خارج
+ * الروابط، وأقل من 8 في الروابط)، وصيغ مفاتيح مزودين أخرى (ghp_…،
+ * xoxb-…، AKIA…)، وJWT عارٍ بلا تسمية «token»، وbase64 عارٍ بلا اسم
+ * مفتاح، واسم مفتاح منقسم عبر سطر («api_\nkey=…» — D-D4b)، وقيم
+ * تحوي أحرفاً خارج مجموعة الالتقاط (نقطة «.» في قيمة api_key/secret
+ * أو «+»/«/» في قيمة base64-الشكل: يُنقَّى الجزء الأول المطابق فقط
+ * وقد يتسرب ذيل قصير — مثبَت بمسبار FR-5). أي صيغة جديدة تُكتشف
+ * أنها تتسرب تُضاف هنا.
+ */
+internal fun scrubSecretsFromCrashSection(section: String): String {
+var scrubbed = section
+for (pattern in CRASH_SECTION_SECRET_PATTERNS) {
+    scrubbed = pattern.replace(scrubbed) { match ->
+        val fullMatch = match.value
+        val secretPart = if (match.groupValues.size > 1) match.groupValues[1] else fullMatch
+        val masked = if (secretPart.length > 8) {
+            secretPart.take(4) + "••••••••" + secretPart.takeLast(4)
+        } else {
+            "••••••••"
+        }
+        fullMatch.replace(secretPart, masked)
+    }
+}
+return scrubbed
+}
+
+private val CRASH_SECTION_SECRET_PATTERNS = listOf(
+// رموز الاستعلام في الروابط أولاً (الأخصّ): «?token=…» و«&api_key=…»
+// (8+ أحرف — أقصر من عتبة 25 لنمط token:= العام).
+Regex("(?i)[?&](?:access[_-]?token|token|api[_-]?key|auth)[=]([^&\\s'\"]{8,})"),
+Regex("(?i)api[_-]?key[\"']?\\s*[:=]\\s*[\"']?([a-zA-Z0-9_-]{20,})[\"']?"),
+Regex("(?i)secret[\"']?\\s*[:=]\\s*[\"']?([a-zA-Z0-9_-]{20,})[\"']?"),
+Regex("(?i)bearer\\s+([a-zA-Z0-9._-]{25,})"),
+Regex("(?i)token[\"']?\\s*[:=]\\s*[\"']?([a-zA-Z0-9._-]{25,})[\"']?"),
+Regex("AIzaSy[0-9A-Za-z_-]{33}"),
+Regex("sk-or-v1-[0-9a-fA-F]{64}")
+)
