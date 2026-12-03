@@ -170,8 +170,11 @@ class AppDatabaseMigration21To22Test {
         helper.writableDatabase.close()
         helper.close()
 
-        // The production builder registers ONLY MIGRATION_21_22 and no
-        // destructive fallback: opening must throw, not wipe and succeed.
+        // The production builder registers MIGRATION_21_22 and
+        // MIGRATION_22_23 and no destructive fallback: opening a v20 DB
+        // (no migration path to 23) must throw, not wipe and succeed.
+        // This test builds its own builder with only MIGRATION_21_22 to
+        // prove the v20 failure path itself.
         val db = Room.databaseBuilder(context, AppDatabase::class.java, file.absolutePath)
             .addMigrations(AppDatabase.MIGRATION_21_22)
             .build()
