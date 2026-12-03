@@ -828,8 +828,9 @@ class AIModelRepositoryFirebaseAiTest {
         val available = repo.getAllAvailableModels(userId, freeOnly = false).first()
         val canonicalCurrentModel = available.single { it.apiId == "gemini-3.8-flash" }
         assertFalse(canonicalCurrentModel.isFree)
-        assertEquals(0.75, canonicalCurrentModel.inputPricePer1M, 0.000001)
-        assertEquals(3.75, canonicalCurrentModel.outputPricePer1M, 0.000001)
+        // v1.0.13 (251): 2027 standard rates ($1.50/$7.50).
+        assertEquals(1.50, canonicalCurrentModel.inputPricePer1M, 0.000001)
+        assertEquals(7.50, canonicalCurrentModel.outputPricePer1M, 0.000001)
         assertTrue(available.none { it.apiId == "gemini-1.5-flash" })
         assertTrue(repo.getAllAvailableModels(userId, freeOnly = true).first().isEmpty())
 
