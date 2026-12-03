@@ -21,7 +21,7 @@ jobs:
           distribution: 'zulu'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+        uses: actions/setup-gradle@v5
         with:
           gradle-version: '9.3.1'
 
@@ -45,18 +45,35 @@ jobs:
         run: npm install -g firebase-tools
 
       - name: Install Firestore Rules Test Dependencies
-        run: npm install --prefix "$RUNNER_TEMP/firestore-rules-test" --no-save @firebase/rules-unit-testing@4.0.1 firebase@11.10.0
+        run: npm install --prefix "${RUNNER_TEMP:-$GITHUB_WORKSPACE}/firestore-rules-test" --no-save @firebase/rules-unit-testing@4.0.1 firebase@11.10.0
 
-      # DIAGNOSTICS (v1.0.10 hotfix, round 2): the flaky "Gradle Test Executor N
-      # finished with non-zero exit value 1" deaths (runs 738-746, 748) have NO
-      # proven cause. The round-1 memory-pressure diagnosis was WRONG
-      # (Gradle's default maxParallelForks is 1, not the processor count --
-      # see VIBE-1.0.10-HOTFIX-BUILD.md "Round 2"). These steps capture the
+      # DIAGNOSTICS (v1.0.10 hotfix, round 2; probe fixed in v1.0.11): the
+      # flaky "Gradle Test Executor N finished with non-zero exit value 1"
+      # deaths (runs 738-746, 748) have NO proven cause. The round-1
+      # memory-pressure diagnosis was WRONG (Gradle's default
+      # maxParallelForks is 1, not the processor count -- see
+      # VIBE-1.0.10-HOTFIX-BUILD.md "Round 2"). These steps capture the
       # evidence the next run needs so the cause can be proved or ruled out
       # instead of guessed: runner resources before/after the suite, the
       # EFFECTIVE maxParallelForks of testDebugUnitTest, and any JVM crash
       # log (hs_err_pid) as an artifact on failure. They change no test
       # behaviour and never fail the job on their own.
+      #
+      # Probe history: the v1.0.10 init script never printed -- it used
+      # gradle.projectsEvaluated (removed in Gradle 9) and referenced
+      # tasks/maxParallelForks outside a valid scope, failing with 11
+      # compile errors. The v1.0.11 probe below is a GROOVY init script
+      # (diag-init.gradle, not .kts): three Kotlin-DSL variants were tried
+      # locally and all failed to compile -- the Kotlin script compiler
+      # cannot infer the configureEach lambda type in an init script
+      # ("Function2<Test, Test, Unit>" / "Unresolved reference 'it'") --
+      # while the dynamically-typed Groovy form compiles and runs
+      # (verified locally: empty project, BUILD SUCCESSFUL). It has NOT
+      # yet printed DIAG lines for testDebugUnitTest anywhere: 40 local
+      # runs against the real project all failed earlier, at settings
+      # plugin download through the sandbox egress proxy (see
+      # VIBE-1.0.11-BUILD.md) -- a network block, not a script error.
+      # The first CI run that reaches this step is the proof.
       - name: Record Runner Diagnostics (before tests)
         run: |
           echo "=== DIAG runner resources before tests ==="
@@ -65,25 +82,23 @@ jobs:
           df -h
           ulimit -n
           echo "=== DIAG maxParallelForks: repo-wide search (empty = Gradle default 1 applies) ==="
-          grep -rn "maxParallelForks" app/build.gradle.kts gradle.properties .github/workflows/ || echo "DIAG: maxParallelForks is not set anywhere in the repo"
-          echo "=== DIAG effective maxParallelForks for testDebugUnitTest (best effort) ==="
-          cat > "$RUNNER_TEMP/diag-init.gradle.kts" <<'EOF'
+          grep -rn "maxParallelForks" app/build.gradle.kts gradle.properties || echo "DIAG: maxParallelForks is not set anywhere in the repo"
+          echo "=== DIAG effective maxParallelForks for testDebugUnitTest ==="
+          cat > "${RUNNER_TEMP:-$GITHUB_WORKSPACE}/diag-init.gradle" <<'EOF'
           import org.gradle.api.tasks.testing.Test
-          gradle.projectsEvaluated {
-              gradle.rootProject.allprojects { proj ->
-                  proj.tasks.withType<Test>().configureEach { test ->
-                      println("DIAG Test[${test.project.path}:${test.name}] maxParallelForks=${test.maxParallelForks} maxHeapSize=${test.maxHeapSize} forkEvery=${test.forkEvery}")
-                  }
+          allprojects {
+              tasks.withType(Test).configureEach { test ->
+                  println("DIAG Test[${test.project.path}:${test.name}] maxParallelForks=${test.maxParallelForks} maxHeapSize=${test.maxHeapSize} forkEvery=${test.forkEvery}")
               }
           }
           EOF
-          gradle -q -I "$RUNNER_TEMP/diag-init.gradle.kts" help --no-daemon --no-configuration-cache || echo "DIAG: Gradle probe did not print (non-fatal; the grep above is the fallback evidence)"
+          gradle -q -I "${RUNNER_TEMP:-$GITHUB_WORKSPACE}/diag-init.gradle" tasks --all --no-daemon --no-configuration-cache || echo "DIAG: Gradle probe did not print (non-fatal; the grep above is the fallback evidence)"
 
       - name: Run Unit Tests with Firebase Emulators
         env:
           NODE_PATH: ${{ runner.temp }}/firestore-rules-test/node_modules
         run: |
-          cat > "$RUNNER_TEMP/run-android-tests.sh" <<'SH'
+          cat > "${RUNNER_TEMP:-$GITHUB_WORKSPACE}/run-android-tests.sh" <<'SH'
           node --test firestore.test.js
           rules_status=$?
           gradle testDebugUnitTest --no-daemon
@@ -92,7 +107,7 @@ jobs:
             exit 1
           fi
           SH
-          firebase emulators:exec --project demo-no-project --only auth,firestore "bash $RUNNER_TEMP/run-android-tests.sh"
+          firebase emulators:exec --project demo-no-project --only auth,firestore "bash ${RUNNER_TEMP:-$GITHUB_WORKSPACE}/run-android-tests.sh"
 
       - name: Record Runner Diagnostics (after tests)
         if: always()
