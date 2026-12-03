@@ -14,6 +14,15 @@ interface AIModelRepository {
     suspend fun getProviderById(userId: String, id: String): AIProvider?
     suspend fun addProvider(provider: AIProvider)
     suspend fun deleteProvider(userId: String, id: String)
+    /**
+     * تعديل مفتاح مزود قائم (v1.0.12 F3): يحدّث المفتاح المشفّر وحده —
+     * يبقى معرّف المزود ونماذجه المتزامنة كما هي. التنفيذ الافتراضي
+     * يرمي: المستودعات التي لا تدعمه (ومنها النسخ الوهمية في الاختبارات)
+     * لا تُكسر ترجمتها بإضافة الدالة، بل تفشل بصوت عالٍ عند استدعائها.
+     */
+    suspend fun updateProviderApiKey(userId: String, id: String, apiKey: String) {
+        throw UnsupportedOperationException("updateProviderApiKey is not supported by this repository")
+    }
     suspend fun updateProviderStatus(userId: String, id: String, status: AIProviderStatus, syncTime: Long)
 
     fun getModelsByProvider(userId: String, providerId: String): Flow<List<AIModel>>
