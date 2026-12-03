@@ -161,7 +161,7 @@ jobs:
       - name: Verify release notes
         run: |
           test -s RELEASE_NOTES.md
-          grep -q "1.0.10" RELEASE_NOTES.md
+          grep -q "1.0.11" RELEASE_NOTES.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3
