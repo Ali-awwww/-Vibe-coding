@@ -21,11 +21,17 @@ internal object GeminiModelCatalog {
 
     /**
      * Standard paid-tier USD prices verified against the Gemini Developer API
-     * pricing page on 2026-11-16. Gemini free-tier access depends on the user's
-     * Google billing tier, so these models are conservatively treated as paid
-     * for the app's Free AI Only guarantee.
+     * pricing page on 2026-11-16 and re-verified live on 2026-12-03
+     * (Google's pricing page via multiple summaries — all agree).
+     * Gemini free-tier access depends on the user's Google billing tier,
+     * so these models are conservatively treated as paid for the app's
+     * Free AI Only guarantee.
      *
-     * Gemini 3.8 Flash rates are valid through 2026-12-31; review before 2027-01-01.
+     * Gemini 3.8 Flash standard rates from 2027-01-01: $1.50 in / $7.50
+     * out per 1M tokens. The introductory rates ($0.75 / $3.75) applied
+     * only through 2026-12-31 — so estimates for the last days of 2026
+     * are conservatively 2x the intro rate. Flash-Lite is unchanged
+     * ($0.30 / $2.50); the free tier is unchanged.
      */
     fun models(providerId: String): List<AIModel> = listOf(
         AIModel(
@@ -35,8 +41,8 @@ internal object GeminiModelCatalog {
             name = "Gemini 3.8 Flash",
             isFree = false,
             contextWindow = 1_048_576,
-            inputPricePer1M = 0.75,
-            outputPricePer1M = 3.75,
+            inputPricePer1M = 1.50,
+            outputPricePer1M = 7.50,
             capabilities = listOf(
                 AICapability.CODING,
                 AICapability.REASONING,
