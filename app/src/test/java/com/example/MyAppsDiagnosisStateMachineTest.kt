@@ -171,6 +171,32 @@ class MyAppsDiagnosisStateMachineTest {
     }
 
     @Test
+    fun `anr dialog finishes as ANR not CRASHED (v1_0_11 r-5)`() {
+        val m = machine()
+        m.onTick(target, crashDialogVisible = false, nowMs = 1_000L)
+        val r = m.onTick(target, crashDialogVisible = false, anrDialogVisible = true, nowMs = 2_000L)
+        assertEquals(MyAppsDiagnosisStateMachine.State.FINISHED, r.state)
+        assertEquals(MyAppsDiagnosisStateMachine.FinishReason.ANR, r.finishReason)
+    }
+
+    @Test
+    fun `crash dialog still finishes as CRASHED when no ANR flag`() {
+        val m = machine()
+        m.onTick(target, crashDialogVisible = false, nowMs = 1_000L)
+        val r = m.onTick(target, crashDialogVisible = true, nowMs = 2_000L)
+        assertEquals(MyAppsDiagnosisStateMachine.FinishReason.CRASHED, r.finishReason)
+    }
+
+    @Test
+    fun `anr dialog after exit still reports ANR`() {
+        val m = machine()
+        m.onTick(target, crashDialogVisible = false, nowMs = 1_000L)
+        m.onTick(other, crashDialogVisible = false, nowMs = 1_500L)
+        val r = m.onTick(other, crashDialogVisible = false, anrDialogVisible = true, nowMs = 2_000L)
+        assertEquals(MyAppsDiagnosisStateMachine.FinishReason.ANR, r.finishReason)
+    }
+
+    @Test
     fun `config constants match the proven phone-agent pattern`() {
         assertEquals(10_000L, MyAppsDiagnosisConfig.GRACE_WINDOW_MS)
         assertEquals(500L, MyAppsDiagnosisConfig.POLL_INTERVAL_MS)
@@ -182,6 +208,7 @@ class MyAppsDiagnosisStateMachineTest {
         assertEquals(5, MyAppsDiagnosisConfig.SETTINGS_MAX_SCROLLS)
         assertEquals(120_000L, MyAppsDiagnosisConfig.CONSENT_TIMEOUT_MS)
         assertEquals(30_000, MyAppsDiagnosisConfig.MAX_ANALYSIS_CHARS)
+        assertEquals(60_000L, MyAppsDiagnosisConfig.SILENCE_WARNING_AFTER_MS)
         assertTrue(MyAppsDiagnosisConfig.WATCH_OPTIONS_MS.contains(MyAppsDiagnosisConfig.DEFAULT_WATCH_MS))
     }
 }
