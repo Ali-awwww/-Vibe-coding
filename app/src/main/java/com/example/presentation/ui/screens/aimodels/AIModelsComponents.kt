@@ -723,12 +723,17 @@ internal fun AIProviderCard(
     onSync: (String) -> Unit,
     onTest: (String) -> Unit,
     onDelete: (String) -> Unit,
+    onEditKey: (String) -> Unit,
     isLoading: Boolean
 ) {
     val isBuiltInPlatform = provider.type == AIProviderType.FIREBASE_AI_LOGIC
     val isSupported = provider.type == AIProviderType.GOOGLE_GEMINI ||
         provider.type == AIProviderType.OPEN_ROUTER ||
         isBuiltInPlatform
+    // F3 (v1.0.12): زر تعديل المفتاح يظهر لمزود OpenRouter وحده — هو
+    // النوع الوحيد الذي يستخدم مفتاحاً يدخله المستخدم (Gemini بلا مفتاح،
+    // والمدمج بلا مفتاح أصلاً).
+    val canEditKey = provider.type == AIProviderType.OPEN_ROUTER
     val displayedStatus = if (isSupported) provider.status else AIProviderStatus.UNSUPPORTED
     val maskedKey = remember(provider.apiKey) {
         val raw = provider.apiKey ?: ""
@@ -887,6 +892,32 @@ internal fun AIProviderCard(
 
                 if (!isBuiltInPlatform) {
                     Spacer(Modifier.weight(1f))
+
+                    // F3 (v1.0.12): تعديل المفتاح دون حذف المزود ودون
+                    // فقدان نماذجه المتزامنة — لمزود OpenRouter وحده.
+                    if (canEditKey) {
+                        OutlinedButton(
+                            onClick = { onEditKey(provider.id) },
+                            enabled = !isLoading,
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("ai_provider_edit_key_${provider.id}"),
+                            shape = RoundedCornerShape(VibeDesignTokens.Shape.Control),
+                            border = BorderStroke(
+                                1.dp,
+                                if (!isLoading) VibeDesignTokens.Color.Cyan.copy(alpha = 0.55f)
+                                else VibeDesignTokens.Color.Grid
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = VibeDesignTokens.Color.Cyan,
+                                disabledContentColor = VibeDesignTokens.Color.TextMuted.copy(alpha = 0.5f)
+                            )
+                        ) {
+                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.ai_models_edit_key))
+                        }
+                    }
 
                     IconButton(
                         onClick = { onDelete(provider.id) },
@@ -1048,6 +1079,109 @@ internal fun AddAIProviderDialog(
                 onClick = submitProvider,
                 enabled = name.isNotBlank() && key.isNotBlank(),
                 modifier = Modifier.testTag("add_provider_save_button"),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VibeDesignTokens.Color.Cyan,
+                    contentColor = VibeDesignTokens.Color.OnCyan
+                )
+            ) {
+                Text(stringResource(R.string.ai_models_save), fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.ai_models_cancel), color = VibeDesignTokens.Color.TextMuted)
+            }
+        }
+    )
+}
+
+/**
+ * حوار تعديل مفتاح مزود قائم (v1.0.12 F3): حقل مفتاح واحد فقط — لا اسم
+ * ولا نوع (لا يتغيران)، والمفتاح الجديد يُشفَّر ويُحفظ مكان القديم؛
+ * المزود ونماذجه المتزامنة تبقى كما هي. يماثل حقل المفتاح في حوار
+ * الإضافة (إظهار/إخفاء + إرسال بزر Done).
+ */
+@Composable
+internal fun EditProviderKeyDialog(
+    provider: AIProvider,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    var key by remember { mutableStateOf("") }
+    var keyVisible by remember { mutableStateOf(false) }
+    val keyVisibilityDescription = stringResource(
+        if (keyVisible) R.string.ai_models_hide_key else R.string.ai_models_show_key
+    )
+    val submitKey = {
+        if (key.isNotBlank()) {
+            onConfirm(key.trim())
+        }
+    }
+
+    AlertDialog(
+        modifier = Modifier.testTag("edit_provider_key_dialog").imePadding(),
+        onDismissRequest = onDismiss,
+        containerColor = VibeDesignTokens.Color.SpacePanelRaised,
+        titleContentColor = VibeDesignTokens.Color.TextPrimary,
+        textContentColor = VibeDesignTokens.Color.TextPrimary,
+        title = { Text(stringResource(R.string.ai_models_edit_key_dialog_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                modifier = Modifier.testTag("edit_provider_key_dialog_content"),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.ai_models_edit_key_dialog_message, provider.name),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = VibeDesignTokens.Color.TextMuted
+                )
+
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it },
+                    label = { Text(stringResource(R.string.ai_models_api_key_label)) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("edit_provider_key_input"),
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { submitKey() }),
+                    visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(
+                            onClick = { keyVisible = !keyVisible },
+                            modifier = Modifier.testTag("edit_provider_key_visibility_toggle")
+                        ) {
+                            Icon(
+                                if (keyVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = keyVisibilityDescription
+                            )
+                        }
+                    }
+                )
+
+                Surface(
+                    color = VibeDesignTokens.Color.SpaceBackground,
+                    shape = RoundedCornerShape(VibeDesignTokens.Shape.Compact),
+                    border = BorderStroke(1.dp, VibeDesignTokens.Color.Grid)
+                ) {
+                    Text(
+                        text = stringResource(R.string.ai_models_key_storage_notice),
+                        modifier = Modifier.padding(10.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = VibeDesignTokens.Color.TextMuted
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = submitKey,
+                enabled = key.isNotBlank(),
+                modifier = Modifier.testTag("edit_provider_key_save_button"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = VibeDesignTokens.Color.Cyan,
                     contentColor = VibeDesignTokens.Color.OnCyan
