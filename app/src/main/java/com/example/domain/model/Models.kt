@@ -298,9 +298,9 @@ enum class IssueStatus {
     NEW, INVESTIGATING, RESOLVED, REOPENED
 }
 
-@Entity(tableName = "issues")
+@Entity(tableName = "issues", primaryKeys = ["id", "projectId"])
 data class Issue(
-    @PrimaryKey val id: String = "",
+    val id: String = "",
     val projectId: String = "",
     val applicationId: String = "",
     val title: String = "",
