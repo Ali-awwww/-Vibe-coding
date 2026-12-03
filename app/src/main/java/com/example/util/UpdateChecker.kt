@@ -53,6 +53,19 @@ object UpdateChecker {
         val body: String
     )
 
+    /**
+     * نتيجة فحص التحديث (v1.0.12، البند 243): ثلاث حالات مميزة لا
+     * حالتان — كان fetchLatestUpdate يعيد null عند الفشل وعند «محدَّث»
+     * معاً، فترجمت الواجهة كل null إلى «إصدارك هو الأحدث» حتى بلا
+     * إنترنت. الآن: فشل الشبكة/الرد غير الصالح = Failed، ورد صالح بلا
+     * إصدار أحدث = UpToDate، وإصدار أحدث = Available.
+     */
+    sealed interface FetchResult {
+        data object UpToDate : FetchResult
+        data class Available(val update: UpdateInfo) : FetchResult
+        data object Failed : FetchResult
+    }
+
     /** تحويل "v1.0.10" إلى [1, 0, 10]؛ تُتجاهل 'v' في البداية والأجزاء غير الرقمية. */
     fun normalizeVersion(version: String): List<Int> =
         version.trim().removePrefix("v").removePrefix("V")
@@ -123,31 +136,59 @@ object UpdateChecker {
             .apply()
     }
 
-    private fun parseLatestUpdate(json: String): UpdateInfo? {
-        val apps = JSONObject(json).optJSONArray("apps") ?: return null
+    /**
+     * تحليل رد /api/latest إلى نتيجة مميزة (v1.0.12، البند 243):
+     * - بلا مصفوفة apps، أو بلا عنصر للمستودع، أو tag/apkUrl فارغان
+     *   = رد غير صالح → Failed (لا «محدَّث» على رد لم يُفهم).
+     * - عنصر للمستودع بإصدار ليس أحدث = UpToDate.
+     * - إصدار أحدث = Available.
+     * داخلية لتُختبر على JVM مباشرة دون شبكة.
+     */
+    internal fun parseLatestUpdateResult(json: String): FetchResult {
+        val apps = try {
+            JSONObject(json).optJSONArray("apps")
+        } catch (e: Exception) {
+            null
+        } ?: return FetchResult.Failed
         for (index in 0 until apps.length()) {
             val app = apps.optJSONObject(index) ?: continue
             if (app.optString("repo") != REPO_SLUG) continue
             val tag = app.optString("tag")
             val apkUrl = app.optString("apkUrl")
-            if (tag.isBlank() || apkUrl.isBlank()) return null
+            if (tag.isBlank() || apkUrl.isBlank()) return FetchResult.Failed
             val version = tag.trim().removePrefix("v").removePrefix("V")
-            if (!isNewerVersion(version, CURRENT_VERSION)) return null
-            return UpdateInfo(
-                version = version,
-                tag = tag,
-                apkUrl = apkUrl,
-                body = app.optString("body")
+            if (!isNewerVersion(version, CURRENT_VERSION)) return FetchResult.UpToDate
+            return FetchResult.Available(
+                UpdateInfo(
+                    version = version,
+                    tag = tag,
+                    apkUrl = apkUrl,
+                    body = app.optString("body")
+                )
             )
         }
-        return null
+        return FetchResult.Failed
     }
 
     /**
      * فحص الشبكة: يجلب أحدث الإصدارات ويعيد التحديث إن وُجد إصدار أحدث.
      * صامت تماماً: أي خطأ (بلا إنترنت، مهلة، رد غير صالح) يعيد null دون رمي استثناء.
+     * يُستخدم لمسار الإطلاق الصامت فقط (checkUpdateForLaunch) حيث
+     * «لا تحديث يُعرض» هي النتيجة الصحيحة عند الفشل أيضاً.
      */
     suspend fun fetchLatestUpdate(context: Context): UpdateInfo? {
+        return when (val result = fetchLatestUpdateResult(context)) {
+            is FetchResult.Available -> result.update
+            FetchResult.UpToDate, FetchResult.Failed -> null
+        }
+    }
+
+    /**
+     * فحص الشبكة المميِّز (v1.0.12، البند 243): كـ fetchLatestUpdate
+     * لكنه يميّز الفشل عن «محدَّث» — للفحص اليدوي في الإعدادات حيث
+     * يجب ألا يُقال «إصدارك هو الأحدث» عند فشل الشبكة فعلاً.
+     */
+    suspend fun fetchLatestUpdateResult(context: Context): FetchResult {
         return try {
             val json: String? = withContext(Dispatchers.IO) {
                 var connection: HttpURLConnection? = null
@@ -168,10 +209,10 @@ object UpdateChecker {
                     connection?.disconnect()
                 }
             }
-            val jsonText = json ?: return null
-            parseLatestUpdate(jsonText)
+            val jsonText = json ?: return FetchResult.Failed
+            parseLatestUpdateResult(jsonText)
         } catch (e: Exception) {
-            null
+            FetchResult.Failed
         }
     }
 
