@@ -239,7 +239,7 @@
     <string name="filter_by_status">Filter by Status</string>
     <string name="no_verifications_found">No verification records found</string>
     <string name="no_verifications_desc">Run \"Verify Fix\" on any crash or fix suggestion to initiate sandbox verification.</string>
-
+    
     <!-- AI Vibe Studio -->
     <string name="vibe_studio_title">AI Vibe Studio</string>
     <string name="vibe_studio_desc">Intelligent development environment for Vibe Coding</string>
@@ -255,7 +255,7 @@
     <string name="request_modification">Request a change...</string>
     <string name="live_preview">Live Preview</string>
     <string name="terminal">Terminal</string>
-
+    
     <!-- Dev & Debug Center -->
     <string name="dev_debug_center">Dev &amp; Debug Center</string>
     <string name="dev_debug_center_desc">Unified loop connecting workspace coding with crash monitoring and AI auto-repair</string>
@@ -821,7 +821,7 @@
     <string name="crash_watcher_alert_channel_desc">Immediate notifications when a crash is detected</string>
     <string name="crash_watcher_service_notification_title">On-Device Crash Watcher Active</string>
     <string name="crash_watcher_service_notification_text">Monitoring %1$d application(s) for fatal crashes</string>
-    <string name="crash_watcher_service_channel_stop_action">Stop</string>
+    <string name="crash_watcher_service_stop_action">Stop</string>
     <string name="crash_watcher_alert_title">Crash Captured in %1$s</string>
     <string name="crash_watcher_alert_text">%1$s: %2$s</string>
     <string name="crash_watcher_start_monitoring">Start Monitoring</string>
