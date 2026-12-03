@@ -998,24 +998,25 @@ class CrashRepositoryImpl(
         }
         emitAll(recordsFlow)
     }
-    override fun getIssueDetails(issueId: String): Flow<Issue?> = flow {
+    override fun getIssueDetails(projectId: String, issueId: String): Flow<Issue?> = flow {
         val uid = requireProjectUserId()
         val recordsFlow = if (firestore != null) {
             projectCollectionFlow(
                 userId = uid,
                 collectionName = "issues",
                 operationType = OperationType.GET,
+                onlyProjectId = projectId,
                 queryBuilder = { base -> base.whereEqualTo("id", issueId) },
                 decode = { snapshot -> snapshot.toObjects(Issue::class.java) }
             )
         } else {
             withLiveProjectScope(
                 uid,
-                crashDao.getIssueDetails(issueId).map { issue -> listOfNotNull(issue) },
+                crashDao.getIssueDetails(projectId, issueId).map { issue -> listOfNotNull(issue) },
                 { it.projectId }
             )
         }
-        emitAll(recordsFlow.map { it.firstOrNull() })
+        emitAll(recordsFlow.map { records -> records.firstOrNull { it.projectId == projectId && it.id == issueId } })
     }
     override suspend fun addIssue(issue: Issue) {
         val uid = requireProjectUserId()
@@ -1039,13 +1040,13 @@ class CrashRepositoryImpl(
             
         crashDao.insertIssue(issueWithAuth)
     }
-    override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {
+    override suspend fun updateIssueStatus(projectId: String, issueId: String, status: IssueStatus) {
         val uid = requireProjectUserId()
-        val issue = getAllIssues().first().find { it.id == issueId }
-            ?: throw NoSuchElementException("Issue is no longer available.")
-        requireOwnedProject(issue.projectId, uid)
-        
-        firestore?.collection("users")?.document(uid)?.collection("projects")?.document(issue.projectId)
+        requireOwnedProject(projectId, uid)
+        getIssueDetails(projectId, issueId).first()
+            ?: throw NoSuchElementException("Issue is no longer available in the selected project.")
+
+        firestore?.collection("users")?.document(uid)?.collection("projects")?.document(projectId)
             ?.collection("issues")?.document(issueId)?.let { ref ->
                 try {
                     ref.update("status", status.name).await()
@@ -1056,8 +1057,8 @@ class CrashRepositoryImpl(
                     throw e
                 }
             }
-            
-        crashDao.updateIssueStatus(issueId, status)
+
+        crashDao.updateIssueStatus(projectId, issueId, status)
     }
     private fun issueToFirestoreMap(issue: Issue, ownerId: String): Map<String, Any?> = buildMap {
         put("id", issue.id)
