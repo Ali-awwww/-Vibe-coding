@@ -46,6 +46,7 @@ fun AIModelsScreen(
         onNavigateBack = { navController.popBackStack() },
         onAddProvider = { name, type, key, url -> viewModel.addProvider(name, type, key, url) },
         onDeleteProvider = { viewModel.deleteProvider(it) },
+        onEditProviderKey = { providerId, key -> viewModel.updateProviderKey(providerId, key) },
         onSyncProvider = { viewModel.syncModels(it) },
         onTestProvider = { viewModel.testConnection(it) },
         onSelectDefaultModel = { viewModel.setDefaultModel(it) },
@@ -63,6 +64,7 @@ internal fun AIModelsScreenContent(
     onNavigateBack: () -> Unit,
     onAddProvider: (String, AIProviderType, String, String?) -> Unit,
     onDeleteProvider: (String) -> Unit,
+    onEditProviderKey: (String, String) -> Unit,
     onSyncProvider: (String) -> Unit,
     onTestProvider: (String) -> Unit,
     onSelectDefaultModel: (String) -> Unit,
@@ -73,6 +75,8 @@ internal fun AIModelsScreenContent(
 ) {
     var showAddProviderDialog by remember { mutableStateOf(false) }
     var providerPendingDeletion by remember { mutableStateOf<AIProvider?>(null) }
+    // F3 (v1.0.12): المزود الذي يُعدَّل مفتاحه — يُفتح حوار تعديل المفتاح له.
+    var providerPendingKeyEdit by remember { mutableStateOf<AIProvider?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val feedback = uiState.feedbackMessageResId?.let { stringResource(it) }
@@ -231,6 +235,7 @@ internal fun AIModelsScreenContent(
                                 onSync = onSyncProvider,
                                 onTest = onTestProvider,
                                 onDelete = { providerPendingDeletion = provider },
+                                onEditKey = { providerPendingKeyEdit = provider },
                                 isLoading = uiState.isLoading
                             )
                         }
@@ -244,6 +249,18 @@ internal fun AIModelsScreenContent(
                     onConfirm = { name, type, key, url ->
                         onAddProvider(name, type, key, url)
                         showAddProviderDialog = false
+                    }
+                )
+            }
+
+            // F3 (v1.0.12): حوار تعديل مفتاح مزود قائم — بلا حذف وبلا فقدان نماذج.
+            providerPendingKeyEdit?.let { provider ->
+                EditProviderKeyDialog(
+                    provider = provider,
+                    onDismiss = { providerPendingKeyEdit = null },
+                    onConfirm = { key ->
+                        onEditProviderKey(provider.id, key)
+                        providerPendingKeyEdit = null
                     }
                 )
             }
