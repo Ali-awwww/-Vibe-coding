@@ -4617,7 +4617,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 - The pending-status set and per-card remembered menu state also used only `issueId`, so two same-ID cards could share transient UI state.
 
 **Implementation**
-- Changed the Room issue primary key to `(id, projectId)` and added non-destructive migration `23 → 24`, preserving every existing cached row.
+- Changed the Room issue primary key to `(projectId, id)` and added non-destructive migration `23 → 24`, preserving every existing cached row.
 - Scoped Room detail/update queries, repository reads and Firestore status writes by both project and issue ID. The status path now validates the selected project and exact issue before writing.
 - Changed the repository and ViewModel status API to require `projectId`; the UI passes the issue's own project ID. Pending mutation identity and Compose item/menu state now use the composite `IssueKey`.
 - Added a migration regression that preserves an existing issue and inserts the same document ID for a second project. Added ViewModel and real local-repository regressions asserting that updating project B leaves project A's same-ID issue unchanged. Updated test fakes and scoped-read/security tests.
