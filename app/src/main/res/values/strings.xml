@@ -239,7 +239,7 @@
     <string name="filter_by_status">Filter by Status</string>
     <string name="no_verifications_found">No verification records found</string>
     <string name="no_verifications_desc">Run \"Verify Fix\" on any crash or fix suggestion to initiate sandbox verification.</string>
-    
+
     <!-- AI Vibe Studio -->
     <string name="vibe_studio_title">AI Vibe Studio</string>
     <string name="vibe_studio_desc">Intelligent development environment for Vibe Coding</string>
@@ -255,7 +255,7 @@
     <string name="request_modification">Request a change...</string>
     <string name="live_preview">Live Preview</string>
     <string name="terminal">Terminal</string>
-    
+
     <!-- Dev & Debug Center -->
     <string name="dev_debug_center">Dev &amp; Debug Center</string>
     <string name="dev_debug_center_desc">Unified loop connecting workspace coding with crash monitoring and AI auto-repair</string>
@@ -821,7 +821,7 @@
     <string name="crash_watcher_alert_channel_desc">Immediate notifications when a crash is detected</string>
     <string name="crash_watcher_service_notification_title">On-Device Crash Watcher Active</string>
     <string name="crash_watcher_service_notification_text">Monitoring %1$d application(s) for fatal crashes</string>
-    <string name="crash_watcher_service_stop_action">Stop</string>
+    <string name="crash_watcher_service_channel_stop_action">Stop</string>
     <string name="crash_watcher_alert_title">Crash Captured in %1$s</string>
     <string name="crash_watcher_alert_text">%1$s: %2$s</string>
     <string name="crash_watcher_start_monitoring">Start Monitoring</string>
@@ -949,7 +949,18 @@
     <string name="my_apps_diagnosis_analysis_title">تحليل Gemini للسبب</string>
     <string name="my_apps_diagnosis_new_diagnosis">تشخيص جديد</string>
     <string name="my_apps_diagnosis_consent_title">أخذ تقرير أخطاء؟</string>
-    <string name="my_apps_diagnosis_consent_body">سيقود التطبيق واجهة النظام لأخذ تقرير أخطاء (قد يستغرق دقيقتين)، ثم تختار مشاركته إلى Vibe Coding ليحلّله Gemini. التقرير يحتوي بيانات جهازك — لا يُؤخذ ولا يُشارك إلا بموافقتك. إن لم تجب خلال 120 ثانية يُعتبر ذلك رفضاً.</string>
+    <string name="my_apps_diagnosis_consent_body">سيقود التطبيق واجهة النظام لأخذ تقرير أخطاء قد يصل حجمه إلى عشرات الميغابايتات (قد يستغرق توليده دقيقتين)، ثم تختار مشاركته إلى Vibe Coding ليحلّله Gemini. التقرير يحتوي سجلات كل التطبيقات على جهازك، وأسماء حساباتك، وحالة الشبكة — لا يُؤخذ ولا يُشارك إلا بموافقتك. ولن نرفع الملف الكامل أبداً: نستخلص منه مقطع التطبيق المتعطل فقط ونرسل ذلك المقطع إلى Gemini. إن لم تجب خلال 120 ثانية يُعتبر ذلك رفضاً. وإن رفضت يمكنك المتابعة بلا تقرير: جرّب «الإسعافات الأولى» أدناه.</string>
     <string name="my_apps_diagnosis_consent_approve">موافقة — خذ التقرير</string>
     <string name="my_apps_diagnosis_consent_decline">رفض</string>
+    <string name="my_apps_diagnosis_consent_without_report">شخّص دون تقرير</string>
+    <string name="my_apps_diagnosis_first_aid_title">الإسعافات الأولى — جرّبها قبل تحليل Gemini</string>
+    <string name="my_apps_diagnosis_first_aid_subtitle">خطوات مرتبة من الأرخص للأغلى؛ كثير من الأعطال تُصلح بإحداها دون انتظار تحليل. افتح كل خطوة من زرها، ثم علّمها «تمّت».</string>
+    <string name="my_apps_diagnosis_first_aid_open">نفّذ</string>
+    <string name="my_apps_diagnosis_first_aid_last_resort">آخر حل — يحذف بيانات التطبيق</string>
+    <string name="my_apps_diagnosis_first_aid_retry">جرّبتها — أعد التشخيص، هل ما زال يتعطل؟</string>
+    <string name="my_apps_diagnosis_silence_title">المراقبة مفعّلة لكن لا تصل بيانات</string>
+    <string name="my_apps_diagnosis_silence_step1">1. أغلق Vibe Coding تماماً من شاشة التطبيقات الأخيرة وأعد فتحه.</string>
+    <string name="my_apps_diagnosis_silence_step2">2. أعد منح صلاحية إمكانية الوصول: أوقف خدمة «تشخيص تطبيقاتي» ثم فعّلها من جديد.</string>
+    <string name="my_apps_diagnosis_silence_step3">3. أعد تشغيل الهاتف، ثم ابدأ التشخيص من جديد.</string>
+    <string name="my_apps_diagnosis_silence_recheck">إعادة فحص وصول البيانات الآن</string>
 </resources>
