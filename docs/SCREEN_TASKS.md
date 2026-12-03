@@ -4625,6 +4625,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 **Commits**
 - Composite Room identity: `0bad042aa758ff881fa721561775ef1e785700b3`.
 - DB 23→24 migration: `881d9819f31a028e39f7b4822657da6db0936f8c`.
+- Project-first primary-key ordering and migration-test alignment: `9afa34d4316b865b8bd8d2b837935b9e884c2163`, `8bb09150ce84d04191eee258c3d4df311636e66b`, `a13cb75464e084b1fd32c651a2398b05c36f8662`.
 - Migration registration: `1872b429a749a55f72477750e78906e7a1c321ee`.
 - Project-scoped repository contract and persistence: `41fecaf3955cd14191678d5830397ef95f6716bc`, `9f237f8c657bccb4c5c1ef6791bc9c67f6c96c44`.
 - ViewModel/UI composite identity: `3b8295a6859688521c787594a0035cd1c9f4f0da`, `3326a38fa8ed4d0ac8c99b1eb37a5449a0dd20d9`, `5f875eb085d64d588ff13e6dccae0ba89c40f30d`.
@@ -4632,7 +4633,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Verification boundary**
 - Code and regression tests are committed to `main`; none of the new Room migration, repository or ViewModel tests has yet been executed in this run.
-- Latest combined-head Unit Tests `47218502060`, Code Quality `47218501991`, Pixel 6 emulator evidence `47218502019` and Debug/Release APK `47218502089` were queued at the last status check. Earlier APK/lint successes on older commits do not validate this migration.
+- Latest combined-head Unit Tests `47218937362`, Code Quality `47218937360` and Debug/Release APK `47218937430` were queued at the last status check; Pixel 6 emulator evidence `47218934015` was also queued for the latest source tree. Earlier APK/lint successes on older commits do not validate this migration.
 - No local Gradle/Android SDK/ADB environment is available. No live Supabase access or production DDL/DML was attempted.
 
 **Next exact step**
