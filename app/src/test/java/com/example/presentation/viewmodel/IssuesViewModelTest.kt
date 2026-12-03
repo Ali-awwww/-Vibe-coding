@@ -322,6 +322,26 @@ class IssuesViewModelTest {
     }
 
     @Test
+    fun duplicateIssueIdsOnlyUpdateTheSelectedProjectRecord() = runTest {
+        val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
+        val secondProject = Project(id = "p2", name = "Beta", ownerId = "u1")
+        repository.projects.value = listOf(firstProject, secondProject)
+        repository.issues.value = listOf(
+            Issue(id = "shared-issue", projectId = firstProject.id, status = IssueStatus.NEW),
+            Issue(id = "shared-issue", projectId = secondProject.id, status = IssueStatus.NEW)
+        )
+        val viewModel = IssuesViewModel(repository)
+        backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
+
+        viewModel.selectProject(secondProject)
+        viewModel.updateIssueStatus(secondProject.id, "shared-issue", IssueStatus.RESOLVED)
+
+        val byProject = repository.issues.value.associateBy { it.projectId }
+        assertEquals(IssueStatus.NEW, byProject[firstProject.id]?.status)
+        assertEquals(IssueStatus.RESOLVED, byProject[secondProject.id]?.status)
+    }
+
+    @Test
     fun previousProjectStatusUpdateCompletionDoesNotClearCurrentScopeIndicator() = runTest {
         val firstProject = Project(id = "p1", name = "Alpha", ownerId = "u1")
         val secondProject = Project(id = "p2", name = "Beta", ownerId = "u1")
