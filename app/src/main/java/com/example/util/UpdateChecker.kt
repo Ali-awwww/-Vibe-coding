@@ -6,7 +6,12 @@ import android.net.Uri
 import com.example.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.net.HttpURLConnection
 import java.net.URL
 import java.text.SimpleDateFormat
@@ -146,15 +151,16 @@ object UpdateChecker {
      */
     internal fun parseLatestUpdateResult(json: String): FetchResult {
         val apps = try {
-            JSONObject(json).optJSONArray("apps")
+            Json.parseToJsonElement(json).jsonObject["apps"]?.jsonArray
         } catch (e: Exception) {
             null
         } ?: return FetchResult.Failed
-        for (index in 0 until apps.length()) {
-            val app = apps.optJSONObject(index) ?: continue
-            if (app.optString("repo") != REPO_SLUG) continue
-            val tag = app.optString("tag")
-            val apkUrl = app.optString("apkUrl")
+        for (element in apps) {
+            val app = element as? JsonObject ?: continue
+            val repo = app["repo"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            if (repo != REPO_SLUG) continue
+            val tag = app["tag"]?.jsonPrimitive?.contentOrNull.orEmpty()
+            val apkUrl = app["apkUrl"]?.jsonPrimitive?.contentOrNull.orEmpty()
             if (tag.isBlank() || apkUrl.isBlank()) return FetchResult.Failed
             val version = tag.trim().removePrefix("v").removePrefix("V")
             if (!isNewerVersion(version, CURRENT_VERSION)) return FetchResult.UpToDate
@@ -163,7 +169,7 @@ object UpdateChecker {
                     version = version,
                     tag = tag,
                     apkUrl = apkUrl,
-                    body = app.optString("body")
+                    body = app["body"]?.jsonPrimitive?.contentOrNull.orEmpty()
                 )
             )
         }
