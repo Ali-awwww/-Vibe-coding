@@ -198,7 +198,14 @@ class GitHubRepositoryImpl(
         require(userId.isNotBlank()) { "A signed-in Vibe Coding user is required." }
         val connection = crashDao.getGitHubConnection(userId)
             ?: throw IllegalStateException("GitHub account not linked.")
+        // D12 (v1.0.12): decryptSecret تعيد "" على أي قيمة مشوّهة (F1) —
+        // فمفتاح مخزّن تالف كان يخرج "Bearer " فارغاً إلى GitHub. نفس
+        // حارس F2 في OpenRouter: فشل سريع كإعداد مفقود قبل أي طلب شبكة.
         val token = SecurityUtils.decryptSecret(connection.accessToken)
+            .takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException(
+                "GitHub access token is missing or could not be decrypted — relink the GitHub account."
+            )
         return "Bearer $token"
     }
 }
