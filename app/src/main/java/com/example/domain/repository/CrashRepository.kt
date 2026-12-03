@@ -54,9 +54,9 @@ interface CrashRepository {
     // Issues (Grouped crashes)
     fun getIssues(projectId: String): Flow<List<Issue>>
     fun getAllIssues(): Flow<List<Issue>>
-    fun getIssueDetails(issueId: String): Flow<Issue?>
+    fun getIssueDetails(projectId: String, issueId: String): Flow<Issue?>
     suspend fun addIssue(issue: Issue)
-    suspend fun updateIssueStatus(issueId: String, status: IssueStatus)
+    suspend fun updateIssueStatus(projectId: String, issueId: String, status: IssueStatus)
     suspend fun getVersionStats(projectId: String, version: String): VersionStats
     suspend fun syncCrashes(projectId: String): Result<Unit>
 
