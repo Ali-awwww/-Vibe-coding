@@ -255,7 +255,11 @@ fun SecureIntegrationCard(
                     }
 
                     Text(
-                        text = if (isConfigVisible) SecurityUtils.decryptSecret(integration.configJson) else SecurityUtils.maskSecret(integration.configJson),
+                        // v1.0.11 (F1): decryptSecret is total now, but composition
+                        // must never crash on a corrupt stored secret — guard here
+                        // too, so a bad value shows blank instead of killing the
+                        // screen.
+                        text = if (isConfigVisible) runCatching { SecurityUtils.decryptSecret(integration.configJson) }.getOrElse { "" } else runCatching { SecurityUtils.maskSecret(integration.configJson) }.getOrElse { "" },
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.primary
@@ -278,7 +282,8 @@ fun SecureIntegrationCard(
                         Column {
                             Text("مفتاح توقيع HMAC السري:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             Text(
-                                SecurityUtils.maskSecret(integration.webhookSecret),
+                                // v1.0.11 (F1): same composition guard as above.
+                                runCatching { SecurityUtils.maskSecret(integration.webhookSecret) }.getOrElse { "" },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                             )
