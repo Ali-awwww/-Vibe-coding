@@ -44,6 +44,13 @@ object MyAppsDiagnosisConfig {
     /** مهلة إجابة المستخدم في حوار الموافقة على أخذ تقرير الأخطاء (بعدها رفض). */
     const val CONSENT_TIMEOUT_MS: Long = 120_000L
 
+    /**
+     * مدة الصمت قبل بطاقة «المراقبة مفعّلة ولا تصل بيانات» (v1.0.11 ر-6):
+     * 60 ثانية متتالية من قراءات بلا حزمة أمامية مقروءة أثناء المراقبة.
+     * قراءة واحدة عابرة بلا حزمة طبيعية (نافذة انتقالية)؛ 60 ثانية ليست كذلك.
+     */
+    const val SILENCE_WARNING_AFTER_MS: Long = 60_000L
+
     /** أقصى حجم لنص التقرير المُرسَل إلى Gemini (يُقتطع حول مقطع الانهيار). */
     const val MAX_ANALYSIS_CHARS: Int = 30_000
 }
@@ -63,6 +70,12 @@ enum class DiagnosisOutcome(val labelAr: String) {
     /** ظهر حوار «توقّف التطبيق» — انهيار مؤكد. */
     CRASHED("انهار — ظهر حوار توقّف التطبيق"),
 
+    /**
+     * ظهر حوار «التطبيق لا يستجيب» — تجمّد (ANR)، لا انهيار كودي.
+     * قبل v1.0.11 صُنّف هذا انهياراً خطأً (ر-5).
+     */
+    ANR("تجمّد — ظهر حوار «التطبيق لا يستجيب» (ANR)"),
+
     /** غادر المقدمة فجأة دون حوار انهيار (قد يكون انهياراً صامتاً أو خروجاً غير متوقع). */
     EXITED_UNEXPECTEDLY("خرج فجأة دون حوار انهيار"),
 
@@ -71,6 +84,55 @@ enum class DiagnosisOutcome(val labelAr: String) {
 
     /** ألغى المستخدم التشخيص قبل اكتماله. */
     CANCELLED("أُلغي التشخيص")
+}
+
+/**
+ * خطوات «الإسعافات الأولى» (v1.0.11 ر-4) — مرتبة من الأرخص للأغلى،
+ * وتُعرض بعد اكتشاف التوقف وقبل/بدل انتظار تحليل Gemini، وعند رفض
+ * تقرير الأخطاء. كل خطوة تفتح شاشة نظام يفعلها المستخدم بنفسه؛ لا
+ * إيقاف إجباري ولا مسح بيانات تلقائياً أبداً. مسح البيانات آخر خطوة
+ * ومعه تحذير صريح لأنه يحذف حسابات التطبيق وبياناته.
+ *
+ * خالص Kotlin ليُختبر على JVM مباشرة.
+ */
+enum class FirstAidStep(
+    val labelAr: String,
+    val detailAr: String,
+    /** آخر ملجأ: يحذف بيانات التطبيق — يُعرض بتحذير صريح. */
+    val isLastResort: Boolean = false
+) {
+    FORCE_STOP(
+        "إيقاف إجباري للتطبيق",
+        "أغلق التطبيق تماماً من صفحة معلومات التطبيق في الإعدادات، ثم افتحه من جديد."
+    ),
+    CLEAR_CACHE(
+        "مسح الذاكرة المؤقتة",
+        "من صفحة التطبيق في الإعدادات ← التخزين ← مسح ذاكرة التخزين المؤقت. لا يحذف حسابك ولا بياناتك."
+    ),
+    UPDATE_APP(
+        "تحديث التطبيق",
+        "افتح صفحة التطبيق في المتجر وثبّت آخر تحديث — كثير من الأعطال يصلحها تحديث."
+    ),
+    UPDATE_WEBVIEW(
+        "تحديث WebView / Chrome",
+        "إن كان التطبيق يعرض صفحات ويب أو يتوقف عند فتح روابط، حدّث «Android System WebView» وChrome من المتجر."
+    ),
+    FREE_SPACE(
+        "تحرير مساحة تخزين",
+        "نفاد المساحة يجمّد التطبيقات ويمنع تحديثها — احذف ملفات غير ضرورية أو أفرغ سلة المهملات."
+    ),
+    CLEAR_DATA(
+        "مسح بيانات التطبيق (آخر حل)",
+        "تحذير: يحذف هذا حسابك داخل التطبيق وكل بياناته وإعداداته — جرّبه فقط إن فشلت كل الخطوات السابقة، وتأكد أنك تعرف بيانات دخولك.",
+        isLastResort = true
+    );
+
+    companion object {
+        /** الترتيب المعروض: من الأرخص للأغلى. */
+        val ORDERED: List<FirstAidStep> = listOf(
+            FORCE_STOP, CLEAR_CACHE, UPDATE_APP, UPDATE_WEBVIEW, FREE_SPACE, CLEAR_DATA
+        )
+    }
 }
 
 /** حالة تقرير الأخطاء (الملف الذي يولّده النظام). */
@@ -106,11 +168,17 @@ data class DiagnosisReport(
     /** تحليل Gemini لسبب الانهيار (أو فارغ إن لم يُحلَّل بعد). */
     val analysisAr: String = "",
     /** ملاحظة تشخيصية قصيرة (مثال: «خدمة إمكانية الوصول غير مفعّلة»). */
-    val noteAr: String = ""
+    val noteAr: String = "",
+    /**
+     * وقت موافقة المستخدم على أخذ تقرير الأخطاء (epoch ms، v1.0.11 ر-2).
+     * null إن لم يوافق (رفض، أو لم يلزم تقرير).
+     */
+    val consentGrantedAtMs: Long? = null
 ) {
-    /** هل انهار التطبيق أو خرج فجأة؟ أي هل كان يلزم تقرير أخطاء؟ */
+    /** هل انهار التطبيق أو تجمّد أو خرج فجأة؟ أي هل كان يلزم تقرير أخطاء؟ */
     val needsBugReport: Boolean
         get() = outcome == DiagnosisOutcome.CRASHED ||
+            outcome == DiagnosisOutcome.ANR ||
             outcome == DiagnosisOutcome.EXITED_UNEXPECTEDLY
 
     /** مدة البقاء حياً بالثواني (للعرض). */
@@ -134,6 +202,11 @@ data class DiagnosisReport(
             if (noteAr.isNotBlank()) {
                 appendLine("ملاحظة: $noteAr")
             }
+            consentGrantedAtMs?.let {
+                val time = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT)
+                    .format(java.util.Date(it))
+                appendLine("وقت الموافقة على التقرير: $time")
+            }
         }.trimEnd()
     }
 }
@@ -144,7 +217,7 @@ data class DiagnosisReport(
  * الحالات:
  * - LAUNCHING: بعد الإطلاق، بانتظار ظهور التطبيق في المقدمة (مهلة GRACE_WINDOW_MS).
  * - WATCHING: التطبيق حيّ في المقدمة؛ نراقب حتى تنتهي مدة المراقبة أو يخرج.
- * - FINISHED: انتهى التشخيص بسبب واحد من: ALIVE / CRASHED /
+ * - FINISHED: انتهى التشخيص بسبب واحد من: ALIVE / CRASHED / ANR /
  *   EXITED_UNEXPECTEDLY / LAUNCH_FAILED.
  *
  * تعريف الخروج بدقة (مهم على Infinix/XOS حيث تتبدّل النوافذ بسرعة):
@@ -154,6 +227,7 @@ data class DiagnosisReport(
  * - قراءة بحزمة فارغة (نافذة انتقالية بلا حزمة) تُتجاهل ولا تُحسب غياباً.
  * - إن ظهر حوار انهيار في أي قراءة → CRASHED فوراً (انهيار مؤكد)، سواء
  *   كان التطبيق ما زال في المقدمة أم غادرها.
+ * - إن ظهر حوار «لا يستجيب» في أي قراءة → ANR فوراً (تجمّد، لا انهيار).
  * - إن انتهت مدة المراقبة والتطبيق في المقدمة → ALIVE (ناجح).
  * - مدة البقاء حياً = آخر لحظة رُئي فيها التطبيق في المقدمة ناقص أول ظهور —
  *   لا لحظة اكتشاف الخروج (لأن الخروج يُكتشف بعد ثانية تأكيد).
@@ -167,7 +241,7 @@ class MyAppsDiagnosisStateMachine(
 ) {
     enum class State { LAUNCHING, WATCHING, FINISHED }
 
-    enum class FinishReason { ALIVE, CRASHED, EXITED_UNEXPECTEDLY, LAUNCH_FAILED }
+    enum class FinishReason { ALIVE, CRASHED, ANR, EXITED_UNEXPECTEDLY, LAUNCH_FAILED }
 
     data class TickResult(
         val state: State,
@@ -189,11 +263,14 @@ class MyAppsDiagnosisStateMachine(
      * قراءة واحدة من المراقبة.
      * @param foregroundPackage حزمة النافذة الأمامية الآن ("" إن تعذّرت قراءتها).
      * @param crashDialogVisible هل ظهر حوار انهيار على الشاشة الآن؟
+     * @param anrDialogVisible هل ظهر حوار «لا يستجيب» (تجمّد) على الشاشة الآن؟
+     *   حوار التجمّد ليس انهياراً — يُنهي بـ ANR لا CRASHED (v1.0.11 ر-5).
      * @param nowMs الساعة الحالية بالمللي ثانية (يمرّرها المنسّق).
      */
     fun onTick(
         foregroundPackage: String,
         crashDialogVisible: Boolean,
+        anrDialogVisible: Boolean = false,
         nowMs: Long
     ): TickResult {
         if (state == State.FINISHED) {
@@ -212,6 +289,11 @@ class MyAppsDiagnosisStateMachine(
 
         if (crashDialogVisible) {
             finish(FinishReason.CRASHED)
+            return TickResult(state, finishReason, currentAliveMs(nowMs))
+        }
+
+        if (anrDialogVisible) {
+            finish(FinishReason.ANR)
             return TickResult(state, finishReason, currentAliveMs(nowMs))
         }
 
