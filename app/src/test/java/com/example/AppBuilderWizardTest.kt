@@ -32,6 +32,33 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
+/**
+ * v1.0.13 (item 11, #758 wizard-test hang) — BOUNDED WAITS.
+ *
+ * In CI run #758 this test hung the executor for 5m26s and died with ZERO
+ * named failures: every `waitForIdle()` here was unbounded, so whichever
+ * sync point stalled masked the whole run (and every other test result).
+ * These waits are now bounded `waitUntil`s on the ViewModel state the test
+ * actually waits for (30s per step, 60s for the build, which does real
+ * Room work). A recurrence now fails FAST with a named timeout at the exact
+ * step that stalled, instead of killing the executor.
+ *
+ * What was RULED OUT (evidence, not guesses):
+ * - The "UnconfinedTestDispatcher stall" theory is DISPROVEN by the local
+ *   repro QaWizardHangRepro (qa-1.0.13/): a Main-scoped coroutine that
+ *   suspends on Room insertWorkspace AND on a Room Flow.first() both
+ *   COMPLETE within real time with the test scheduler never advanced.
+ * - The build path has no blocking call: startDevServer fails fast (no
+ *   sandbox runner), the scaffolder is pure, and the BUILD screen's big
+ *   indicator is DETERMINATE (no infinite animation); no LaunchedEffect /
+ *   infiniteTransition exists in the wizard screens.
+ * - The test file AND VibeStudioViewModel are unchanged since v1.0.9, yet
+ *   CI flipped from 13 passes (runs 747-759) to 21 consecutive failures
+ *   (760-780) — an environmental signature (Firebase emulator step /
+ *   executor), not a test-code regression.
+ * The underlying stall's root cause is therefore UNVERIFIED — this change
+ * bounds it and makes it diagnosable; it does not claim to fix it.
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -39,6 +66,14 @@ class AppBuilderWizardTest {
 
     @get:Rule
     val composeRule = createComposeRule()
+
+    // v1.0.13 (item 11): bounded wait for a wizard step, on the ViewModel
+    // state (the source of truth) rather than on the UI going idle.
+    private fun waitForStep(step: BuildWizardStep, timeoutMs: Long = 30_000) {
+        composeRule.waitUntil(timeoutMillis = timeoutMs) {
+            viewModel.uiState.value.appBuilderStep == step
+        }
+    }
 
     private val testDispatcher = UnconfinedTestDispatcher()
     private lateinit var db: AppDatabase
@@ -181,7 +216,7 @@ class AppBuilderWizardTest {
     @Test
     fun fullFiveStepWizardFlowPreservesPromptOnBackAndOpensIdeAtEnd() {
         mountWizardContent()
-        composeRule.waitForIdle()
+        waitForStep(BuildWizardStep.CHOOSE_PLATFORM)
 
         // Step 1: Choose Platform
         assertEquals(BuildWizardStep.CHOOSE_PLATFORM, viewModel.uiState.value.appBuilderStep)
@@ -189,52 +224,60 @@ class AppBuilderWizardTest {
         viewModel.selectWizardPlatform("Android Native")
         assertEquals("Android Native", viewModel.uiState.value.appBuilderPreferredPlatform)
         composeRule.onNodeWithTag("wizard_next_button").performClick()
-        composeRule.waitForIdle()
+        waitForStep(BuildWizardStep.DESCRIBE_APP)
 
         // Step 2: Describe App - empty prompt shows inline error
         assertEquals(BuildWizardStep.DESCRIBE_APP, viewModel.uiState.value.appBuilderStep)
         composeRule.onNodeWithTag("wizard_analyze_button").performClick()
-        composeRule.waitForIdle()
+        // v1.0.13 (item 11): empty prompt sets appBuilderError synchronously.
+        composeRule.waitUntil(timeoutMillis = 30_000) {
+            viewModel.uiState.value.appBuilderError != null
+        }
         composeRule.onNodeWithTag("wizard_error_banner").assertIsDisplayed()
 
         // Enter prompt -> Back to Step 1 -> Next back to Step 2 -> prompt is preserved
         val idea = "تطبيق لمتابعة العادات اليومية والتنبيهات"
         composeRule.onNodeWithTag("wizard_prompt_input").performTextInput(idea)
         composeRule.onNodeWithTag("wizard_back_button").performClick()
-        composeRule.waitForIdle()
+        waitForStep(BuildWizardStep.CHOOSE_PLATFORM)
         assertEquals(BuildWizardStep.CHOOSE_PLATFORM, viewModel.uiState.value.appBuilderStep)
 
         composeRule.onNodeWithTag("wizard_next_button").performClick()
-        composeRule.waitForIdle()
+        waitForStep(BuildWizardStep.DESCRIBE_APP)
         assertEquals(BuildWizardStep.DESCRIBE_APP, viewModel.uiState.value.appBuilderStep)
         assertEquals(idea, viewModel.uiState.value.appBuilderPrompt)
 
         // Analyze -> Step 3: Review Blueprint
         composeRule.onNodeWithTag("wizard_analyze_button").performClick()
-        composeRule.waitForIdle()
+        waitForStep(BuildWizardStep.REVIEW_BLUEPRINT)
         assertEquals(BuildWizardStep.REVIEW_BLUEPRINT, viewModel.uiState.value.appBuilderStep)
         composeRule.onNodeWithText("Habit Pulse").assertIsDisplayed()
 
         // Back from Step 3 returns cleanly to Step 2 (fixing old broken blueprint Back)
         composeRule.onNodeWithTag("wizard_back_button").performClick()
-        composeRule.waitForIdle()
+        waitForStep(BuildWizardStep.DESCRIBE_APP)
         assertEquals(BuildWizardStep.DESCRIBE_APP, viewModel.uiState.value.appBuilderStep)
         assertEquals(idea, viewModel.uiState.value.appBuilderPrompt)
 
         // Advance back to Step 3 and trigger Build -> progresses to Step 5 (OPEN_IDE)
         composeRule.onNodeWithTag("wizard_analyze_button").performClick()
-        composeRule.waitForIdle()
+        waitForStep(BuildWizardStep.REVIEW_BLUEPRINT)
         assertEquals(BuildWizardStep.REVIEW_BLUEPRINT, viewModel.uiState.value.appBuilderStep)
 
         composeRule.onNodeWithTag("wizard_build_button").performClick()
-        composeRule.waitForIdle()
+        // v1.0.13 (item 11): the build does real Room work; 60s bound.
+        waitForStep(BuildWizardStep.OPEN_IDE, timeoutMs = 60_000)
         assertEquals(BuildWizardStep.OPEN_IDE, viewModel.uiState.value.appBuilderStep)
         assertNotNull(viewModel.uiState.value.appBuilderBuiltWorkspace)
         assertTrue(viewModel.uiState.value.appBuilderBuiltFileCount > 0)
 
         // Step 5: Open IDE action
         composeRule.onNodeWithTag("wizard_open_ide_button").performScrollTo().performClick()
-        composeRule.waitForIdle()
+        // v1.0.13 (item 11): openBuiltWorkspaceInIde sets the active
+        // workspace via an async collector — bound the wait for it.
+        composeRule.waitUntil(timeoutMillis = 30_000) {
+            viewModel.uiState.value.activeWorkspace != null
+        }
         if (openedIdeWorkspaceId == null) {
             openedIdeWorkspaceId = viewModel.openBuiltWorkspaceInIde()?.id
         }
