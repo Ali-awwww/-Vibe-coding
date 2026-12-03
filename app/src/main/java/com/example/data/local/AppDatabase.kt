@@ -332,6 +332,14 @@ interface AIProviderDao {
     @Query("UPDATE ai_providers SET status = :status, lastSyncAt = :syncTime WHERE userId = :userId AND id = :id")
     suspend fun updateProviderStatus(userId: String, id: String, status: AIProviderStatus, syncTime: Long)
 
+    /**
+     * تعديل مفتاح مزود قائم (v1.0.12 F3): يحدّث عمود apiKey وحده —
+     * يبقى معرّف المزود ونماذجه المتزامنة كما هي (لا حذف نماذج هنا،
+     * خلاف deleteProvider). القيمة الممررة مشفّرة أصلاً.
+     */
+    @Query("UPDATE ai_providers SET apiKey = :encryptedApiKey WHERE userId = :userId AND id = :id")
+    suspend fun updateProviderApiKey(userId: String, id: String, encryptedApiKey: String)
+
     // Models
     @Query("""
         SELECT ai_models.* FROM ai_models
@@ -472,7 +480,7 @@ interface AIProviderDao {
         PendingApproval::class,
         TeamUsageRecord::class
     ],
-    version = 22,
+    version = 23,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -491,6 +499,18 @@ abstract class AppDatabase : RoomDatabase() {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("ALTER TABLE notifications ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''")
                 database.execSQL("DELETE FROM notifications")
+            }
+        }
+
+        /**
+         * v1.0.12 (D10): عمود firstAidStepsTried في جدول crashes يحفظ
+         * خطوات الإسعافات الأولى المجرّبة قبل العطل (أسماء مفصولة
+         * بفاصلة، فارغ إن لم يُجرَّب شيء). إضافة عمود فقط — لا حذف
+         * ولا تغيير لصفوف قائمة.
+         */
+        val MIGRATION_22_23 = object : Migration(22, 23) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE crashes ADD COLUMN firstAidStepsTried TEXT NOT NULL DEFAULT ''")
             }
         }
     }
