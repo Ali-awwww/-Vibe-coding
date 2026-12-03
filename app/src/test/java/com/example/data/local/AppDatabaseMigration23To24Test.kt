@@ -126,8 +126,8 @@ class AppDatabaseMigration23To24Test {
                     primaryKeyOrder[cursor.getString(nameIndex)] = cursor.getInt(primaryKeyIndex)
                 }
             }
-            assertEquals(1, primaryKeyOrder["id"])
-            assertEquals(2, primaryKeyOrder["projectId"])
+            assertEquals(1, primaryKeyOrder["projectId"])
+            assertEquals(2, primaryKeyOrder["id"])
 
             db.query(
                 "SELECT title, status, occurrenceCount FROM issues WHERE projectId = 'project-a' AND id = 'shared-issue'"
