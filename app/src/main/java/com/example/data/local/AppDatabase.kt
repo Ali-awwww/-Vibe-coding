@@ -135,11 +135,11 @@ interface CrashDao {
     @Query("SELECT * FROM issues")
     fun getAllIssues(): Flow<List<Issue>>
 
-    @Query("SELECT * FROM issues WHERE id = :issueId")
-    fun getIssueDetails(issueId: String): Flow<Issue?>
+    @Query("SELECT * FROM issues WHERE projectId = :projectId AND id = :issueId")
+    fun getIssueDetails(projectId: String, issueId: String): Flow<Issue?>
 
-    @Query("UPDATE issues SET status = :status WHERE id = :issueId")
-    suspend fun updateIssueStatus(issueId: String, status: IssueStatus)
+    @Query("UPDATE issues SET status = :status WHERE projectId = :projectId AND id = :issueId")
+    suspend fun updateIssueStatus(projectId: String, issueId: String, status: IssueStatus)
 
     @Query("SELECT * FROM crashes WHERE appVersion = :version")
     suspend fun getCrashesByVersion(version: String): List<CrashReport>
@@ -480,7 +480,7 @@ interface AIProviderDao {
         PendingApproval::class,
         TeamUsageRecord::class
     ],
-    version = 23,
+    version = 24,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -511,6 +511,59 @@ abstract class AppDatabase : RoomDatabase() {
         val MIGRATION_22_23 = object : Migration(22, 23) {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.execSQL("ALTER TABLE crashes ADD COLUMN firstAidStepsTried TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        /**
+         * Issue document IDs are unique only inside a project's Firestore issues
+         * subcollection. Preserve the local cache while making the Room identity
+         * match that scope instead of silently replacing another project's row.
+         */
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS issues_new (
+                        id TEXT NOT NULL,
+                        projectId TEXT NOT NULL,
+                        applicationId TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        subtitle TEXT NOT NULL,
+                        fingerprint TEXT NOT NULL,
+                        severity TEXT NOT NULL,
+                        status TEXT NOT NULL,
+                        occurrenceCount INTEGER NOT NULL,
+                        affectedUsers INTEGER NOT NULL,
+                        firstSeen INTEGER NOT NULL,
+                        lastOccurrence INTEGER NOT NULL,
+                        affectedVersions TEXT NOT NULL,
+                        source TEXT,
+                        diagnosisResult TEXT,
+                        trend REAL NOT NULL,
+                        mostAffectedOs TEXT NOT NULL,
+                        mostAffectedDevice TEXT NOT NULL,
+                        PRIMARY KEY(id, projectId)
+                    )
+                    """.trimIndent()
+                )
+                database.execSQL(
+                    """
+                    INSERT INTO issues_new (
+                        id, projectId, applicationId, title, subtitle, fingerprint,
+                        severity, status, occurrenceCount, affectedUsers, firstSeen,
+                        lastOccurrence, affectedVersions, source, diagnosisResult,
+                        trend, mostAffectedOs, mostAffectedDevice
+                    )
+                    SELECT
+                        id, projectId, applicationId, title, subtitle, fingerprint,
+                        severity, status, occurrenceCount, affectedUsers, firstSeen,
+                        lastOccurrence, affectedVersions, source, diagnosisResult,
+                        trend, mostAffectedOs, mostAffectedDevice
+                    FROM issues
+                    """.trimIndent()
+                )
+                database.execSQL("DROP TABLE issues")
+                database.execSQL("ALTER TABLE issues_new RENAME TO issues")
             }
         }
     }
