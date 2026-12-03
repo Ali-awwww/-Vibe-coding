@@ -181,6 +181,38 @@ class AIModelsViewModel(
         }
     }
 
+    /**
+     * تعديل مفتاح مزود قائم (v1.0.12 F3): يحدّث المفتاح وحده — يبقى
+     * معرّف المزود ونماذجه المتزامنة كما هي، خلاف الحذف وإعادة الإضافة.
+     * المفتاح الفارغ يُرفض قبل أي طلب (كما في addProvider)؛ وبعد الحفظ
+     * يعيد المستخدم اختبار الاتصال أو مزامنة النماذج بالمفتاح الجديد.
+     */
+    fun updateProviderKey(providerId: String, apiKey: String) {
+        val userId = requireAuthenticatedUserId() ?: return
+        val normalizedKey = apiKey.trim()
+        if (normalizedKey.isEmpty()) {
+            _uiState.update {
+                it.copy(
+                    error = INPUT_ERROR,
+                    message = null,
+                    feedbackMessageResId = R.string.ai_models_feedback_input_error
+                )
+            }
+            return
+        }
+        viewModelScope.launch {
+            runOperation(
+                userId,
+                "تم تحديث مفتاح المزود. اختبر الاتصال أو حدّث النماذج بالمفتاح الجديد.",
+                "تعذر تحديث مفتاح المزود. تحقق من المفتاح وأعد المحاولة.",
+                R.string.ai_models_feedback_edit_key_success,
+                R.string.ai_models_feedback_edit_key_failure
+            ) {
+                aiModelRepository.updateProviderApiKey(userId, providerId, normalizedKey)
+            }
+        }
+    }
+
     fun syncModels(providerId: String) {
         val userId = requireAuthenticatedUserId() ?: return
         viewModelScope.launch {
@@ -374,7 +406,10 @@ class AIModelsViewModel(
 
     private fun Throwable.toProviderFailureMessage(): String? =
         when ((this as? AIProviderOperationException)?.kind) {
-            AIProviderFailureKind.MISCONFIGURED -> "بيانات المزود أو مفتاح API غير مكتملة."
+            // F3 (v1.0.12): رسالة MISCONFIGURED تشير إلى إجراء التعديل —
+            // كان المستخدم يُقال له «البيانات غير مكتملة» بلا أي طريق
+            // سوى الحذف (الذي يحذف النماذج أيضاً) وإعادة الإضافة.
+            AIProviderFailureKind.MISCONFIGURED -> "بيانات المزود أو مفتاح API غير مكتملة. عدّل مفتاح المزود من بطاقته («تعديل المفتاح») ثم أعد المحاولة — لا حاجة لحذف المزود."
             AIProviderFailureKind.INVALID_CREDENTIALS -> "مفتاح API غير صالح أو منتهي الصلاحية."
             AIProviderFailureKind.ACCESS_DENIED -> "المزود رفض صلاحيات مفتاح API."
             AIProviderFailureKind.QUOTA_EXCEEDED -> "رصيد المزود أو حصته غير كافية."
