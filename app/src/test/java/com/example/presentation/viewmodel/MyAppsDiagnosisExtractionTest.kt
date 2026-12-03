@@ -68,7 +68,7 @@ class MyAppsDiagnosisExtractionTest {
         val section = extractCrashSection(report, target)
         assertTrue(section.contains("Fatal signal 11 (SIGSEGV)"))
         assertTrue(section.contains("libnative.so"))
-        assertEquals("SIGSEGV", extractExceptionType(section))
+        assertEquals("SIGSEGV", extractExceptionType(extractCrash(report, target)))
     }
 
     @Test
@@ -84,7 +84,7 @@ class MyAppsDiagnosisExtractionTest {
         val section = extractCrashSection(report, target)
         assertTrue(section.contains("ANR in $target"))
         assertTrue(section.contains("Input dispatching timed out"))
-        assertEquals("ANR", extractExceptionType(section))
+        assertEquals("ANR", extractExceptionType(extractCrash(report, target)))
     }
 
     @Test
@@ -110,8 +110,8 @@ class MyAppsDiagnosisExtractionTest {
 
     @Test
     fun `fatal exception type is still extracted`() {
-        val section = extractCrashSection(fatalReport(target, "java.lang.NullPointerException: boom"), target)
-        assertEquals("java.lang.NullPointerException", extractExceptionType(section))
+        val extraction = extractCrash(fatalReport(target, "java.lang.NullPointerException: boom"), target)
+        assertEquals("java.lang.NullPointerException", extractExceptionType(extraction))
     }
 
     // ---- ر-5: ANR phrases are separate from crash phrases ----
@@ -234,8 +234,6 @@ class MyAppsDiagnosisExtractionTest {
         val extraction = extractCrash(report, target)
         assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
         assertEquals("java.lang.RuntimeException", extractExceptionType(extraction))
-        // The legacy section-only overload agrees (last anchor wins).
-        assertEquals("java.lang.RuntimeException", extractExceptionType(extraction.section))
     }
 
     @Test
@@ -275,5 +273,580 @@ class MyAppsDiagnosisExtractionTest {
     fun `crash still wins over not responding phrase D7`() {
         val texts = listOf("App is not responding", "توقف التطبيق")
         assertEquals(CrashDialogPhrases.DialogKind.CRASH, CrashDialogPhrases.detectDialogKind(texts))
+    }
+
+    // ---- v1.0.12 (N1/N2) ----
+
+    @Test
+    fun `tombstone anchor keeps the following signal line and pc lines N1 G5`() {
+        // Exact repro of the tester's G5: the tombstone block mentions the
+        // target package in the pid/tid/name line BEFORE the Fatal signal
+        // line, so the stars anchor wins — and D1 used to truncate the
+        // section AT the signal line, losing it and the pc/fault-addr
+        // lines from the section sent to Gemini (type stayed SIGSEGV).
+        // The pc lines use system libraries (no package in the path), as
+        // in a real tombstone: the package appears only in the pid line,
+        // so the SIGSEGV branch does not claim the block first.
+        val report = buildString {
+            appendLine("some unrelated logcat lines")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("Build fingerprint: 'brand/device:13'")
+            appendLine("Revision: '0'")
+            appendLine("ABI: 'arm64'")
+            appendLine("pid: 1234, tid: 1234, name: $target  >>> $target <<<")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0")
+            appendLine("    #00 pc 000000000001234  /apex/com.android.runtime/lib64/bionic/libc.so")
+            appendLine("    #01 pc 000000000005678  /apex/com.android.runtime/lib64/bionic/libc.so (offset)")
+            appendLine("backtrace:")
+            appendLine("    #00 pc 000000000001234  /apex/com.android.runtime/lib64/bionic/libc.so")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("Fatal signal 11 (SIGSEGV)"))
+        assertTrue(extraction.section.contains("fault addr 0x0"))
+        assertTrue(extraction.section.contains("#00 pc 000000000001234"))
+        assertTrue(extraction.section.contains("libc.so"))
+    }
+
+    @Test
+    fun `tombstone anchor still truncates at a later other-app crash after the signal N1`() {
+        // The signal line is kept, but a FATAL for another app AFTER the
+        // tombstone block must still be cut (D1 behaviour preserved).
+        val tombstone = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 1234, tid: 1234, name: $target  >>> $target <<<")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0")
+            appendLine("    #00 pc 000000000001234  /apex/com.android.runtime/lib64/bionic/libc.so")
+        }
+        val filler = (1..60).joinToString("\n") { "filler log line $it" }
+        val report = tombstone + "\n" + filler + "\n" +
+            fatalReport(other, "java.lang.RuntimeException: other app blew up")
+        val section = extractCrashSection(report, target)
+        assertTrue(section.contains("Fatal signal 11 (SIGSEGV)"))
+        assertTrue(section.contains("#00 pc 000000000001234"))
+        assertFalse(section.contains("other app blew up"))
+        assertFalse(section.contains(other))
+    }
+
+    @Test
+    fun `same-line anchor stays in section N2 documented limit`() {
+        // The tester's G6 (manufactured edge): one line holding both
+        // "FATAL EXCEPTION: main" and "ANR in <other>". The same-line
+        // truncation was ATTEMPTED in this cycle and REVERTED: it cut the
+        // section to "FATAL EXCEPTION: main " alone, losing the target's
+        // own exception lines below it. Real bug reports put each anchor
+        // on its own line, so this stays a documented limit, not a fix.
+        val report = "FATAL EXCEPTION: main ANR in $other\n" +
+            "Process: $target, PID: 1234\n" +
+            "java.lang.NullPointerException: target blew up\n"
+        val section = extractCrashSection(report, target)
+        assertTrue(section.contains("NullPointerException"))
+        assertTrue(section.contains("ANR in $other"))
+    }
+
+    @Test
+    fun `normal fatal line is not truncated N2 regression`() {
+        // A normal FATAL line followed by its stack trace keeps the whole
+        // section — the reverted same-line search must not have cut it.
+        val report = fatalReport(target, "java.lang.NullPointerException: boom")
+        val section = extractCrashSection(report, target)
+        assertEquals(report, section)
+        assertTrue(section.contains("at $target.MainActivity.onCreate"))
+    }
+
+    // ---- جولة إصلاح ثانية v1.0.12 (D1/N3) ----
+
+    @Test
+    fun `other tombstone first target second extracts only the target tombstone D1 round 2`() {
+        // Exact repro of the tester's D1 (QaSigsegvProbe V1 / QaExtract1012
+        // case 9): the other's tombstone first, 60 filler lines, then the
+        // target's tombstone. Before the fix the section sent to Gemini
+        // was the OTHER's crash whole (kind SIGSEGV, fault 0x1111) and
+        // the target's own crash was cut out entirely.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1, fault addr 0x1111")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+            for (i in 1..60) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1, fault addr 0x2222")
+            appendLine("    #00 pc 00000000000bbbbb  /system/lib/libtarget.so")
+        }
+        val extraction = extractCrash(report, target)
+        // The package evidence for the other block is its pid line, which
+        // the tombstone branch owns — the SIGSEGV branch must not claim
+        // it via the target's later tombstone. Kind stays TOMBSTONE (N1)
+        // and the type stays SIGSEGV.
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+        assertFalse(extraction.section.contains(other))
+    }
+
+    @Test
+    fun `target tombstone first other second still extracts only the target D1 round 2`() {
+        // Control (QaSigsegvProbe V2): target first, other second — was
+        // already correct before the fix and must stay correct.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1, fault addr 0x2222")
+            appendLine("    #00 pc 00000000000bbbbb  /system/lib/libtarget.so")
+            for (i in 1..60) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1, fault addr 0x1111")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+    }
+
+    @Test
+    fun `other sigsegv only plus unrelated later target mention is not attributed as target sigsegv D1 round 2`() {
+        // Control (QaSigsegvProbe V3): the other's SIGSEGV alone, plus a
+        // later unrelated log line mentioning the target package
+        // («Start proc <target>»). Before the fix that stray mention
+        // inside the 4000-char window was enough to anchor the other's
+        // signal line as the target's SIGSEGV. After the fix the
+        // anchor is the package mention itself (PACKAGE fallback) and
+        // no SIGSEGV type is attributed to the target.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1, fault addr 0x1111")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+        assertTrue(extraction.section.substring(extraction.anchorOffsetInSection).startsWith(target))
+    }
+
+    @Test
+    fun `anr phrase inside an exception message does not truncate the target stack trace N3 round 2`() {
+        // Exact repro of the tester's N3 (QaAnrSubstringProbe): the
+        // target's FATAL message itself contains «ANR in <other>» and
+        // two frames follow — before the fix the section ended
+        // mid-message («...IllegalStateException: ») and both frames
+        // were lost.
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $target, PID: 1234\n" +
+            "java.lang.RuntimeException: boom\n" +
+            "Caused by: java.lang.IllegalStateException: ANR in $other detected during init\n" +
+            " at $target.Deep.stack(Deep.kt:99)\n" +
+            " at $target.Main.run(Main.kt:42)\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.RuntimeException", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("Deep.stack(Deep.kt:99)"))
+        assertTrue(extraction.section.contains("Main.run(Main.kt:42)"))
+    }
+
+    @Test
+    fun `real line-start anr anchor still truncates the section N3 round 2`() {
+        // Control (QaAnrSubstringProbe): a genuine ANR anchor line (the
+        // line STARTS with «ANR in ») after the target's FATAL must
+        // still cut the section there — the target's frame is kept and
+        // the other app's crash is cut.
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $target, PID: 1234\n" +
+            "java.lang.RuntimeException: boom\n" +
+            " at $target.Main.run(Main.kt:42)\n" +
+            "ANR in $other\n" +
+            "java.lang.RuntimeException: other\n"
+        val section = extractCrashSection(report, target)
+        assertTrue(section.contains("Main.run(Main.kt:42)"))
+        assertFalse(section.contains(other))
+    }
+
+    // ---- جولة إصلاح ثالثة v1.0.12 (F1/F7) ----
+
+    @Test
+    fun `other fatal plus stray target mention within 2000 chars is not attributed as target fatal F1 round 3`() {
+        // Exact repro of the re-reviewer's F1 probe: the other app's
+        // FATAL, then ordinary log lines, then a stray «Start proc
+        // <target>» line well inside the old +2000 window. Before the
+        // fix the other's FATAL anchored as the target's (kind FATAL,
+        // type NullPointerException). After the fix the FATAL branch
+        // only trusts the crash block itself (Process: line + frames),
+        // so the anchor falls back to the package mention itself.
+        val report = buildString {
+            appendLine("FATAL EXCEPTION: main")
+            appendLine("Process: $other, PID: 111")
+            appendLine("java.lang.NullPointerException: other blew up")
+            appendLine(" at $other.Main.run(Main.kt:10)")
+            appendLine(" at $other.App.onCreate(App.kt:20)")
+            for (i in 0..9) appendLine("unrelated log line $i")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+        assertTrue(extraction.section.substring(extraction.anchorOffsetInSection).startsWith(target))
+    }
+
+    @Test
+    fun `other fatal plus stray target mention beyond 2000 chars stays unattributed F1 control round 3`() {
+        // Control of the re-reviewer's F2 probe: the same stray mention
+        // pushed beyond 2000 chars. It was already PACKAGE/null before
+        // the fix (the +2000 window was the mechanism) and must stay so.
+        val report = buildString {
+            appendLine("FATAL EXCEPTION: main")
+            appendLine("Process: $other, PID: 111")
+            appendLine("java.lang.NullPointerException: other blew up")
+            appendLine(" at $other.Main.run(Main.kt:10)")
+            for (i in 0..119) appendLine("unrelated log line number $i padding padding")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+    }
+
+    @Test
+    fun `target fatal still anchors via its process line F1 round 3`() {
+        // The target's own FATAL must keep anchoring exactly as before.
+        val extraction = extractCrash(fatalReport(target, "java.lang.NullPointerException: target blew up"), target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.NullPointerException", extractExceptionType(extraction))
+    }
+
+    @Test
+    fun `target fatal still anchors via stack frames alone F1 round 3`() {
+        // Frames are evidence too (per the reviewer's prescription):
+        // the Process: line names the other app, but a target frame is
+        // on the stack, so the FATAL still anchors to the target.
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $other, PID: 111\n" +
+            "java.lang.RuntimeException: other blew up\n" +
+            " at $target.Helper.call(Helper.kt:5)\n" +
+            " at $other.Main.run(Main.kt:10)\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.RuntimeException", extractExceptionType(extraction))
+    }
+
+    @Test
+    fun `target package only in the exception message does not attribute the other fatal F1 round 3`() {
+        // Deliberate narrowing beyond the reviewer's probe: an exception
+        // MESSAGE naming the target («failed to launch <target>») is
+        // not evidence — the crash belongs to whoever threw it (the
+        // Process: line + frames say the other app). The anchor falls
+        // back to the package mention itself, with no crash type.
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $other, PID: 111\n" +
+            "java.lang.RuntimeException: failed to launch $target/.MainActivity\n" +
+            " at $other.Main.run(Main.kt:10)\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+    }
+
+    @Test
+    fun `target fatal after other tombstone keeps fatal-first ordering F1 round 3`() {
+        // FATAL-first ordering vs SIGSEGV/tombstone is unchanged: the
+        // other app's tombstone first, the target's FATAL second — the
+        // FATAL branch still claims the target's crash (kind FATAL).
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("Fatal signal 11 (SIGSEGV), code 1, fault addr 0x1111")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+            appendLine("FATAL EXCEPTION: main")
+            appendLine("Process: $target, PID: 1234")
+            appendLine("java.lang.NullPointerException: target blew up")
+            appendLine(" at $target.Main.run(Main.kt:42)")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.NullPointerException", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("NullPointerException"))
+    }
+
+    @Test
+    fun `logcat-prefixed target fatal still anchors F1 round 3`() {
+        // Real logcat lines carry a brief prefix («E/AndroidRuntime: »);
+        // the Process: line and frames under it still count as evidence.
+        // (The exception TYPE is not asserted here: extracting it from
+        // a prefixed exception line is a pre-existing limitation of the
+        // FATAL type regex, out of scope for this round.)
+        val report = "E/AndroidRuntime: FATAL EXCEPTION: main\n" +
+            "E/AndroidRuntime: Process: $target, PID: 1234\n" +
+            "E/AndroidRuntime: java.lang.NullPointerException: boom\n" +
+            "E/AndroidRuntime: \tat $target.Main.run(Main.kt:42)\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertTrue(extraction.section.contains("Main.run(Main.kt:42)"))
+    }
+
+    @Test
+    fun `logcat-prefixed other fatal plus stray target mention is not attributed F1 round 3`() {
+        // The F1 probe in brief-logcat form: the other app's FATAL is
+        // prefixed throughout, then a stray target mention follows.
+        val report = "E/AndroidRuntime: FATAL EXCEPTION: main\n" +
+            "E/AndroidRuntime: Process: $other, PID: 111\n" +
+            "E/AndroidRuntime: java.lang.NullPointerException: other blew up\n" +
+            "E/AndroidRuntime: \tat $other.Main.run(Main.kt:10)\n" +
+            "unrelated log line 0\n" +
+            "I/ActivityManager: Start proc $target for activity\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+    }
+
+    @Test
+    fun `logcat-prefixed anr line truncates the section F7 round 3`() {
+        // Exact repro of the re-reviewer's F7 probe: the target's FATAL
+        // followed by an ANR line for the other app in logcat brief
+        // form. Round 2's line-start-only match stopped truncating
+        // here; after the fix the prefixed line cuts the section again
+        // and the other app's crash text stays out.
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $target, PID: 1234\n" +
+            "java.lang.RuntimeException: boom\n" +
+            " at $target.Main.run(Main.kt:42)\n" +
+            "I/ActivityManager: ANR in $other\n" +
+            "java.lang.RuntimeException: other\n"
+        val section = extractCrashSection(report, target)
+        assertTrue(section.contains("Main.run(Main.kt:42)"))
+        assertFalse(section.contains("java.lang.RuntimeException: other"))
+        assertFalse(section.contains(other))
+    }
+
+    @Test
+    fun `threadtime-prefixed anr line truncates the section F7 round 3`() {
+        // The same F7 case in bugreport threadtime form
+        // («MM-DD HH:MM:SS.mmm  PID  TID L Tag: ANR in ...»).
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $target, PID: 1234\n" +
+            "java.lang.RuntimeException: boom\n" +
+            " at $target.Main.run(Main.kt:42)\n" +
+            "01-01 00:00:00.000  1234  1234 I ActivityManager: ANR in $other\n" +
+            "java.lang.RuntimeException: other\n"
+        val section = extractCrashSection(report, target)
+        assertTrue(section.contains("Main.run(Main.kt:42)"))
+        assertFalse(section.contains("java.lang.RuntimeException: other"))
+        assertFalse(section.contains(other))
+    }
+
+    @Test
+    fun `logcat-prefixed exception message containing anr still does not truncate F7 N3 round 3`() {
+        // The N3 guard survives the F7 widening: a message line that
+        // itself carries a logcat prefix («E/AndroidRuntime: Caused
+        // by: ...: ANR in <other> ...») must still NOT truncate — the
+        // prefix has to sit immediately before «ANR in », with the
+        // message text in between it does not count.
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $target, PID: 1234\n" +
+            "java.lang.RuntimeException: boom\n" +
+            "E/AndroidRuntime: Caused by: java.lang.IllegalStateException: ANR in $other detected during init\n" +
+            " at $target.Deep.stack(Deep.kt:99)\n" +
+            " at $target.Main.run(Main.kt:42)\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.FATAL, extraction.anchorKind)
+        assertEquals("java.lang.RuntimeException", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("Deep.stack(Deep.kt:99)"))
+        assertTrue(extraction.section.contains("Main.run(Main.kt:42)"))
+    }
+
+    // ---- جولة إصلاح ثالثة v1.0.12 (R2-D1) ----
+
+    // Realistic debuggerd tombstone body (mirrors the retester's
+    // QaRetest2b.realisticBody): registers + backtrace + stack +
+    // memory map, so the signal line sits far from the block end.
+    private fun realisticTombstoneBody(lib: String, fault: String, mapLines: Int): String = buildString {
+        appendLine("Build fingerprint: 'google/pixel/pixel:14/XY/1:user/release-keys'")
+        appendLine("Revision: '0'")
+        appendLine("ABI: 'arm64'")
+        appendLine("Timestamp: 2026-12-03 10:00:00.000000")
+        appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr $fault")
+        appendLine("Cause: null pointer dereference")
+        appendLine("    x0  0000000000000000  x1  0000000000000001")
+        appendLine("    x2  0000000000000002  x3  0000000000000003")
+        appendLine("backtrace:")
+        appendLine("    #00 pc 0000000000012345  $lib")
+        appendLine("    #01 pc 0000000000067890  /system/lib/libbar.so")
+        appendLine("    #02 pc 00000000000abcdef  /system/lib/libbaz.so")
+        appendLine("stack:")
+        for (i in 0..19) appendLine("    #$i 0000007f00000000  /system/lib/libc.so")
+        appendLine("memory map:")
+        for (i in 0 until mapLines) appendLine("    12c00000-12c01000 r-- /system/lib/libmap$i.so")
+    }
+
+    @Test
+    fun `other real-format tombstone plus stray target mention extracts only the target tombstone R2-D1 round 3`() {
+        // Exact repro of the retester's C2: the other app's tombstone
+        // in real debuggerd format («signal 11 (SIGSEGV)», never
+        // «Fatal signal») + a stray target mention between the blocks.
+        // Before the fix tombstoneAttributionEnd knew only the logcat
+        // form, so the evidence window fell back to the whole block
+        // and the other's crash anchored as the target's.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("Build fingerprint: 'google/pixel/pixel:14/XY/1:user/release-keys'")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x1111")
+            appendLine("backtrace:")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+            for (i in 0..9) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x2222")
+            appendLine("backtrace:")
+            appendLine("    #00 pc 00000000000bbbbb  /system/lib/libtarget.so")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        // The attributed crash is the target's: from the anchor onward
+        // the section holds the target fault only. (The whole section
+        // still contains the other fault addr in the 50-line pre-context
+        // window — the blocks are only ~17 lines apart — which is
+        // pre-context text, not attribution; cf. the re-reviewer's F3
+        // judgment that raw text in the section is not attribution.)
+        val fromAnchor = extraction.section.substring(extraction.anchorOffsetInSection)
+        assertTrue(fromAnchor.contains("fault addr 0x2222"))
+        assertFalse(fromAnchor.contains("fault addr 0x1111"))
+        assertFalse(fromAnchor.contains(other))
+    }
+
+    @Test
+    fun `other real-format tombstone realistic length plus stray mention extracts only the target R2-D1 round 3`() {
+        // The retester's C2r: same as C2 but with realistic-length
+        // blocks. Here the other block's signal line sits ~58 lines
+        // before the target anchor — outside the 50-line pre-context
+        // window — so the whole section holds the target fault only.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            append(realisticTombstoneBody("/system/lib/libother.so", "0x1111", 20))
+            appendLine("I/ActivityManager: Start proc $target for activity")
+            for (i in 0..9) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            append(realisticTombstoneBody("/system/lib/libtarget.so", "0x2222", 20))
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+        assertFalse(extraction.section.contains(other))
+    }
+
+    @Test
+    fun `single real-format tombstone plus later target mention is not attributed R2-D1 round 3`() {
+        // The retester's C2b: one real-format tombstone for the other
+        // app, no second «***», and the target mention later inside
+        // the old +4000 fallback window. After the fix the tombstone
+        // evidence is the signal line + pc lines only, so the anchor
+        // falls back to the package mention itself, with no type.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            append(realisticTombstoneBody("/system/lib/libother.so", "0x1111", 5))
+            for (i in 0..9) appendLine("unrelated log line $i")
+            appendLine("I/ActivityManager: Start proc $target for activity")
+            for (i in 0..9) appendLine("more log line $i")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.PACKAGE, extraction.anchorKind)
+        assertNull(extractExceptionType(extraction))
+        // From the PACKAGE anchor (the mention itself) onward, no
+        // crash of the other app is attributed.
+        val fromAnchor = extraction.section.substring(extraction.anchorOffsetInSection)
+        assertFalse(fromAnchor.contains("fault addr 0x1111"))
+        assertTrue(fromAnchor.startsWith(target))
+    }
+
+    @Test
+    fun `target real-format tombstone first other second still extracts only the target R2-D1 round 3`() {
+        // Control: target first, other second, both in real debuggerd
+        // format — was already correct before the fix and must stay so.
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x2222")
+            appendLine("    #00 pc 00000000000bbbbb  /system/lib/libtarget.so")
+            for (i in 0..59) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            appendLine("signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x1111")
+            appendLine("    #00 pc 00000000000aaaaa  /system/lib/libother.so")
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+        assertFalse(extraction.section.contains(other))
+    }
+
+    @Test
+    fun `real-format tombstones with no mention between extract only the target R2-D1 round 3`() {
+        // Control (the retester's C3r): real format, realistic-length
+        // blocks, no target mention between them — the target's own
+        // tombstone anchors, and the other fault addr stays out of the
+        // whole section (its signal line is outside the pre-window).
+        val report = buildString {
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 111, tid: 111, name: $other")
+            append(realisticTombstoneBody("/system/lib/libother.so", "0x1111", 20))
+            for (i in 0..9) appendLine("unrelated log line $i")
+            appendLine("*** *** *** *** *** *** *** *** *** *** *** *** *** *** *** ***")
+            appendLine("pid: 222, tid: 222, name: $target")
+            append(realisticTombstoneBody("/system/lib/libtarget.so", "0x2222", 20))
+        }
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.TOMBSTONE, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertFalse(extraction.section.contains("fault addr 0x1111"))
+        assertFalse(extraction.section.contains(other))
+    }
+
+    @Test
+    fun `headerless real-format sigsegv with package only in pc so path still attributes R2-D1 round 3`() {
+        // Pins the SIGSEGV-branch half of the fix: no «***» header,
+        // so only the SIGSEGV branch can claim the block — and it must
+        // recognise the debuggerd «signal 11 (SIGSEGV)» line, not just
+        // the logcat «Fatal signal» form (the F6 shape, real format).
+        val report = "pid: 222, tid: 222, name: unknown\n" +
+            "signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x2222\n" +
+            "    #00 pc 00000000000bbbbb  /data/app/$target/lib/arm64/libtarget.so\n"
+        val extraction = extractCrash(report, target)
+        assertEquals(CrashAnchorKind.SIGSEGV, extraction.anchorKind)
+        assertEquals("SIGSEGV", extractExceptionType(extraction))
+        assertTrue(extraction.section.contains("fault addr 0x2222"))
+        assertTrue(extraction.section.contains("libtarget.so"))
+    }
+
+    @Test
+    fun `target fatal truncates at a later real-format signal line R2-D1 round 3`() {
+        // Pins the findNextCrashAnchorIndex half of the fix: a
+        // header-less real-format signal line after the target's FATAL
+        // must cut the section there (before the fix only the logcat
+        // «Fatal signal» form was a next-anchor, so the other app's
+        // fault addr leaked into the section).
+        val report = "FATAL EXCEPTION: main\n" +
+            "Process: $target, PID: 1234\n" +
+            "java.lang.RuntimeException: boom\n" +
+            " at $target.Main.run(Main.kt:42)\n" +
+            "pid: 111, tid: 111, name: $other\n" +
+            "signal 11 (SIGSEGV), code 1, fault addr 0x1111\n" +
+            "    #00 pc 00000000000aaaaa  /system/lib/libother.so\n"
+        val section = extractCrashSection(report, target)
+        assertTrue(section.contains("Main.run(Main.kt:42)"))
+        assertFalse(section.contains("fault addr 0x1111"))
     }
 }
