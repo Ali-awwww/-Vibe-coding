@@ -298,11 +298,11 @@ class IssuesViewModelTest {
         val viewModel = IssuesViewModel(repository, initialProjectId = "p1")
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
 
-        viewModel.updateIssueStatus("i1", IssueStatus.RESOLVED)
+        viewModel.updateIssueStatus("p1", "i1", IssueStatus.RESOLVED)
 
         assertEquals(IssueStatus.RESOLVED, repository.issues.value.single().status)
         assertEquals(IssueStatus.RESOLVED, viewModel.uiState.value.issues.single().status)
-        assertTrue(viewModel.uiState.value.updatingIssueIds.isEmpty())
+        assertTrue(viewModel.uiState.value.updatingIssueKeys.isEmpty())
         assertNull(viewModel.uiState.value.statusUpdateError)
     }
 
@@ -318,7 +318,7 @@ class IssuesViewModelTest {
 
         assertEquals(IssueStatus.NEW, repository.issues.value.single().status)
         assertEquals(IssuesViewModel.ERROR_UPDATE, viewModel.uiState.value.statusUpdateError)
-        assertTrue(viewModel.uiState.value.updatingIssueIds.isEmpty())
+        assertTrue(viewModel.uiState.value.updatingIssueKeys.isEmpty())
     }
 
     @Test
@@ -336,7 +336,7 @@ class IssuesViewModelTest {
         val finishSecondUpdate = CompletableDeferred<Unit>()
         var updateCalls = 0
         val delayedRepository = object : CrashRepository by repository {
-            override suspend fun updateIssueStatus(issueId: String, status: IssueStatus) {
+            override suspend fun updateIssueStatus(projectId: String, issueId: String, status: IssueStatus) {
                 when (++updateCalls) {
                     1 -> {
                         firstUpdateStarted.complete(Unit)
@@ -353,7 +353,7 @@ class IssuesViewModelTest {
         val viewModel = IssuesViewModel(delayedRepository, initialProjectId = firstProject.id)
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
 
-        viewModel.updateIssueStatus("shared-issue", IssueStatus.RESOLVED)
+        viewModel.updateIssueStatus(firstProject.id, "shared-issue", IssueStatus.RESOLVED)
         firstUpdateStarted.await()
 
         viewModel.selectProject(secondProject)
@@ -361,22 +361,22 @@ class IssuesViewModelTest {
         assertEquals(secondProject.id, viewModel.uiState.value.selectedProject?.id)
         assertEquals(secondProject.id, viewModel.uiState.value.issues.single().projectId)
 
-        viewModel.updateIssueStatus("shared-issue", IssueStatus.INVESTIGATING)
+        viewModel.updateIssueStatus(secondProject.id, "shared-issue", IssueStatus.INVESTIGATING)
         secondUpdateStarted.await()
-        assertTrue("The new scope must show its own pending update", "shared-issue" in viewModel.uiState.value.updatingIssueIds)
+        assertTrue("The new scope must show its own pending update", IssueKey(secondProject.id, "shared-issue") in viewModel.uiState.value.updatingIssueKeys)
 
         finishFirstUpdate.complete(Unit)
         runCurrent()
 
         assertTrue(
             "A completion from the previous scope must not clear the current update indicator",
-            "shared-issue" in viewModel.uiState.value.updatingIssueIds
+            "shared-issue" in viewModel.uiState.value.updatingIssueKeys
         )
         assertNull(viewModel.uiState.value.statusUpdateError)
 
         finishSecondUpdate.complete(Unit)
         runCurrent()
-        assertTrue(viewModel.uiState.value.updatingIssueIds.isEmpty())
+        assertTrue(viewModel.uiState.value.updatingIssueKeys.isEmpty())
     }
 
     @Test
