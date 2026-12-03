@@ -808,6 +808,11 @@ class AIModelRepositoryImpl internal constructor(
 
                 AIProviderType.OPEN_ROUTER -> {
                     val apiKey = provider.apiKey?.let(decryptSecret)
+                        // v1.0.11 (F2): decryptSecret returns "" (not null) for a
+                        // blank/refused key, so `?: throw` alone let an empty key
+                        // reach "Bearer " and come back 401 instead of failing
+                        // here as missing. Same guard already used at :229/:412.
+                        ?.takeIf { it.isNotBlank() }
                         ?: throw Exception("API Key missing for provider ${provider.name}")
                     val response = generateOpenRouterCompletionWithRetry(
                         "Bearer $apiKey",
