@@ -4638,3 +4638,23 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect all four workflows for the latest main head to terminal status. Fix any demonstrated migration/schema/compiler/test failures. Inspect the new Pixel 6 PNG artifacts after the strict package/signature checks; only then resume visual, accessibility and remaining Issues acceptance checks.
+
+
+## 2026-12-05 — Issues CI compilation and saveable-key regressions (IN_PROGRESS)
+
+**Confirmed CI defects and fixes**
+- Unit Tests run `47245661038` on main head `915b4d1` failed during test-source compilation: one test still called the old two-argument status API, and one assertion compared a `String` against the new `Set<IssueKey>`. Updated the call to include its project ID and the assertion to use the matching composite key.
+- Pixel 6 run `47245661137` reached the instrumented tests after a prolonged emulator boot (intermittent `adb device offline` messages). The Arabic RTL case then crashed because Compose lazy-item keys must be Bundle-saveable; the data-class `IssueKey` was a valid in-memory identity but not a supported Bundle key. Changed the LazyColumn key to a collision-safe, length-prefixed composite String while retaining `IssueKey` for ViewModel mutation state.
+- Code Quality and Debug/Release APK workflows for `915b4d1` succeeded; these do not validate the newly corrected source.
+
+**Commits**
+- Test API/type corrections: `91957845a7ef94fb8ba6f7fb654b4a07db729d97`.
+- Bundle-saveable LazyColumn identity: `1e023ba9b3db1d8fa9a34a6e650c49b5deb6fe5b`.
+
+**Verification boundary**
+- Both fixes are committed on `main`; their new Unit Tests and Pixel 6 workflows have not yet reached a terminal result in this entry.
+- The failed emulator run produced no valid screenshot artifact because the RTL instrumentation process crashed. The earlier device boot delay is recorded separately from the confirmed app crash; do not infer visual evidence from that run.
+- No local Gradle/Android SDK/ADB environment is available in this execution environment. No local build/test or live Supabase/production mutation is claimed.
+
+**Next exact step**
+- Inspect Unit Tests, Code Quality, Debug/Release APK and Pixel 6 workflows triggered by `1e023ba` to terminal status. If the test compilation is clean and RTL instrumentation passes, inspect the fresh PNG artifact contents (not just filenames); then continue the documented 320dp/1.3x, TalkBack, offline and permission checks. Issues remains IN_PROGRESS until every screen criterion and the visual gate have evidence.
