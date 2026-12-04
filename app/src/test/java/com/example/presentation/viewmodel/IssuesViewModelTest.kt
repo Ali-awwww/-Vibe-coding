@@ -314,7 +314,7 @@ class IssuesViewModelTest {
         val viewModel = IssuesViewModel(repository, initialProjectId = "p1")
         backgroundScope.launch(dispatcher) { viewModel.uiState.collect {} }
 
-        viewModel.updateIssueStatus("i1", IssueStatus.RESOLVED)
+        viewModel.updateIssueStatus("p1", "i1", IssueStatus.RESOLVED)
 
         assertEquals(IssueStatus.NEW, repository.issues.value.single().status)
         assertEquals(IssuesViewModel.ERROR_UPDATE, viewModel.uiState.value.statusUpdateError)
@@ -390,7 +390,7 @@ class IssuesViewModelTest {
 
         assertTrue(
             "A completion from the previous scope must not clear the current update indicator",
-            "shared-issue" in viewModel.uiState.value.updatingIssueKeys
+            IssueKey(secondProject.id, "shared-issue") in viewModel.uiState.value.updatingIssueKeys
         )
         assertNull(viewModel.uiState.value.statusUpdateError)
 
