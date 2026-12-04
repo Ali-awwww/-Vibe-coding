@@ -724,7 +724,6 @@ private fun CrashMetadataChip(label: String, value: String, modifier: Modifier =
     }
 }
 
-@Composable
 /**
  * هل موضع المصدر مثبَت في تتبع الانهيار؟ (237/ر-7 — v1.0.13، عرض
  * فقط): نفس قاعدة الدليل التتبعي في resolveVerifiedCrashSourceLocation
@@ -750,6 +749,7 @@ internal fun isDiagnosisSourceLocationVerified(sourceLocation: String, stackTrac
         .containsMatchIn(stackTrace)
 }
 
+@Composable
 private fun FixDiagnosisPanel(diagnosis: AIDiagnosis, stackTrace: String = "") {
     var evidenceExpanded by remember(diagnosis.crashId) { mutableStateOf(false) }
     val certaintyLabel = when (diagnosis.certainty) {
