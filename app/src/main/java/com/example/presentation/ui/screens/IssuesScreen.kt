@@ -396,7 +396,7 @@ fun IssuesScreen(
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(filteredIssues, key = { IssueKey(it.projectId, it.id) }) { issue ->
+                            items(filteredIssues, key = { "${it.projectId.length}:${it.projectId}${it.id}" }) { issue ->
                                 val projectName = uiState.projects.firstOrNull { it.id == issue.projectId }?.name
                                     ?: stringResource(R.string.issues_project_unknown)
                                 IssueItem(
