@@ -4658,3 +4658,15 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 **Next exact step**
 - Inspect Unit Tests, Code Quality, Debug/Release APK and Pixel 6 workflows triggered by `1e023ba` to terminal status. If the test compilation is clean and RTL instrumentation passes, inspect the fresh PNG artifact contents (not just filenames); then continue the documented 320dp/1.3x, TalkBack, offline and permission checks. Issues remains IN_PROGRESS until every screen criterion and the visual gate have evidence.
+
+
+## 2026-12-06 — Issues CI evidence pipeline follow-up (IN_PROGRESS)
+
+- Inspected main-head commit `ceda3e353f1df17bbcdbe6a76665d40352f194bb` workflows and their job logs. Code Quality passed and Debug/Release APK build and artifact uploads passed.
+- The Unit Tests workflow produced a Gradle HTML report with **702 tests, 0 failures, 1 skipped**, including the Issues screen regressions. However, the Gradle test executor exited non-zero after test execution; the log records a Robolectric temporary-directory cleanup `DirectoryNotEmptyException` in `SetupGuideProgressStoreTest`. The overall Gradle task therefore failed despite the uploaded report showing zero test assertion failures. This is not counted as a passing workflow. A failed-jobs-only rerun was requested and is queued as run `47430849218`; inspect its terminal result before classifying the suite.
+- The Pixel 6 workflow completed all three instrumentation tests with zero failures and reported `BUILD SUCCESSFUL`, but screenshot export then failed because the expected app APK was not found at the export step. No screenshot artifact was uploaded; this is an evidence-export failure, not an instrumentation assertion failure.
+- Corrected `.github/workflows/issues-emulator.yml` to run `assembleDebug` explicitly after instrumentation and search recursively within the debug APK output directory before package discovery/export. Commit: `eec61b75a6be05fe0ce05ad2d31d167fafe3ee60`. The update was based on a freshly fetched blob SHA and written to `main`.
+- New main-head runs for Unit Tests, Code Quality, Debug/Release APK and Pixel 6 evidence are queued: `47575696387`, `47575696419`, `47575696417`, `47575696343` respectively. Queued is not PASS; inspect each to terminal status.
+- Issues remains IN_PROGRESS. Even if the new instrumentation and screenshot export succeed, inspect the actual PNG files and continue the 320dp/1.3x font-scale, TalkBack, RTL/LTR and permission/offline acceptance checks before closure. Local Gradle/Android SDK/ADB and Supabase project access remain unavailable in this execution environment; no live Supabase operation or production mutation was attempted.
+
+**Next exact step:** inspect the rerun of `47430849218` and all four workflows for `eec61b7`; if the Pixel 6 evidence run uploads PNGs, download and inspect their actual image contents. Investigate the Robolectric cleanup/process-exit issue only if it reproduces on rerun; do not weaken test assertions or mark Issues complete from the HTML report alone.
