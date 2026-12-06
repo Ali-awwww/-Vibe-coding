@@ -4670,3 +4670,22 @@ The project must not stall while the Supabase migration is in progress. Work is 
 - Issues remains IN_PROGRESS. Even if the new instrumentation and screenshot export succeed, inspect the actual PNG files and continue the 320dp/1.3x font-scale, TalkBack, RTL/LTR and permission/offline acceptance checks before closure. Local Gradle/Android SDK/ADB and Supabase project access remain unavailable in this execution environment; no live Supabase operation or production mutation was attempted.
 
 **Next exact step:** inspect the rerun of `47430849218` and all four workflows for `eec61b7`; if the Pixel 6 evidence run uploads PNGs, download and inspect their actual image contents. Investigate the Robolectric cleanup/process-exit issue only if it reproduces on rerun; do not weaken test assertions or mark Issues complete from the HTML report alone.
+
+## 2026-12-07 — Issues CI rerun and installed-package evidence export correction (IN_PROGRESS)
+
+**CI results now terminal**
+- Main-head commit `b48bab22210594de36caae07878ce335e71def36` completed Unit Tests, Code Quality and Debug/Release APK workflows successfully (runs `47575716992`, `47575716896`, `47575716866`). The unit-test job's Gradle step and report upload both completed successfully; this supersedes the earlier flaky executor-cleanup failure for the then-current source tree. The failed-jobs-only rerun `47430849218` itself remained failed with `Gradle Test Executor 5` exiting non-zero, despite the report listing the exercised tests; do not count that rerun as a pass.
+- On the preceding application/workflow commit `eec61b75a6be05fe0ce05ad2d31d167fafe3ee60`, the Pixel 6 job started all three instrumentation tests and Gradle reported `BUILD SUCCESSFUL` for instrumentation and the subsequent `assembleDebug`. Screenshot export still failed because the workflow's filesystem search found no APK at `app/build/outputs/apk/debug`; no artifact was uploaded and no visual evidence is claimed.
+
+**Confirmed evidence-pipeline root cause and correction**
+- The workflow incorrectly depended on a post-instrumentation APK file existing in Gradle's output directory solely to rediscover the application ID. The application is already installed by `connectedDebugAndroidTest`, and its application ID is declared as `com.aistudio.crashintelligence.vyfrip` in `app/build.gradle.kts`.
+- Removed the fragile APK/apkanalyzer discovery from `.github/workflows/issues-emulator.yml`. The exporter now targets that declared package directly, verifies it is installed with `adb shell pm path`, and verifies the app's `run-as` context before reading the two screenshot files. PNG signature and minimum-size validation remain mandatory.
+- Workflow correction commit: `524c85e939e2a8f454a795cddfe75ffc12eebf4e`. The updated workflow was re-fetched from `main` and verified to contain the explicit installed-package check and no APK-path dependency.
+
+**Verification boundary**
+- Unit Tests, Code Quality and Debug/Release APK workflows are PASS for `b48bab2`; this does not validate the later workflow-only change's screenshot export.
+- No Pixel 6 run or PNG artifact is yet associated with `524c85e` at this check. The Issues screenshot/visual gate therefore remains open. Do not infer a successful `run-as` export or inspect nonexistent images.
+- No local Android SDK/ADB environment is available. No live Supabase access or production mutation was attempted.
+
+**Next exact step**
+- Inspect the Pixel 6 workflow triggered by `524c85e` to terminal status. If it uploads both PNGs, inspect their actual image bytes/pixels and continue 320dp/1.3x font-scale, TalkBack, RTL/LTR, offline and permission checks. If package verification or export fails, fix the exact reported cause rather than weakening PNG validation. Issues remains IN_PROGRESS.
