@@ -46,19 +46,16 @@ jobs:
           emulator-boot-timeout: 1200
           script: |
             ./gradlew connectedDebugAndroidTest --no-daemon --stacktrace
-            # connectedDebugAndroidTest may leave the app APK unavailable to the
-            # evidence-export step on some AGP/runner combinations. Build it
-            # explicitly after instrumentation before attempting run-as export.
-            ./gradlew assembleDebug --no-daemon --stacktrace
+            # connectedDebugAndroidTest installs the debuggable application before
+            # running instrumentation. Do not rediscover its APK from Gradle's
+            # output directory: AGP/runner cleanup can remove that file after a
+            # successful test run even while the installed package remains.
             set -euo pipefail
             mkdir -p ui-evidence
-            APK_PATH="$(find app/build/outputs/apk/debug -type f -name '*.apk' -print -quit)"
-            test -n "$APK_PATH"
-            APK_ANALYZER="$(find "$ANDROID_HOME" -path '*/bin/apkanalyzer' -type f -print -quit)"
-            test -n "$APK_ANALYZER"
-            TARGET_PACKAGE="$("$APK_ANALYZER" manifest application-id "$APK_PATH")"
+            TARGET_PACKAGE="com.aistudio.crashintelligence.vyfrip"
             echo "Target application package: $TARGET_PACKAGE"
             adb shell pm path "$TARGET_PACKAGE"
+            adb shell run-as "$TARGET_PACKAGE" id
             adb shell run-as "$TARGET_PACKAGE" cat files/issues-ltr.png > ui-evidence/issues-ltr.png
             adb shell run-as "$TARGET_PACKAGE" cat files/issues-rtl.png > ui-evidence/issues-rtl.png
             python3 - <<'PY'
