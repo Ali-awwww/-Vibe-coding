@@ -96,6 +96,10 @@ android {
       all {
         it.maxHeapSize = "2048m"
         it.forkEvery = 1L
+        // Robolectric native graphics is memory-heavy; parallel test
+        // executors crash on modest machines, so run tests serially.
+        it.maxParallelForks = 1
+        it.systemProperty("java.net.preferIPv4Stack", "true")
       }
     }
   }
@@ -154,6 +158,7 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.kotlinx.coroutines.test)
   testImplementation(libs.robolectric)
+  testImplementation(libs.androidx.runner)
   androidTestImplementation(platform(libs.androidx.compose.bom))
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.espresso.core)
@@ -204,6 +209,10 @@ tasks.withType<Test> {
     } else {
         systemProperty("robolectric.default.sdk", "35")
     }
+    // Opt-in PNG screenshots (Robolectric GraphicsMode.NATIVE + Compose
+    // semantics capture): ./gradlew :app:testDebugUnitTest -Dscreenshots=true
+    systemProperty("screenshots", System.getProperty("screenshots") ?: "false")
+    System.getProperty("screenshots.dir")?.let { systemProperty("screenshots.dir", it) }
     testLogging {
         events("passed", "failed", "skipped")
     }
