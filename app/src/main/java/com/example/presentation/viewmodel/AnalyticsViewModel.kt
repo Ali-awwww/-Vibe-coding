@@ -271,8 +271,8 @@ class AnalyticsViewModel(
             crashFreeUsersPercentage = crashFreeUsersPct,
             hasSessionTelemetry = false, // Explicitly note absence of live session stream
             crashFreeSessionsPercentage = null,
-            methodologyNote = "نسبة المستخدمين الخالين من الانهيارات محسوبة من: (إجمالي المستخدمين المقدرين - المستخدمين المتأثرين بالأعطال) / إجمالي المستخدمين. تم فحص $total تقرير عطل مسجل.",
-            dataSourceNote = "مؤشر Crash-Free Sessions يتطلب تدفق جلسات حية (Session Telemetry) من SDK مثل Crashlytics أو Sentry. في النظام الحالي، التقارير المتاحة تمثل حوادث الانهيار فقط دون تسجيل جلسات الاستخدام الناجحة."
+            methodologyNote = "نحسب نسبة المستخدمين بلا أعطال من كل المستخدمين تقريباً ناقص المتأثرين، بعد فحص $total تقرير عطل.",
+            dataSourceNote = "لا نعرف الجلسات الناجحة بعد، فلا تظهر نسبتها هنا. التقارير الحالية عن الأعطال فقط."
         )
 
         return AnalyticsDashboardData(

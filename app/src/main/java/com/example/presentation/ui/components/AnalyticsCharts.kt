@@ -265,12 +265,14 @@ fun OsSplitComparisonCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "توزيع الانهيارات حسب النظام",
+                    text = "الأعطال حسب النظام",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
                 Text(
-                    text = "إجمالي: $total",
+                    text = "الكل: $total",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -321,7 +323,7 @@ fun OsSplitComparisonCard(
                             Text("Android", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text("$androidCount انهيار", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                        Text("$androidCount عطل", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                         Text(String.format(Locale.US, "%.1f%%", androidPct), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -340,7 +342,7 @@ fun OsSplitComparisonCard(
                             Text("iOS", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                         }
                         Spacer(Modifier.height(4.dp))
-                        Text("$iosCount انهيار", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                        Text("$iosCount عطل", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                         Text(String.format(Locale.US, "%.1f%%", iosPct), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -405,7 +407,7 @@ fun ComparisonCard(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(comparison.labelCurrent, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("${comparison.currentCount}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("انهيارات", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("أعطال", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
 
                 Text("مقارنة بـ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
@@ -413,7 +415,7 @@ fun ComparisonCard(
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(comparison.labelPrevious, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("${comparison.previousCount}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("انهيارات", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("أعطال", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
         }

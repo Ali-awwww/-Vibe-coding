@@ -53,7 +53,7 @@ fun AnalyticsScreen(
                 title = { Text(stringResource(R.string.analytics_title)) },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
                 actions = {
@@ -122,25 +122,25 @@ fun AnalyticsScreen(
                 Tab(
                     selected = uiState.selectedTab == 0,
                     onClick = { viewModel.setTab(0) },
-                    text = { Text(stringResource(R.string.tab_charts)) },
+                    text = { Text(stringResource(R.string.tab_charts), maxLines = 1) },
                     icon = { Icon(Icons.Default.BarChart, null) }
                 )
                 Tab(
                     selected = uiState.selectedTab == 1,
                     onClick = { viewModel.setTab(1) },
-                    text = { Text(stringResource(R.string.tab_comparison)) },
+                    text = { Text(stringResource(R.string.tab_comparison), maxLines = 1) },
                     icon = { Icon(Icons.Default.CompareArrows, null) }
                 )
                 Tab(
                     selected = uiState.selectedTab == 2,
                     onClick = { viewModel.setTab(2) },
-                    text = { Text(stringResource(R.string.tab_versions)) },
+                    text = { Text(stringResource(R.string.tab_versions), maxLines = 1) },
                     icon = { Icon(Icons.Default.Layers, null) }
                 )
                 Tab(
                     selected = uiState.selectedTab == 3,
                     onClick = { viewModel.setTab(3) },
-                    text = { Text(stringResource(R.string.tab_stability)) },
+                    text = { Text(stringResource(R.string.tab_stability), maxLines = 1) },
                     icon = { Icon(Icons.Default.Security, null) }
                 )
             }
@@ -169,7 +169,7 @@ fun AnalyticsScreen(
                                     Screen.Crashes(
                                         projectId = uiState.filter.projectId,
                                         applicationId = uiState.filter.applicationId,
-                                        filterTitle = "All Crashes in Period"
+                                        filterTitle = "كل أعطال الفترة"
                                     )
                                 )
                             },
@@ -204,7 +204,7 @@ fun AnalyticsScreen(
                                     Screen.Crashes(
                                         projectId = uiState.filter.projectId,
                                         applicationId = uiState.filter.applicationId,
-                                        filterTitle = "Crashes by Users"
+                                        filterTitle = "أعطال المستخدمين"
                                     )
                                 )
                             },
@@ -224,7 +224,7 @@ fun AnalyticsScreen(
                                     color = MaterialTheme.colorScheme.error
                                 )
                                 Text(
-                                    "مستخدم متأثر",
+                                    "مستخدم",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -251,7 +251,7 @@ fun AnalyticsScreen(
                                     color = Color(0xFF2E7D32)
                                 )
                                 Text(
-                                    "مؤشر الاستقرار",
+                                    "من المستخدمين",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.outline
                                 )
@@ -364,7 +364,9 @@ fun ChartsAndBreakdownTab(
                         else -> stringResource(R.string.daily_crashes)
                     },
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f)
                 )
 
                 // Granularity selector
@@ -415,7 +417,7 @@ fun ChartsAndBreakdownTab(
                         Screen.Crashes(
                             projectId = uiState.filter.projectId,
                             applicationId = uiState.filter.applicationId,
-                            filterTitle = "Crashes for ${point.label}"
+                            filterTitle = "أعطال ${point.label}"
                         )
                     )
                 }
@@ -446,7 +448,7 @@ fun ChartsAndBreakdownTab(
                     projectId = uiState.filter.projectId,
                     applicationId = uiState.filter.applicationId,
                     osName = "Android",
-                    filterTitle = "Android Crashes"
+                    filterTitle = "أعطال Android"
                 )
             )
         },
@@ -456,7 +458,7 @@ fun ChartsAndBreakdownTab(
                     projectId = uiState.filter.projectId,
                     applicationId = uiState.filter.applicationId,
                     osName = "iOS",
-                    filterTitle = "iOS Crashes"
+                    filterTitle = "أعطال iOS"
                 )
             )
         }
@@ -508,7 +510,7 @@ fun ChartsAndBreakdownTab(
                                 projectId = uiState.filter.projectId,
                                 applicationId = uiState.filter.applicationId,
                                 appVersion = cleanVersion,
-                                filterTitle = "Version $cleanVersion"
+                                filterTitle = "الإصدار $cleanVersion"
                             )
                         )
                     }
@@ -534,7 +536,7 @@ fun ChartsAndBreakdownTab(
                             Screen.Crashes(
                                 projectId = uiState.filter.projectId,
                                 applicationId = uiState.filter.applicationId,
-                                filterTitle = "Device: ${item.name}"
+                                filterTitle = "الجهاز: ${item.name}"
                             )
                         )
                     }
@@ -561,7 +563,7 @@ fun ChartsAndBreakdownTab(
                                 projectId = uiState.filter.projectId,
                                 applicationId = uiState.filter.applicationId,
                                 osName = item.name,
-                                filterTitle = "OS: ${item.name}"
+                                filterTitle = "النظام: ${item.name}"
                             )
                         )
                     }
@@ -594,7 +596,7 @@ fun TemporalComparisonTab(
                     Screen.Crashes(
                         projectId = uiState.filter.projectId,
                         applicationId = uiState.filter.applicationId,
-                        filterTitle = "Today vs Yesterday"
+                        filterTitle = "اليوم وأمس"
                     )
                 )
             }
@@ -609,7 +611,7 @@ fun TemporalComparisonTab(
                     Screen.Crashes(
                         projectId = uiState.filter.projectId,
                         applicationId = uiState.filter.applicationId,
-                        filterTitle = "Week Comparison"
+                        filterTitle = "مقارنة الأسبوع"
                     )
                 )
             }
@@ -624,7 +626,7 @@ fun TemporalComparisonTab(
                     Screen.Crashes(
                         projectId = uiState.filter.projectId,
                         applicationId = uiState.filter.applicationId,
-                        filterTitle = "Month Comparison"
+                        filterTitle = "مقارنة الشهر"
                     )
                 )
             }
@@ -673,7 +675,7 @@ fun VersionComparisonTab(
             ) {
                 item {
                     Text(
-                        "إصدارات متاحة:",
+                        "اختر إصداراً:",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -701,7 +703,7 @@ fun VersionComparisonTab(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     // Header
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("المعيار", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold)
+                        Text("المقارنة", modifier = Modifier.weight(1.2f), fontWeight = FontWeight.Bold)
                         Text("v${s1.version}", modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                         Text("v${s2.version}", modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                     }
@@ -715,7 +717,7 @@ fun VersionComparisonTab(
                                 navController.navigate(
                                     Screen.Crashes(
                                         appVersion = s2.version,
-                                        filterTitle = "Crashes for v${s2.version}"
+                                        filterTitle = "أعطال الإصدار v${s2.version}"
                                     )
                                 )
                             },
@@ -735,7 +737,7 @@ fun VersionComparisonTab(
 
                     // New Errors
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("أنواع أخطاء جديدة", modifier = Modifier.weight(1.2f))
+                        Text("أخطاء جديدة", modifier = Modifier.weight(1.2f))
                         Text("${s1.newErrorsCount}", modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                         Text("${s2.newErrorsCount}", modifier = Modifier.weight(1f), textAlign = TextAlign.Center, fontWeight = FontWeight.Bold)
                     }
@@ -745,7 +747,7 @@ fun VersionComparisonTab(
                     val rateColor = if (isRateGood) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error
                     val sign = if (s2.crashRateChange > 0) "+" else ""
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("تغير معدل الانهيار", modifier = Modifier.weight(1.2f))
+                        Text("تغيّر الأعطال", modifier = Modifier.weight(1.2f))
                         Text("-", modifier = Modifier.weight(1f), textAlign = TextAlign.Center)
                         Text(
                             "$sign${String.format(Locale.US, "%.1f%%", s2.crashRateChange)}",
@@ -757,9 +759,9 @@ fun VersionComparisonTab(
                     }
 
                     Spacer(Modifier.height(8.dp))
-                    Text("أشهر أخطاء الإصدار (v${s2.version}):", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Text("أكثر أخطاء الإصدار (v${s2.version}):", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     if (s2.topErrors.isEmpty()) {
-                        Text("لا توجد أخطاء مسجلة لهذا الإصدار", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                        Text("لا أخطاء في هذا الإصدار", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                     } else {
                         s2.topErrors.forEach { err ->
                             Text("• $err", style = MaterialTheme.typography.bodySmall)
@@ -823,7 +825,7 @@ fun StabilityIndicatorsTab(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        "إجمالي المستخدمين المقدر: ${metrics.estimatedUsersWithTelemetry}",
+                        "كل المستخدمين تقريباً: ${metrics.estimatedUsersWithTelemetry}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -848,7 +850,7 @@ fun StabilityIndicatorsTab(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Text("طريقة الحساب والفترة الزمنية", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("كيف حُسبت؟", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }
                 Text(
                     text = metrics.methodologyNote,
@@ -941,7 +943,7 @@ fun AnalyticsFilterModalSheet(
                         FilterChip(
                             selected = uiState.filter.projectId == null,
                             onClick = { viewModel.setProject(null) },
-                            label = { Text("جميع المشاريع") }
+                            label = { Text("الكل") }
                         )
                     }
                     items(uiState.projects) { proj ->
@@ -962,7 +964,7 @@ fun AnalyticsFilterModalSheet(
                         FilterChip(
                             selected = uiState.filter.applicationId == null,
                             onClick = { viewModel.setApplication(null) },
-                            label = { Text("جميع التطبيقات") }
+                            label = { Text("الكل") }
                         )
                     }
                     items(uiState.applications) { app ->
@@ -989,7 +991,16 @@ fun AnalyticsFilterModalSheet(
                     FilterChip(
                         selected = uiState.filter.severity == sev,
                         onClick = { viewModel.setSeverityFilter(sev) },
-                        label = { Text(sev.name) }
+                        label = {
+                            Text(
+                                when (sev) {
+                                    Severity.CRITICAL -> "حرجة"
+                                    Severity.HIGH -> "عالية"
+                                    Severity.MEDIUM -> "متوسطة"
+                                    Severity.LOW -> "منخفضة"
+                                }
+                            )
+                        }
                     )
                 }
             }
@@ -1020,7 +1031,7 @@ fun ExportReportDialog(
         title = { Text(stringResource(R.string.export_report), fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("اختر الصيغة لتصدير تقارير وبيانات الأعطال الفعلية ومشاركتها:")
+                Text("اختر صيغة الملف لمشاركة التقرير:")
 
                 FilledTonalButton(
                     onClick = { viewModel.exportPdf(context) },
