@@ -101,7 +101,7 @@ class ProjectsScreenTest {
         composeRule.onNodeWithTag("applications_lazy_column")
             .performScrollToNode(hasTestTag("application_card_app-1"))
         composeRule.onNodeWithTag("application_sdk_status_app-1")
-            .assertTextContains("مُهيّأ", substring = true)
+            .assertTextContains("جاهز", substring = true)
         composeRule.onNodeWithTag("delete_application_app-1").performClick()
         composeRule.waitForIdle()
 

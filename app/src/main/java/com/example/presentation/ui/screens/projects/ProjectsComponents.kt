@@ -19,9 +19,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.Project
+import com.example.domain.model.Role
 import com.example.presentation.ui.screens.dashboard.DashboardPanel
 import com.example.presentation.viewmodel.ProjectsUiState
-import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.VibeDesignTokens
 
 @Composable
@@ -49,7 +49,7 @@ internal fun ProjectsAuthRequiredCard(
                 )
             }
             Text(
-                text = "لإدارة المشاريع والتطبيقات وأعضاء الفريق وسياسات الأمان، يرجى تسجيل الدخول أولاً.",
+                text = "سجّل دخولك لترى مشاريعك وتطبيقاتك وفريقك.",
                 style = MaterialTheme.typography.bodySmall,
                 color = VibeDesignTokens.Color.TextMuted
             )
@@ -100,9 +100,8 @@ internal fun ProjectsErrorBanner(
                 )
                 if (!isCloudConfigured) {
                     Text(
-                        text = "CLOUD UNCONFIGURED • LOCAL CACHE MODE",
+                        text = "السحابة غير مهيأة • يعمل على الجهاز فقط",
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = JetBrainsMono,
                         color = VibeDesignTokens.Color.Warning
                     )
                 }
@@ -115,7 +114,7 @@ internal fun ProjectsErrorBanner(
                 border = BorderStroke(1.dp, VibeDesignTokens.Color.Error.copy(alpha = 0.7f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeDesignTokens.Color.Error)
             ) {
-                Text("تحديث")
+                Text("حاول مجددًا")
             }
         }
     }
@@ -154,14 +153,14 @@ internal fun ProjectsListTab(
                         tint = VibeDesignTokens.Color.Cyan
                     )
                     Text(
-                        text = "لا توجد مشاريع مخصصة لحسابك بعد",
+                        text = "لا مشاريع بعد",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = VibeDesignTokens.Color.TextPrimary,
                         textAlign = TextAlign.Center
                     )
                     Text(
-                        text = "أنشئ مشروع مطور معزول لإدارة التطبيقات، الأعطال، والفرق.",
+                        text = "أنشئ مشروعك الأول، ثم اربط تطبيقاتك لمتابعة أعطالها من مكان واحد.",
                         textAlign = TextAlign.Center,
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
@@ -233,7 +232,7 @@ internal fun ProjectsListTab(
                             fontWeight = FontWeight.Bold,
                             color = VibeDesignTokens.Color.TextPrimary,
                             modifier = Modifier.weight(1f),
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                         Surface(
@@ -242,9 +241,8 @@ internal fun ProjectsListTab(
                             border = BorderStroke(1.dp, VibeDesignTokens.Color.Violet.copy(alpha = 0.4f))
                         ) {
                             Text(
-                                text = "احتفاظ: ${project.dataRetentionDays} يوم",
+                                text = "حفظ التقارير: ${project.dataRetentionDays} يوم",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontFamily = JetBrainsMono,
                                 color = VibeDesignTokens.Color.TextPrimary,
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
@@ -274,7 +272,7 @@ internal fun ProjectsListTab(
                                 modifier = Modifier.semantics(mergeDescendants = true) {}
                             ) {
                                 Text(
-                                    text = "تنقيح PII نشط",
+                                    text = "حماية البيانات مفعّلة",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = VibeDesignTokens.Color.Success,
@@ -294,7 +292,7 @@ internal fun ProjectsListTab(
                             ) {
                                 Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("مصادر الأعطال")
+                                Text("مصادر التقارير")
                             }
                             FilledTonalButton(
                                 onClick = { onOpenCrashes(project) },
@@ -308,7 +306,7 @@ internal fun ProjectsListTab(
                             ) {
                                 Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("الانهيارات")
+                                Text("الأعطال")
                             }
                         }
                     }
@@ -331,9 +329,15 @@ internal fun StatusChip(text: String, color: Color, tag: String) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            fontFamily = JetBrainsMono,
             color = color,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
         )
     }
+}
+
+internal fun Role.arabicLabel(): String = when (this) {
+    Role.OWNER -> "المالك"
+    Role.ADMIN -> "مدير"
+    Role.DEVELOPER -> "مطوّر"
+    Role.VIEWER -> "مشاهد"
 }

@@ -23,7 +23,6 @@ import com.example.presentation.ui.screens.dashboard.CosmicDashboardBackdrop
 import com.example.presentation.ui.screens.projects.*
 import com.example.presentation.viewmodel.ProjectsUiState
 import com.example.presentation.viewmodel.ProjectsViewModel
-import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.VibeDesignTokens
 
 @Composable
@@ -115,17 +114,16 @@ internal fun ProjectsScreenContent(
                     title = {
                         Column {
                             Text(
-                                text = "إدارة المشاريع والتطبيقات",
+                                text = "تطبيقاتي",
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             uiState.selectedProject?.let { proj ->
-                                val syncLabel = if (uiState.isCloudConfigured) "CLOUD" else "LOCAL"
+                                val syncLabel = if (uiState.isCloudConfigured) "محفوظ في السحابة" else "محفوظ على الجهاز"
                                 Text(
-                                    text = "${proj.name} • ${uiState.userRoleInSelectedProject?.name ?: "MEMBER"} • $syncLabel",
+                                    text = "${proj.name} • ${uiState.userRoleInSelectedProject?.arabicLabel() ?: "عضو"} • $syncLabel",
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontFamily = JetBrainsMono,
                                     color = VibeDesignTokens.Color.TextMuted,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -239,11 +237,11 @@ internal fun ProjectsScreenContent(
                             .testTag("projects_section_tabs")
                     ) {
                         val tabs = listOf(
-                            Triple("المشاريع", Icons.Default.Folder, "projects_tab_projects"),
+                            Triple("مشاريعي", Icons.Default.Folder, "projects_tab_projects"),
                             Triple("التطبيقات", Icons.Default.Apps, "projects_tab_applications"),
-                            Triple("أعضاء الفريق", Icons.Default.Group, "projects_tab_members"),
-                            Triple("الأمان والاحتفاظ", Icons.Default.Shield, "projects_tab_security"),
-                            Triple("سجل التدقيق", Icons.Default.History, "projects_tab_audit")
+                            Triple("الفريق", Icons.Default.Group, "projects_tab_members"),
+                            Triple("الأمان", Icons.Default.Shield, "projects_tab_security"),
+                            Triple("السجل", Icons.Default.History, "projects_tab_audit")
                         )
                         tabs.forEachIndexed { index, (label, icon, tag) ->
                             Tab(

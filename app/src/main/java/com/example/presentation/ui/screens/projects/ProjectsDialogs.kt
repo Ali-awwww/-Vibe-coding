@@ -40,7 +40,7 @@ fun AddProjectSecurityDialog(
         containerColor = VibeDesignTokens.Color.SpacePanelRaised,
         titleContentColor = VibeDesignTokens.Color.TextPrimary,
         textContentColor = VibeDesignTokens.Color.TextMuted,
-        title = { Text("إنشاء مشروع مطور آمن", fontWeight = FontWeight.Bold) },
+        title = { Text("مشروع جديد", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -63,7 +63,7 @@ fun AddProjectSecurityDialog(
                 )
 
                 Text(
-                    text = "فترة الاحتفاظ بالتقارير:",
+                    text = "مدة حفظ تقارير الأعطال:",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = VibeDesignTokens.Color.TextPrimary
@@ -88,7 +88,7 @@ fun AddProjectSecurityDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "تنقيح البيانات الشخصية (PII)",
+                        text = "حماية البيانات الشخصية",
                         style = MaterialTheme.typography.bodyMedium,
                         color = VibeDesignTokens.Color.TextPrimary
                     )
@@ -143,13 +143,13 @@ fun AddApplicationDialog(
         containerColor = VibeDesignTokens.Color.SpacePanelRaised,
         titleContentColor = VibeDesignTokens.Color.TextPrimary,
         textContentColor = VibeDesignTokens.Color.TextMuted,
-        title = { Text("ربط تطبيق جديد بالمشروع", fontWeight = FontWeight.Bold) },
+        title = { Text("ربط تطبيق جديد", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = appName,
                     onValueChange = { appName = it },
-                    label = { Text("اسم التطبيق (e.g. My App)") },
+                    label = { Text("اسم التطبيق") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -157,7 +157,7 @@ fun AddApplicationDialog(
                 )
 
                 Text(
-                    text = "منصة التطبيق (Platform):",
+                    text = "نوع التطبيق:",
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.labelMedium,
                     color = VibeDesignTokens.Color.TextPrimary
@@ -188,9 +188,9 @@ fun AddApplicationDialog(
                     label = {
                         Text(
                             if (selectedPlatform == "Android") {
-                                "Package Name (e.g. com.company.app)"
+                                "اسم الحزمة (مثال: com.company.app)"
                             } else {
-                                "Bundle ID (e.g. com.company.app)"
+                                "معرّف التطبيق (مثال: com.company.app)"
                             }
                         )
                     },
@@ -255,7 +255,7 @@ fun AddMemberDialog(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("البريد الإلكتروني للمطور") },
+                    label = { Text("البريد الإلكتروني للعضو") },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -263,7 +263,7 @@ fun AddMemberDialog(
                 )
 
                 Text(
-                    text = "صلاحية العضو (Role):",
+                    text = "صلاحية العضو:",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = VibeDesignTokens.Color.TextPrimary
@@ -285,16 +285,15 @@ fun AddMemberDialog(
                             Spacer(Modifier.width(8.dp))
                             Column {
                                 Text(
-                                    text = role.name,
+                                    text = role.arabicLabel(),
                                     fontWeight = FontWeight.Bold,
-                                    fontFamily = JetBrainsMono,
                                     color = VibeDesignTokens.Color.TextPrimary
                                 )
                                 Text(
                                     text = when (role) {
-                                        Role.ADMIN -> "إدارة الفريق والتكاملات وحذف التقارير القديمة"
-                                        Role.DEVELOPER -> "استعراض الانهيارات وتشخيص الذكاء الاصطناعي وحلها"
-                                        Role.VIEWER -> "قراءة ومراقبة لوحات التحكم والتحليلات فقط"
+                                        Role.ADMIN -> "يدير الفريق والربط ويحذف التقارير القديمة"
+                                        Role.DEVELOPER -> "يرى الأعطال ويصلحها بمساعدة الذكاء الاصطناعي"
+                                        Role.VIEWER -> "يشاهد فقط، دون أي تعديل"
                                         Role.OWNER -> ""
                                     },
                                     style = MaterialTheme.typography.bodySmall,
@@ -353,11 +352,11 @@ fun EditSecurityPolicyDialog(
         containerColor = VibeDesignTokens.Color.SpacePanelRaised,
         titleContentColor = VibeDesignTokens.Color.TextPrimary,
         textContentColor = VibeDesignTokens.Color.TextMuted,
-        title = { Text("تحديث سياسة الأمان والاحتفاظ", fontWeight = FontWeight.Bold) },
+        title = { Text("الأمان وحفظ التقارير", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "مدة الاحتفاظ بالبيانات:",
+                    text = "مدة حفظ تقارير الأعطال:",
                     fontWeight = FontWeight.Bold,
                     color = VibeDesignTokens.Color.TextPrimary
                 )
@@ -381,7 +380,7 @@ fun EditSecurityPolicyDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "تنقيح البيانات الشخصية (PII)",
+                        text = "حماية البيانات الشخصية",
                         color = VibeDesignTokens.Color.TextPrimary
                     )
                     Switch(checked = piiScrubbing, onCheckedChange = { piiScrubbing = it })
@@ -428,7 +427,7 @@ internal fun DeleteProjectConfirmDialog(
         icon = { Icon(Icons.Default.Warning, contentDescription = null, tint = VibeDesignTokens.Color.Error) },
         title = { Text("تأكيد حذف المشروع", fontWeight = FontWeight.Bold) },
         text = {
-            Text("هل أنت متأكد من رغبتك في حذف المشروع '${project.name}'؟ سيتم حذف جميع التطبيقات، تقارير الأعطال، والتكاملات نهائيًا ولا يمكن التراجع عن هذه العملية.")
+            Text("سيُحذف مشروع '${project.name}' وكل تطبيقاته وتقارير أعطاله نهائيًا، ولا يمكن التراجع. هل أنت متأكد؟")
         },
         confirmButton = {
             Button(
@@ -470,7 +469,7 @@ internal fun DeleteApplicationConfirmDialog(
         icon = { Icon(Icons.Default.DeleteForever, contentDescription = null, tint = VibeDesignTokens.Color.Error) },
         title = { Text("حذف التطبيق", fontWeight = FontWeight.Bold) },
         text = {
-            Text("سيتم إلغاء ربط التطبيق '${application.name}' (${application.packageName}) من هذا المشروع. هل تريد المتابعة؟")
+            Text("سيُفصل تطبيق '${application.name}' عن هذا المشروع. هل تريد المتابعة؟")
         },
         confirmButton = {
             Button(

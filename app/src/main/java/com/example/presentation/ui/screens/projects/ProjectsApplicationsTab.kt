@@ -45,14 +45,14 @@ internal fun ApplicationsTab(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "التطبيقات المرتبطة بالمشروع",
+                    text = "تطبيقات المشروع",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = VibeDesignTokens.Color.TextPrimary
                 )
                 Text(
-                    text = uiState.selectedProject?.let { "إدارة تطبيقات Android و iOS في ${it.name}" }
-                        ?: "اختر مشروعًا لإدارة تطبيقاته",
+                    text = uiState.selectedProject?.let { "تطبيقات ${it.name}" }
+                        ?: "اختر مشروعًا أولاً",
                     style = MaterialTheme.typography.bodySmall,
                     color = VibeDesignTokens.Color.TextMuted
                 )
@@ -100,14 +100,18 @@ internal fun ApplicationsTab(
                             tint = VibeDesignTokens.Color.Cyan
                         )
                         Text(
-                            text = "لا توجد تطبيقات مرتبطة بهذا المشروع",
+                            text = if (uiState.selectedProject == null) "لا مشروع مختار" else "لا تطبيقات مرتبطة بعد",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = VibeDesignTokens.Color.TextPrimary,
                             textAlign = TextAlign.Center
                         )
                         Text(
-                            text = "اربط تطبيقك (Android أو iOS) لمراقبة الأعطال وإعداد SDK.",
+                            text = if (uiState.selectedProject == null) {
+                                "أنشئ مشروعًا من تبويب مشاريعي، ثم اربط تطبيقاتك هنا."
+                            } else {
+                                "اربط تطبيقك لمتابعة أعطاله من هنا."
+                            },
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall,
                             color = VibeDesignTokens.Color.TextMuted
@@ -123,7 +127,7 @@ internal fun ApplicationsTab(
                                     contentColor = VibeDesignTokens.Color.OnCyan
                                 )
                             ) {
-                                Text("ربط تطبيق جديد الآن", fontWeight = FontWeight.Bold)
+                                Text("ربط أول تطبيق", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -198,13 +202,17 @@ private fun ApplicationCard(
                             text = app.name,
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleMedium,
-                            color = VibeDesignTokens.Color.TextPrimary
+                            color = VibeDesignTokens.Color.TextPrimary,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = app.packageName,
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = JetBrainsMono,
-                            color = VibeDesignTokens.Color.TextMuted
+                            color = VibeDesignTokens.Color.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -237,12 +245,12 @@ private fun ApplicationCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     StatusChip(
-                        text = "SDK: ${if (sdkConfigured) "مُهيّأ" else "غير مُهيّأ"}",
+                        text = "الربط: ${if (sdkConfigured) "جاهز" else "غير جاهز"}",
                         color = if (sdkConfigured) VibeDesignTokens.Color.Success else VibeDesignTokens.Color.Error,
                         tag = "application_sdk_status_${app.id}"
                     )
                     StatusChip(
-                        text = "Agent: ${if (agentOnline) "متصل" else "غير متصل"}",
+                        text = "الوكيل: ${if (agentOnline) "متصل" else "غير متصل"}",
                         color = if (agentOnline) VibeDesignTokens.Color.Success else VibeDesignTokens.Color.TextMuted,
                         tag = "application_agent_status_${app.id}"
                     )
@@ -279,7 +287,7 @@ private fun ApplicationCard(
                     ) {
                         Icon(Icons.Default.Build, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("دليل SDK", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("دليل الربط", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = { onNavigate(Screen.GitHubConnect(app.projectId)) },
@@ -308,7 +316,7 @@ private fun ApplicationCard(
                     ) {
                         Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("الرموز", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("رموز التتبع", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     FilledTonalButton(
                         onClick = { onNavigate(Screen.LiveTesting) },

@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.AccessControl
 import com.example.domain.model.ProjectMember
@@ -51,13 +52,13 @@ internal fun TeamMembersTab(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "إدارة الفريق والصلاحيات",
+                    text = "فريق المشروع",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = VibeDesignTokens.Color.TextPrimary
                 )
                 Text(
-                    text = "تحديد صلاحيات الوصول حسب الدور في المشروع",
+                    text = "من يصل إلى المشروع، وما الذي يستطيع فعله",
                     style = MaterialTheme.typography.bodySmall,
                     color = VibeDesignTokens.Color.TextMuted
                 )
@@ -83,7 +84,7 @@ internal fun TeamMembersTab(
 
         if (uiState.members.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("لا يوجد أعضاء مضافون بعد في هذا المشروع.", color = VibeDesignTokens.Color.TextMuted)
+                Text("لا أعضاء بعد في هذا المشروع.", color = VibeDesignTokens.Color.TextMuted)
             }
         } else {
             LazyColumn(
@@ -135,12 +136,16 @@ internal fun TeamMembersTab(
                                         text = member.displayName,
                                         fontWeight = FontWeight.Bold,
                                         style = MaterialTheme.typography.titleSmall,
-                                        color = VibeDesignTokens.Color.TextPrimary
+                                        color = VibeDesignTokens.Color.TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = member.userEmail,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = VibeDesignTokens.Color.TextMuted
+                                        color = VibeDesignTokens.Color.TextMuted,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
@@ -150,7 +155,7 @@ internal fun TeamMembersTab(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 StatusChip(
-                                    text = member.role.name,
+                                    text = member.role.arabicLabel(),
                                     color = roleColor,
                                     tag = "member_role_${member.userId}"
                                 )
@@ -174,7 +179,7 @@ internal fun TeamMembersTab(
                                         ) {
                                             Role.entries.filter { it != Role.OWNER }.forEach { roleOption ->
                                                 DropdownMenuItem(
-                                                    text = { Text("تعيين: ${roleOption.name}") },
+                                                    text = { Text("اجعله ${roleOption.arabicLabel()}") },
                                                     onClick = {
                                                         onUpdateRole(member, roleOption)
                                                         showMenu = false
@@ -214,7 +219,7 @@ internal fun SecurityAndRetentionTab(
 
     if (project == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("يرجى اختيار مشروع لعرض سياسة الأمان الخاصة به.", color = VibeDesignTokens.Color.TextMuted)
+            Text("اختر مشروعًا أولاً لعرض إعدادات الأمان.", color = VibeDesignTokens.Color.TextMuted)
         }
         return
     }
@@ -234,7 +239,7 @@ internal fun SecurityAndRetentionTab(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "سياسة الاحتفاظ بالبيانات (Retention)",
+                        text = "مدة حفظ تقارير الأعطال",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = VibeDesignTokens.Color.TextPrimary,
@@ -253,7 +258,7 @@ internal fun SecurityAndRetentionTab(
                 }
 
                 Text(
-                    text = "يتم الاحتفاظ بتقارير الأعطال لمدة ${project.dataRetentionDays} يومًا. التقارير الأقدم يتم حذفها تلقائيًا لحماية الخصوصية ومطابقة المعايير.",
+                    text = "نحفظ تقارير الأعطال ${project.dataRetentionDays} يومًا، ثم نحذف الأقدم تلقائيًا لحماية خصوصيتك.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = VibeDesignTokens.Color.TextMuted
                 )
@@ -272,7 +277,7 @@ internal fun SecurityAndRetentionTab(
                     ) {
                         Icon(Icons.Default.CleaningServices, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("تطهير البيانات القديمة يدويًا الآن")
+                        Text("حذف التقارير القديمة الآن")
                     }
                 }
             }
@@ -286,7 +291,7 @@ internal fun SecurityAndRetentionTab(
                 ) {
                     Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = VibeDesignTokens.Color.Success)
                     Text(
-                        text = "تنقيح البيانات الشخصية (PII Scrubbing)",
+                        text = "حماية البيانات الشخصية",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = VibeDesignTokens.Color.TextPrimary
@@ -294,7 +299,7 @@ internal fun SecurityAndRetentionTab(
                 }
 
                 Text(
-                    text = "حجب تلقائي لكلمات المرور، رموز التحقق، البريد الإلكتروني، وعناوين IP من رسائل الأخطاء وتتبع المكدس قبل التخزين.",
+                    text = "نخفي كلمات المرور ورموز التحقق والبريد الإلكتروني وعناوين الشبكة من تقارير الأعطال قبل حفظها.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = VibeDesignTokens.Color.TextMuted
                 )
@@ -308,9 +313,9 @@ internal fun SecurityAndRetentionTab(
                 ) {
                     Text(
                         text = if (project.piiScrubbingEnabled) {
-                            "الحالة: التنقيح الأمني مفعّل تلقائيًا لكافة الانهيارات"
+                            "الحماية مفعّلة في كل تقارير الأعطال"
                         } else {
-                            "الحالة: التنقيح الأمني معطل"
+                            "الحماية غير مفعّلة"
                         },
                         color = piiColor,
                         style = MaterialTheme.typography.labelMedium,
@@ -328,13 +333,13 @@ internal fun SecurityAndRetentionTab(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        text = "منطقة الخطر: حذف المشروع",
+                        text = "حذف المشروع",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = VibeDesignTokens.Color.Error
                     )
                     Text(
-                        text = "حذف المشروع يزيل نهائيًا كافة بيانات التطبيقات والأعطال وحسابات الفريق المرتبطة به.",
+                        text = "سيُحذف المشروع وكل تطبيقاته وتقارير أعطاله وفريقه نهائيًا.",
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -371,13 +376,13 @@ internal fun AuditLogTab(uiState: ProjectsUiState) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         DashboardSectionHeader(
-            title = "سجل التدقيق والأمان",
+            title = "سجل نشاط المشروع",
             badge = "${logs.size}"
         )
 
         if (logs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("لا توجد سجلات تدقيق حتى الآن لهذا المشروع.", color = VibeDesignTokens.Color.TextMuted)
+                Text("لا نشاط مسجل بعد في هذا المشروع.", color = VibeDesignTokens.Color.TextMuted)
             }
         } else {
             LazyColumn(
@@ -395,7 +400,11 @@ internal fun AuditLogTab(uiState: ProjectsUiState) {
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 StatusChip(
-                                    text = log.action,
+                                    text = when (log.action) {
+                                        "RATE_LIMIT_EXCEEDED" -> "تجاوز حد الطلبات"
+                                        "WEBHOOK_SIGNATURE_FAILED" -> "طلب مرفوض لعدم صحة التوقيع"
+                                        else -> "حدث في المشروع"
+                                    },
                                     color = VibeDesignTokens.Color.Cyan,
                                     tag = "audit_action_${log.id}"
                                 )
