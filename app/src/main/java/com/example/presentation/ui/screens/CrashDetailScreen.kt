@@ -128,6 +128,57 @@ fun CrashDetailScreen(
                 ) {
                     CrashHeader(crash)
 
+                    // القرار الواحد الواضح في الأعلى: إصلاح هذا العطل
+                    if (uiState.diagnosis == null) {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Button(
+                                onClick = { viewModel.analyzeCrash() },
+                                modifier = Modifier.fillMaxWidth().height(56.dp),
+                                enabled = !uiState.isAnalyzing && !uiState.isInvestigatingWithTeam
+                            ) {
+                                if (uiState.isAnalyzing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(24.dp),
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(R.string.analyzing))
+                                } else {
+                                    Icon(Icons.Default.AutoAwesome, null)
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        stringResource(R.string.ai_diagnosis),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                            Text(
+                                stringResource(R.string.crash_detail_fix_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    } else {
+                        DiagnosisCard(uiState.diagnosis!!, navController, crash)
+                    }
+
+                    CrashInvestigationTeamSection(
+                        isInvestigating = uiState.isInvestigatingWithTeam,
+                        teamExecution = uiState.teamExecution,
+                        onStartInvestigation = { viewModel.investigateWithCrashTeam() },
+                        onViewReport = { viewModel.setShowTeamDialog(true) }
+                    )
+
+                    // التفاصيل التقنية العميقة تبقى متاحة في الأسفل
+                    Text(
+                        stringResource(R.string.crash_detail_technical_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+
                     SymbolicationStatusBanner(
                         report = uiState.symbolication,
                         isLoading = uiState.isSymbolicating,
@@ -137,7 +188,7 @@ fun CrashDetailScreen(
 
                     Text(
                         stringResource(R.string.stack_trace),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -145,40 +196,6 @@ fun CrashDetailScreen(
                         report = uiState.symbolication,
                         rawStackTrace = crash.stackTrace
                     )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    CrashInvestigationTeamSection(
-                        isInvestigating = uiState.isInvestigatingWithTeam,
-                        teamExecution = uiState.teamExecution,
-                        onStartInvestigation = { viewModel.investigateWithCrashTeam() },
-                        onViewReport = { viewModel.setShowTeamDialog(true) }
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-
-                    if (uiState.diagnosis == null) {
-                        Button(
-                            onClick = { viewModel.analyzeCrash() },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = !uiState.isAnalyzing && !uiState.isInvestigatingWithTeam
-                        ) {
-                            if (uiState.isAnalyzing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(24.dp),
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.analyzing))
-                            } else {
-                                Icon(Icons.Default.AutoAwesome, null)
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(R.string.ai_diagnosis))
-                            }
-                        }
-                    } else {
-                        DiagnosisCard(uiState.diagnosis!!, navController, crash)
-                    }
 
                     if (uiState.showTeamDialog) {
                         CrashInvestigationDialog(
@@ -333,16 +350,24 @@ fun CrashHeader(crash: CrashReport) {
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                crash.exceptionType.takeIf { it.isNotBlank() }
-                    ?: stringResource(R.string.crashes_exception_unavailable),
+                stringResource(crashPlainTitleRes(crash.exceptionType)),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = VibeDesignTokens.Color.TextPrimary
             )
+            Spacer(Modifier.height(4.dp))
             Text(
                 crash.message.takeIf { it.isNotBlank() }
                     ?: stringResource(R.string.crashes_message_unavailable),
                 style = MaterialTheme.typography.bodyMedium,
+                color = VibeDesignTokens.Color.TextMuted
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = crash.exceptionType.takeIf { it.isNotBlank() }
+                    ?.let { stringResource(R.string.crash_detail_type_label, it) }
+                    ?: stringResource(R.string.crashes_exception_unavailable),
+                style = MaterialTheme.typography.labelSmall,
                 color = VibeDesignTokens.Color.TextMuted
             )
             Spacer(Modifier.height(10.dp))
@@ -427,6 +452,21 @@ fun CrashHeader(crash: CrashReport) {
         }
     }
 }
+/** عنوان بسيط يفهمه المستخدم من أول نظرة، والاسم التقني يبقى تحته. */
+private fun crashPlainTitleRes(exceptionType: String): Int {
+    val type = exceptionType.lowercase()
+    return when {
+        "nullpointer" in type || "null pointer" in type -> R.string.crash_detail_plain_null
+        "outofmemory" in type || "out of memory" in type -> R.string.crash_detail_plain_memory
+        "illegalstate" in type || "illegalargument" in type -> R.string.crash_detail_plain_state
+        "indexoutofbounds" in type || "nosuchelement" in type || "classnotfound" in type ->
+            R.string.crash_detail_plain_missing
+        "unknownhost" in type || "sockettimeout" in type || "connectexception" in type ->
+            R.string.crash_detail_plain_network
+        else -> R.string.crash_detail_plain_unknown
+    }
+}
+
 @Composable
 private fun crashDetailSourceText(source: IntegrationType?): String {
     if (source == null) return stringResource(R.string.crashes_source_unavailable)
@@ -590,8 +630,13 @@ fun DiagnosisCard(diagnosis: AIDiagnosis, navController: NavController, crash: C
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.smart_diagnostic_report), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
+                Text(
+                    stringResource(R.string.smart_diagnostic_report),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
                     CategoryBadge(diagnosis.category)
                     CertaintyBadge(diagnosis.certainty)

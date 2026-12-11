@@ -56,10 +56,10 @@ class CrashDetailScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Occurred", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("حدث في", substring = true).assertIsDisplayed()
         composeRule.runOnIdle { displayedCrash.value = missing }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Occurrence time unavailable").assertIsDisplayed()
+        composeRule.onNodeWithText("لا نعرف وقت الحدوث").assertIsDisplayed()
     }
 
     @Test
@@ -85,11 +85,11 @@ class CrashDetailScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Source: Sentry").assertIsDisplayed()
+        composeRule.onNodeWithText("جاء من: Sentry").assertIsDisplayed()
         composeRule.runOnIdle { displayedCrash.value = legacyCrash }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("Source unavailable").assertIsDisplayed()
-        composeRule.onNodeWithText("Source: Source unavailable").assertDoesNotExist()
+        composeRule.onNodeWithText("لا نعرف من أين جاء").assertIsDisplayed()
+        composeRule.onNodeWithText("جاء من: لا نعرف من أين جاء").assertDoesNotExist()
     }
 
     @Test
@@ -187,7 +187,7 @@ class CrashDetailScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Start in-depth team investigation (9 steps)").assertIsDisplayed()
+        composeRule.onNodeWithText("ابدأ الفحص الأعمق").assertIsDisplayed()
         composeRule.onNodeWithText(appContext().getString(R.string.crash_team_start))
             .assertIsDisplayed()
             .performClick()
@@ -278,8 +278,8 @@ class CrashDetailScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Highly likely").assertIsDisplayed()
-        composeRule.onNodeWithText("Null pointer exception").assertIsDisplayed()
+        composeRule.onNodeWithText("مرجّح جداً").assertIsDisplayed()
+        composeRule.onNodeWithText("قيمة فارغة سبّبت التوقف").assertIsDisplayed()
     }
 
     @Test
@@ -341,8 +341,8 @@ class CrashDetailScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("SYMBOLICATED TRACE // SYSTEM").assertIsDisplayed()
-        composeRule.onNodeWithText("No stack frames were returned by symbolication.").assertIsDisplayed()
+        composeRule.onNodeWithText("سجل التوقف بأسماء واضحة").assertIsDisplayed()
+        composeRule.onNodeWithText("لا توجد أسطر واضحة في هذا السجل.").assertIsDisplayed()
         composeRule.onNodeWithTag("crash_detail_copy_symbolicated_stack_trace_button").assertDoesNotExist()
     }
 
@@ -467,7 +467,7 @@ class CrashDetailScreenTest {
 
         composeRule.onNodeWithText(originalTrace).assertIsDisplayed()
         composeRule.onNodeWithTag("crash_detail_copy_stack_trace_button").assertIsDisplayed()
-        composeRule.onNodeWithText("SYMBOLICATED TRACE // SYSTEM").assertDoesNotExist()
+        composeRule.onNodeWithText("سجل التوقف بأسماء واضحة").assertDoesNotExist()
     }
 
     @Test
@@ -544,7 +544,7 @@ class CrashDetailScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Partially symbolicated").assertIsDisplayed()
+        composeRule.onNodeWithText("قرأنا جزءاً من السجل").assertIsDisplayed()
         composeRule.onNodeWithText(
             "Some frames remain unresolved; the original trace is preserved below."
         ).assertIsDisplayed()

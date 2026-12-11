@@ -43,10 +43,10 @@ class CrashDetailArabicLocalizationTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("وقت الحدوث:", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("حدث في", substring = true).assertIsDisplayed()
         composeRule.runOnIdle { displayedCrash.value = missing }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("وقت الحدوث غير متاح").assertIsDisplayed()
+        composeRule.onNodeWithText("لا نعرف وقت الحدوث").assertIsDisplayed()
     }
 
     @Test
@@ -70,10 +70,10 @@ class CrashDetailArabicLocalizationTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("المصدر: اختبار الجودة الداخلي").assertIsDisplayed()
+        composeRule.onNodeWithText("جاء من: فحص داخلي").assertIsDisplayed()
         composeRule.runOnIdle { displayedCrash.value = missing }
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("المصدر غير متاح").assertIsDisplayed()
+        composeRule.onNodeWithText("لا نعرف من أين جاء").assertIsDisplayed()
     }
 
     @Test
@@ -90,8 +90,8 @@ class CrashDetailArabicLocalizationTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("التتبع بعد فك الترميز // النظام").assertIsDisplayed()
-        composeRule.onNodeWithText("لم تُرجع عملية فك الترميز أي إطارات للمكدس.").assertIsDisplayed()
+        composeRule.onNodeWithText("سجل التوقف بأسماء واضحة").assertIsDisplayed()
+        composeRule.onNodeWithText("لا توجد أسطر واضحة في هذا السجل.").assertIsDisplayed()
     }
 
     @Test
@@ -103,7 +103,7 @@ class CrashDetailArabicLocalizationTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("تتبع المكدس // النظام").assertIsDisplayed()
+        composeRule.onNodeWithText("سجل التوقف").assertIsDisplayed()
     }
 
     @Test
@@ -126,7 +126,7 @@ class CrashDetailArabicLocalizationTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("تم تحليل بعض الرموز فقط").assertIsDisplayed()
+        composeRule.onNodeWithText("قرأنا جزءاً من السجل").assertIsDisplayed()
         composeRule.onNodeWithText(
             "لا تزال بعض الإطارات دون فك رموز؛ وقد احتُفظ بتتبعها الأصلي أدناه."
         ).assertIsDisplayed()
@@ -147,7 +147,7 @@ class CrashDetailArabicLocalizationTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("بدء التحقيق المعمق بواسطة الفريق (9 خطوات)").assertIsDisplayed()
+        composeRule.onNodeWithText("ابدأ الفحص الأعمق").assertIsDisplayed()
     }
 
     @Test
@@ -162,7 +162,7 @@ class CrashDetailArabicLocalizationTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("مرجّح بدرجة عالية").assertIsDisplayed()
-        composeRule.onNodeWithText("استثناء مؤشر فارغ").assertIsDisplayed()
+        composeRule.onNodeWithText("مرجّح جداً").assertIsDisplayed()
+        composeRule.onNodeWithText("قيمة فارغة سبّبت التوقف").assertIsDisplayed()
     }
 }
