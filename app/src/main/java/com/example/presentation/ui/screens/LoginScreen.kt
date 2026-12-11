@@ -486,15 +486,10 @@ fun LoginScreen(
 
             Spacer(Modifier.height(if (compactHeight) 12.dp else 18.dp))
             Text(
-                text = "VIBE CODING",
+                text = "فايب كودينغ",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Black,
                 color = VibeDesignTokens.Color.TextPrimary
-            )
-            Text(
-                text = stringResource(R.string.auth_brand_eyebrow),
-                style = MaterialTheme.typography.labelSmall,
-                color = CyberCyan
             )
             Spacer(Modifier.height(8.dp))
             Text(
@@ -505,32 +500,6 @@ fun LoginScreen(
             )
 
             Spacer(Modifier.height(if (compactHeight) 16.dp else 24.dp))
-
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0x99101B2B),
-                shape = RoundedCornerShape(12.dp),
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp,
-                    Brush.horizontalGradient(
-                        listOf(CyberCyan.copy(alpha = 0.72f), CyberViolet.copy(alpha = 0.58f), CyberCyan.copy(alpha = 0.28f))
-                    )
-                )
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(CyberCyan))
-                        Text(stringResource(R.string.auth_flow_label), color = CyberCyan, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    }
-                    Text(stringResource(R.string.auth_identity_step), color = MutedText, style = MaterialTheme.typography.labelSmall)
-                }
-            }
-
-            Spacer(Modifier.height(12.dp))
 
             Card(
                 modifier = Modifier
@@ -556,37 +525,12 @@ fun LoginScreen(
                         AuthMode.SET_NEW_PASSWORD -> R.string.auth_new_password_title
                     }
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = stringResource(cardTitleRes),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = VibeDesignTokens.Color.TextPrimary
-                            )
-                            Text(
-                                text = stringResource(R.string.auth_identity_verification),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = CyberCyan.copy(alpha = 0.85f)
-                            )
-                        }
-                        Surface(
-                            color = Color(0x2230DDF5),
-                            shape = RoundedCornerShape(8.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, CyberCyan.copy(alpha = 0.5f))
-                        ) {
-                            Text(
-                                stringResource(R.string.auth_account_badge),
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                                color = CyberCyan,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
+                    Text(
+                        text = stringResource(cardTitleRes),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = VibeDesignTokens.Color.TextPrimary
+                    )
 
                     Text(
                         text = stringResource(
@@ -600,9 +544,16 @@ fun LoginScreen(
                         color = MutedText
                     )
 
-                    val networkSummary = networkSnapshot.transportSummary
-                        ?.takeIf(String::isNotBlank)
-                        ?: stringResource(R.string.auth_diag_unknown)
+                    val networkSummary = when (networkSnapshot.transportSummary?.takeIf(String::isNotBlank)) {
+                        null -> stringResource(R.string.auth_diag_unknown)
+                        "No active network" -> "لا اتصال"
+                        else -> networkSnapshot.transportSummary.orEmpty()
+                            .replace("Wi-Fi", "واي فاي")
+                            .replace("Cellular", "بيانات الهاتف")
+                            .replace("Ethernet", "اتصال سلكي")
+                            .replace("VPN", "شبكة خاصة")
+                            .replace("Other", "أخرى")
+                    }
                     Surface(
                         color = VibeDesignTokens.Color.SpaceBackground.copy(alpha = 0.72f),
                         shape = RoundedCornerShape(VibeDesignTokens.Shape.Compact),
@@ -1041,14 +992,6 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(7.dp)
-            ) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(CyberCyan))
-                Text(stringResource(R.string.auth_provider_label), color = MutedText, style = MaterialTheme.typography.labelSmall)
-            }
             Spacer(Modifier.height(20.dp))
         }
     }
