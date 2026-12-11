@@ -53,10 +53,10 @@ fun TeamChatInputPanel(
 
     val quickTaskTemplates = remember {
         listOf(
-            "تحقيق في انهيار NullPointerException وفحص السجلات البرمجية",
-            "مراجعة كود شاملة مع تدقيق أمني واكتشاف ثغرات الذاكرة",
-            "بناء وحدة معمارية لمعالجة مهام المزامنة السحابية",
-            "إعادة هيكلة طبقة البيانات وتوليد اختبارات وحدوية شاملة"
+            "إصلاح توقف مفاجئ" to "ابحث عن سبب توقف التطبيق فجأة وأصلحه، ثم تحقق أن المشكلة انتهت",
+            "مراجعة شاملة" to "راجع التطبيق كاملاً واكتشف الأخطاء ومشكلات الأمان ثم أصلح الأهم أولاً",
+            "مزامنة سحابية" to "ابنِ مزامنة سحابية موثوقة تحفظ البيانات وتعمل عند عودة الاتصال",
+            "تحسين البيانات" to "نظّم حفظ البيانات في التطبيق واختبره جيداً دون فقدان أي بيانات"
         )
     }
 
@@ -67,6 +67,13 @@ fun TeamChatInputPanel(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
+        Text(
+            text = if (selectedTeam == null) "اختر فريقاً، ثم اكتب المهمة وأرسلها" else "اكتب المهمة ثم أرسلها إلى الفريق",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = VibeDesignTokens.Color.TextPrimary
+        )
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -89,7 +96,7 @@ fun TeamChatInputPanel(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("الفريق النشط", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
+                            Text("الفريق", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
                             Text(
                                 text = selectedTeam?.name ?: "اختر الفريق",
                                 style = MaterialTheme.typography.titleSmall,
@@ -141,9 +148,9 @@ fun TeamChatInputPanel(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("المشروع المرتبط", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
+                            Text("المشروع", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
                             Text(
-                                text = selectedProject?.name ?: "بدون مشروع محدد",
+                                text = selectedProject?.name ?: "بدون مشروع",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = VibeDesignTokens.Color.TextPrimary,
@@ -160,7 +167,7 @@ fun TeamChatInputPanel(
                     onDismissRequest = { expandedProjectMenu = false }
                 ) {
                     DropdownMenuItem(
-                        text = { Text("بدون مشروع محدد (مستقل)") },
+                        text = { Text("بدون مشروع") },
                         onClick = {
                             onSelectProject(null)
                             expandedProjectMenu = false
@@ -179,16 +186,16 @@ fun TeamChatInputPanel(
             }
         }
 
-        Text("نماذج مهام هندسية سريعة:", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
+        Text("أفكار سريعة للمهمة", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             items(quickTaskTemplates.size) { idx ->
-                val template = quickTaskTemplates[idx]
+                val (templateLabel, template) = quickTaskTemplates[idx]
                 SuggestionChip(
                     onClick = { onTaskPromptChange(template) },
-                    label = { Text(template.take(28) + "...", style = MaterialTheme.typography.labelSmall) },
+                    label = { Text(templateLabel, style = MaterialTheme.typography.labelSmall, maxLines = 1) },
                     icon = { Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(14.dp), tint = VibeDesignTokens.Color.Cyan) }
                 )
             }
@@ -206,7 +213,7 @@ fun TeamChatInputPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("نص المهمة البرمجية", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
+                    Text("ما المهمة؟", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                     if (taskPrompt.isNotEmpty()) {
                         TextButton(
                             onClick = { onTaskPromptChange("") },
@@ -221,7 +228,7 @@ fun TeamChatInputPanel(
                 OutlinedTextField(
                     value = taskPrompt,
                     onValueChange = onTaskPromptChange,
-                    placeholder = { Text("صف المشكلة، كود الانهيار، أو الميزة التي ترغب في تكليف فريق النماذج بإنجازها...") },
+                    placeholder = { Text("اكتب ما تريد من الفريق إنجازه…") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 120.dp, max = 220.dp)
@@ -239,7 +246,7 @@ fun TeamChatInputPanel(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(16.dp), tint = VibeDesignTokens.Color.Cyan)
                         Spacer(Modifier.width(6.dp))
-                        Text("الملفات المرفقة (${attachedFiles.size}):", style = MaterialTheme.typography.labelMedium, color = VibeDesignTokens.Color.TextPrimary)
+                        Text("الملفات المرفقة: ${attachedFiles.size}", style = MaterialTheme.typography.labelMedium, color = VibeDesignTokens.Color.TextPrimary)
                     }
 
                     TextButton(
@@ -248,7 +255,7 @@ fun TeamChatInputPanel(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("إرفاق ملف مسموح به")
+                        Text("إرفاق ملف")
                     }
                 }
 
@@ -263,7 +270,7 @@ fun TeamChatInputPanel(
                             InputChip(
                                 selected = true,
                                 onClick = { },
-                                label = { Text("${file.name} (${file.sizeBytes / 1024} KB)", style = MaterialTheme.typography.labelSmall) },
+                                label = { Text("${file.name} (${file.sizeBytes / 1024} كيلوبايت)", style = MaterialTheme.typography.labelSmall) },
                                 trailingIcon = {
                                     IconButton(
                                         onClick = { onRemoveAttachedFile(index) },
@@ -317,9 +324,16 @@ fun TeamChatInputPanel(
                 ) {
                     Icon(Icons.Default.Calculate, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("تقدير الموارد")
+                    Text("معرفة الكلفة")
                 }
             }
+
+            Text(
+                text = "التحكم في العمل",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = VibeDesignTokens.Color.TextPrimary
+            )
 
             Surface(
                 color = VibeDesignTokens.Color.SpacePanelRaised,
@@ -375,10 +389,17 @@ fun TeamChatInputPanel(
                     ) {
                         Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("إعادة الفاشل", style = MaterialTheme.typography.labelSmall)
+                        Text("إعادة المحاولة", style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
+
+            Text(
+                text = "خيارات أخرى",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = VibeDesignTokens.Color.TextPrimary
+            )
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -392,7 +413,7 @@ fun TeamChatInputPanel(
                 ) {
                     Icon(Icons.Default.AssignmentInd, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("إسناد مهمة", style = MaterialTheme.typography.labelSmall)
+                    Text("مهمة لعضو", style = MaterialTheme.typography.labelSmall)
                 }
 
                 OutlinedButton(
@@ -402,7 +423,7 @@ fun TeamChatInputPanel(
                 ) {
                     Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("تبديل نموذج", style = MaterialTheme.typography.labelSmall)
+                    Text("تبديل النموذج", style = MaterialTheme.typography.labelSmall)
                 }
 
                 OutlinedButton(
@@ -412,7 +433,7 @@ fun TeamChatInputPanel(
                 ) {
                     Icon(Icons.Default.Campaign, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("توجيه", style = MaterialTheme.typography.labelSmall)
+                    Text("توجيه الفريق", style = MaterialTheme.typography.labelSmall)
                 }
 
                 Button(
@@ -426,7 +447,7 @@ fun TeamChatInputPanel(
                 ) {
                     Icon(Icons.Default.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("مراجعة", style = MaterialTheme.typography.labelSmall)
+                    Text("عرض النتيجة", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

@@ -27,9 +27,9 @@ import java.util.*
 
 enum class LogFilter(val labelAr: String) {
     ALL("الكل"),
-    MESSAGES("الرسائل والنقاش"),
-    STEPS_OUTPUTS("المهام والمخرجات"),
-    CRITIQUES("المراجعات والنقد"),
+    MESSAGES("الرسائل"),
+    STEPS_OUTPUTS("المهام"),
+    CRITIQUES("المراجعات"),
     CONSENSUS("الاتفاق والاختلاف")
 }
 
@@ -55,14 +55,14 @@ fun TeamActivityLogPanel(
                 Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(48.dp), tint = VibeDesignTokens.Color.Cyan)
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "لا يوجد سجل نشاط مسجل بعد",
+                    text = "لا يوجد سجل بعد",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = VibeDesignTokens.Color.TextPrimary
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "ابدأ بتشغيل مهمة لتسجيل خطة القائد ورسائل الأعضاء والمراجعات.",
+                    text = "أرسل مهمة وسيظهر هنا عمل الفريق ورسائله.",
                     style = MaterialTheme.typography.bodySmall,
                     color = VibeDesignTokens.Color.TextMuted
                 )
@@ -114,7 +114,7 @@ fun TeamActivityLogPanel(
                                     Icon(Icons.Default.Person, contentDescription = null, tint = VibeDesignTokens.Color.OnCyan, modifier = Modifier.padding(4.dp))
                                 }
                                 Spacer(Modifier.width(8.dp))
-                                Text("طلب المستخدم الأولي", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
+                                Text("طلبك", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                             }
                             Text(timeFormat.format(Date(execution.startedAt)), style = MaterialTheme.typography.labelSmall, fontFamily = JetBrainsMono, color = VibeDesignTokens.Color.TextMuted)
                         }
@@ -123,7 +123,7 @@ fun TeamActivityLogPanel(
 
                         if (execution.attachedFiles.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
-                            Text("الملفات المرفقة بالسياق:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextMuted)
+                            Text("الملفات المرفقة:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextMuted)
                             execution.attachedFiles.forEach { file ->
                                 Text("• ${file.name} (${file.path})", style = MaterialTheme.typography.bodySmall, color = VibeDesignTokens.Color.Cyan)
                             }
@@ -147,7 +147,7 @@ fun TeamActivityLogPanel(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.AccountTree, contentDescription = null, tint = VibeDesignTokens.Color.Cyan, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("خطة القائد والمهام الموزعة (${execution.steps.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
+                            Text("خطة العمل (${execution.steps.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                         }
                         Spacer(Modifier.height(10.dp))
 
@@ -174,14 +174,14 @@ fun TeamActivityLogPanel(
                                         Spacer(Modifier.width(8.dp))
                                         Column {
                                             Text(step.task, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, color = VibeDesignTokens.Color.TextPrimary)
-                                            Text("العضو المسند إليه: ${step.memberName} (${step.role})", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
+                                            Text("المسؤول: ${step.memberName}", style = MaterialTheme.typography.labelSmall, color = VibeDesignTokens.Color.TextMuted)
                                         }
                                     }
 
                                     val (stepLabel, stepColor) = when (step.status) {
                                         StepStatus.COMPLETED -> "مكتمل" to VibeDesignTokens.Color.Success
                                         StepStatus.IN_PROGRESS -> "قيد العمل" to VibeDesignTokens.Color.Cyan
-                                        StepStatus.FAILED -> "فشل" to VibeDesignTokens.Color.Error
+                                        StepStatus.FAILED -> "توقف بخطأ" to VibeDesignTokens.Color.Error
                                         else -> "بانتظار" to VibeDesignTokens.Color.TextMuted
                                     }
 
@@ -219,12 +219,12 @@ fun TeamActivityLogPanel(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.Handshake, contentDescription = null, tint = VibeDesignTokens.Color.Success, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("نقاط الاتفاق والتوافق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
+                            Text("ما اتفق عليه الفريق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                         }
 
                         if (execution.consensusPoints.isEmpty()) {
                             Text(
-                                text = "لم تُسجّل نقاط توافق من هذه الجلسة بعد.",
+                                text = "لا يوجد اتفاق مسجل بعد.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VibeDesignTokens.Color.TextMuted,
                                 modifier = Modifier.testTag("empty_consensus_message")
@@ -243,12 +243,12 @@ fun TeamActivityLogPanel(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.RateReview, contentDescription = null, tint = VibeDesignTokens.Color.Error, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("نقاط الاختلاف والنقد", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
+                            Text("ما اختلف عليه الفريق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                         }
 
                         if (execution.disagreementPoints.isEmpty()) {
                             Text(
-                                text = "لم تُسجّل نقاط اختلاف أو نقد في هذه الجلسة.",
+                                text = "لا يوجد اختلاف مسجل بعد.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = VibeDesignTokens.Color.TextMuted,
                                 modifier = Modifier.testTag("empty_disagreements_message")
@@ -276,15 +276,15 @@ fun TeamActivityLogPanel(
 
             if (messagesToShow.isNotEmpty()) {
                 item {
-                    Text("سجل رسائل ونقاش الأعضاء:", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
+                    Text("رسائل الفريق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                 }
 
                 items(messagesToShow) { msg ->
                     val fromMember = team?.members?.find { it.id == msg.fromMemberId }
                     val senderName = when {
-                        msg.fromMemberId == "USER" -> "المستخدم (أنت)"
+                        msg.fromMemberId == "USER" -> "أنت"
                         msg.fromMemberId == "SYSTEM" -> "النظام"
-                        else -> fromMember?.name ?: msg.fromMemberId
+                        else -> fromMember?.name ?: "عضو في الفريق"
                     }
 
                     Card(
@@ -356,7 +356,7 @@ fun TeamActivityLogPanel(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Verified, contentDescription = null, tint = VibeDesignTokens.Color.Success)
                                 Spacer(Modifier.width(8.dp))
-                                Text("نتيجة التنسيق النهائية الموحدة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
+                                Text("النتيجة النهائية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                             }
                             IconButton(
                                 onClick = {

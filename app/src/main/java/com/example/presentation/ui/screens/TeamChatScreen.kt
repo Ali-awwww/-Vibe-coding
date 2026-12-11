@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -141,14 +142,18 @@ fun TeamChatScreenContent(
                     title = {
                         Column {
                             Text(
-                                text = uiState.selectedTeam?.name ?: "محادثة فريق النماذج",
+                                text = uiState.selectedTeam?.name ?: "محادثة الفريق",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (uiState.selectedProject != null) "المشروع: ${uiState.selectedProject.name}" else "تنسيق هندسي متعدد النماذج",
+                                text = if (uiState.selectedProject != null) "المشروع: ${uiState.selectedProject.name}" else "اكتب مهمة وسيتولى الفريق تنفيذها",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = VibeDesignTokens.Color.TextMuted
+                                color = VibeDesignTokens.Color.TextMuted,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     },
@@ -191,7 +196,7 @@ fun TeamChatScreenContent(
                                         .minimumInteractiveComponentSize()
                                         .testTag("team_chat_usage_action")
                                 ) {
-                                    Icon(Icons.Default.QueryStats, contentDescription = "لوحة الاستخدام")
+                                    Icon(Icons.Default.QueryStats, contentDescription = "الاستخدام والكلفة")
                                 }
                                 IconButton(
                                     onClick = { onNavigateToDetail(team.id) },
@@ -223,8 +228,8 @@ fun TeamChatScreenContent(
                         contentAlignment = Alignment.Center
                     ) {
                         TeamsAuthRequiredCard(
-                            title = "المصادقة مطلوبة لمحادثة الفريق",
-                            subtitle = "سجّل الدخول للوصول إلى فرق النماذج، المشاريع المصرح بها، وسجل التنسيق المحفوظ.",
+                            title = "سجّل الدخول لمحادثة الفريق",
+                            subtitle = "سجّل الدخول لاختيار فريقك وإرسال مهمة إليه.",
                             onSignIn = onNavigateToLogin,
                             modifier = Modifier.testTag("team_chat_auth_card")
                         )
@@ -254,14 +259,13 @@ fun TeamChatScreenContent(
                             }
                         }
 
-                        ScrollableTabRow(
+                        TabRow(
                             selectedTabIndex = uiState.activeTab.ordinal,
                             containerColor = VibeDesignTokens.Color.SpacePanel.copy(alpha = 0.85f),
                             contentColor = VibeDesignTokens.Color.Cyan,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .testTag("team_chat_tab_row"),
-                            edgePadding = 12.dp
+                                .testTag("team_chat_tab_row")
                         ) {
                             TeamChatTab.values().forEach { tab ->
                                 Tab(
@@ -281,8 +285,19 @@ fun TeamChatScreenContent(
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp)
                                             )
-                                            Spacer(Modifier.width(6.dp))
-                                            Text(tab.labelAr, style = MaterialTheme.typography.labelMedium)
+                                            Spacer(Modifier.width(4.dp))
+                                            Text(
+                                                text = when (tab) {
+                                                    TeamChatTab.CHAT_INPUT -> "المهمة"
+                                                    TeamChatTab.LIVE_COLLABORATION -> "العمل"
+                                                    TeamChatTab.ACTIVITY_LOG -> "السجل"
+                                                    TeamChatTab.INSTRUCTIONS -> "التوجيه"
+                                                    TeamChatTab.RESULTS_COMPARE -> "النتيجة"
+                                                },
+                                                style = MaterialTheme.typography.labelMedium,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
                                     }
                                 )

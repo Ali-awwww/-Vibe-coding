@@ -121,7 +121,7 @@ class TeamChatScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("team_live_status_bar").assertIsDisplayed()
-        composeRule.onNodeWithText("LOCAL", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("وضع محلي", substring = true).assertIsDisplayed()
         composeRule.onNodeWithTag("team_task_prompt_input").assertTextContains("Analyze stack trace", substring = true)
         composeRule.onNodeWithTag("send_team_task_button").performScrollTo().performClick()
         assertTrue(sendTriggered)

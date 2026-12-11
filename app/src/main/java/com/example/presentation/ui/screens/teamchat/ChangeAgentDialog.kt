@@ -46,7 +46,7 @@ fun ChangeAgentDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("تبديل نموذج العضو (Change Agent)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("تبديل نموذج عضو", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -55,7 +55,7 @@ fun ChangeAgentDialog(
                     .fillMaxWidth()
                     .heightIn(max = 440.dp)
             ) {
-                Text("اختر العضو المطلوب تعديل نموذجه:", style = MaterialTheme.typography.labelMedium)
+                Text("اختر العضو:", style = MaterialTheme.typography.labelMedium)
                 Spacer(Modifier.height(8.dp))
 
                 LazyRow(
@@ -80,7 +80,7 @@ fun ChangeAgentDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("النماذج المتاحة:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("اختر النموذج الجديد:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("مجانية فقط", style = MaterialTheme.typography.labelSmall)
                         Switch(
@@ -126,7 +126,7 @@ fun ChangeAgentDialog(
                                         shape = RoundedCornerShape(4.dp)
                                     ) {
                                         Text(
-                                            "مجاني 100%",
+                                            "مجاني",
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = VibeDesignTokens.Color.Success,
@@ -139,7 +139,7 @@ fun ChangeAgentDialog(
                                         shape = RoundedCornerShape(4.dp)
                                     ) {
                                         Text(
-                                            "مدفوع (${model.inputPricePer1M}$/1M)",
+                                            "مدفوع",
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.error
@@ -161,7 +161,7 @@ fun ChangeAgentDialog(
                 },
                 modifier = Modifier.testTag("confirm_change_agent_button")
             ) {
-                Text("تطبيق التغيير")
+                Text("حفظ التبديل")
             }
         },
         dismissButton = {

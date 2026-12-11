@@ -31,7 +31,7 @@ fun DirectTaskAssignmentDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AssignmentInd, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("إسناد مهمة لعضو محدد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("مهمة لعضو", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -41,7 +41,7 @@ fun DirectTaskAssignmentDialog(
                     .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("اختر العضو المسند إليه:", style = MaterialTheme.typography.labelMedium)
+                Text("اختر العضو:", style = MaterialTheme.typography.labelMedium)
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -63,8 +63,8 @@ fun DirectTaskAssignmentDialog(
                 OutlinedTextField(
                     value = taskPrompt,
                     onValueChange = { taskPrompt = it; validationError = null },
-                    label = { Text("تفاصيل المهمة المطلوبة") },
-                    placeholder = { Text("اكتب المهمة البرمجية الدقيقة المطلوب من هذا العضو تنفيذها...") },
+                    label = { Text("ما المهمة؟") },
+                    placeholder = { Text("اكتب ما تريد من هذا العضو إنجازه…") },
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 120.dp)
@@ -80,18 +80,18 @@ fun DirectTaskAssignmentDialog(
             Button(
                 onClick = {
                     if (selectedMemberId.isBlank()) {
-                        validationError = "يرجى اختيار العضو"
+                        validationError = "اختر العضو أولاً"
                         return@Button
                     }
                     if (taskPrompt.isBlank()) {
-                        validationError = "يرجى كتابة تفاصيل المهمة"
+                        validationError = "اكتب المهمة أولاً"
                         return@Button
                     }
                     onConfirmAssign(selectedMemberId, taskPrompt)
                 },
                 modifier = Modifier.testTag("confirm_assign_task_button")
             ) {
-                Text("إسناد وبدء التنفيذ")
+                Text("بدء المهمة")
             }
         },
         dismissButton = {

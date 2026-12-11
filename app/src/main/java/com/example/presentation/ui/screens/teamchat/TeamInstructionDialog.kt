@@ -18,10 +18,10 @@ import com.example.domain.model.ModelTeam
 import com.example.domain.model.TeamInstruction
 
 enum class InstructionType(val labelAr: String, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    TO_LEADER("تعليمات للقائد", Icons.Default.Psychology),
-    TO_MEMBER("مهمة لعضو معين", Icons.Default.Person),
-    BROADCAST("ملاحظة للفريق كاملًا", Icons.Default.Campaign),
-    REQUEST_REVIEW("طلب مراجعة جديدة", Icons.Default.FactCheck),
+    TO_LEADER("توجيه القائد", Icons.Default.Psychology),
+    TO_MEMBER("مهمة لعضو", Icons.Default.Person),
+    BROADCAST("ملاحظة للفريق كله", Icons.Default.Campaign),
+    REQUEST_REVIEW("طلب مراجعة", Icons.Default.FactCheck),
     RETRY_STEP("إعادة تنفيذ مهمة", Icons.Default.Replay)
 }
 
@@ -37,7 +37,7 @@ fun TeamInstructionDialog(
     var instructionText by remember { mutableStateOf("") }
     var selectedMemberId by remember { mutableStateOf(team.members.firstOrNull()?.id ?: "") }
     var selectedStepId by remember { mutableStateOf(steps.firstOrNull()?.id ?: "") }
-    var critiqueFocus by remember { mutableStateOf("تدقيق الأمان والتعامل مع الأخطاء وحالات الحدود (Edge cases)") }
+    var critiqueFocus by remember { mutableStateOf("الأمان والأخطاء والحالات النادرة") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -46,7 +46,7 @@ fun TeamInstructionDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(selectedType.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("إرسال تعليمات للفريق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("توجيه الفريق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -57,7 +57,7 @@ fun TeamInstructionDialog(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Text("نوع التوجيه أو التعليمة:", style = MaterialTheme.typography.labelMedium)
+                    Text("ماذا تريد؟", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         InstructionType.values().forEach { type ->
@@ -74,12 +74,12 @@ fun TeamInstructionDialog(
                 when (selectedType) {
                     InstructionType.TO_LEADER -> {
                         item {
-                            Text("تعليمات موجهة لقائد الفريق (${team.members.find { it.id == team.leaderMemberId }?.name ?: team.members.firstOrNull()?.name}):", style = MaterialTheme.typography.labelSmall)
+                            Text("توجيهك للقائد (${team.members.find { it.id == team.leaderMemberId }?.name ?: team.members.firstOrNull()?.name ?: "غير محدد"}):", style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(4.dp))
                             OutlinedTextField(
                                 value = instructionText,
                                 onValueChange = { instructionText = it; validationError = null },
-                                placeholder = { Text("مثال: ركز على تقليل التكلفة، أو أعد تقسيم المهام لتشمل اختبارات الأمان أولاً...") },
+                                placeholder = { Text("مثال: ركّز على الأمان واختبر النتيجة قبل إنهائها…") },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).testTag("instruction_leader_input")
                             )
                         }
@@ -87,7 +87,7 @@ fun TeamInstructionDialog(
 
                     InstructionType.TO_MEMBER -> {
                         item {
-                            Text("اختر العضو المستهدف:", style = MaterialTheme.typography.labelSmall)
+                            Text("اختر العضو:", style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(4.dp))
                             LazyRow(
                                 modifier = Modifier.fillMaxWidth(),
@@ -105,8 +105,8 @@ fun TeamInstructionDialog(
                             OutlinedTextField(
                                 value = instructionText,
                                 onValueChange = { instructionText = it; validationError = null },
-                                label = { Text("المهمة المباشرة للعضو") },
-                                placeholder = { Text("مثال: قم بإنشاء وحدة فحص المدخلات للقيم الفارغة...") },
+                                label = { Text("ما المهمة؟") },
+                                placeholder = { Text("اكتب ما تريد من هذا العضو إنجازه…") },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 100.dp).testTag("instruction_member_input")
                             )
                         }
@@ -114,12 +114,12 @@ fun TeamInstructionDialog(
 
                     InstructionType.BROADCAST -> {
                         item {
-                            Text("ملاحظة أو قيد هندسي لكامل أعضاء الفريق:", style = MaterialTheme.typography.labelSmall)
+                            Text("ملاحظة للفريق كله:", style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(4.dp))
                             OutlinedTextField(
                                 value = instructionText,
                                 onValueChange = { instructionText = it; validationError = null },
-                                placeholder = { Text("مثال: يمنع استخدام أي مكتبات غير موثقة، والاعتماد فقط على Kotlin Coroutines...") },
+                                placeholder = { Text("مثال: لا تستخدم حلولاً غير موثوقة، واختبر كل خطوة…") },
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp).testTag("instruction_broadcast_input")
                             )
                         }
@@ -127,25 +127,25 @@ fun TeamInstructionDialog(
 
                     InstructionType.REQUEST_REVIEW -> {
                         item {
-                            Text("محور المراجعة النقدية:", style = MaterialTheme.typography.labelSmall)
+                            Text("ما الذي تريد مراجعته؟", style = MaterialTheme.typography.labelSmall)
                             Spacer(Modifier.height(4.dp))
                             OutlinedTextField(
                                 value = critiqueFocus,
                                 onValueChange = { critiqueFocus = it },
-                                label = { Text("مجال التركيز (Security / Performance / Reliability)") },
+                                label = { Text("موضوع المراجعة") },
                                 modifier = Modifier.fillMaxWidth().testTag("instruction_critique_focus_input")
                             )
                             Spacer(Modifier.height(8.dp))
-                            Text("سيقوم المراجع أو المدقق الأمني في الفريق بمراجعة مخرجات الفريق وتقديم نقد شامل.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("سيراجع الفريق النتيجة ويرسل لك ملاحظاته.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
 
                     InstructionType.RETRY_STEP -> {
                         item {
                             if (steps.isEmpty()) {
-                                Text("لا توجد مهام منشأة بعد لإعادة تنفيذها.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                                Text("لا توجد مهمة سابقة لإعادتها.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                             } else {
-                                Text("اختر المهمة المطلوب إعادة تنفيذها:", style = MaterialTheme.typography.labelSmall)
+                                Text("اختر المهمة:", style = MaterialTheme.typography.labelSmall)
                                 Spacer(Modifier.height(6.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     steps.forEach { step ->
@@ -174,21 +174,21 @@ fun TeamInstructionDialog(
                     when (selectedType) {
                         InstructionType.TO_LEADER -> {
                             if (instructionText.isBlank()) {
-                                validationError = "يرجى كتابة التعليمات للقائد"
+                                validationError = "اكتب توجيهك للقائد أولاً"
                                 return@Button
                             }
                             onSendInstruction(TeamInstruction.ToLeader(instructionText))
                         }
                         InstructionType.TO_MEMBER -> {
                             if (instructionText.isBlank()) {
-                                validationError = "يرجى كتابة نص المهمة للعضو"
+                                validationError = "اكتب المهمة أولاً"
                                 return@Button
                             }
                             onSendInstruction(TeamInstruction.ToMember(selectedMemberId, instructionText))
                         }
                         InstructionType.BROADCAST -> {
                             if (instructionText.isBlank()) {
-                                validationError = "يرجى كتابة الملاحظة العامة"
+                                validationError = "اكتب الملاحظة أولاً"
                                 return@Button
                             }
                             onSendInstruction(TeamInstruction.BroadcastAll(instructionText))
@@ -198,7 +198,7 @@ fun TeamInstructionDialog(
                         }
                         InstructionType.RETRY_STEP -> {
                             if (selectedStepId.isBlank()) {
-                                validationError = "يرجى اختيار المهمة المراد إعادتها"
+                                validationError = "اختر المهمة أولاً"
                                 return@Button
                             }
                             onSendInstruction(TeamInstruction.RetryStep(selectedStepId))

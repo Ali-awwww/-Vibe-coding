@@ -49,13 +49,13 @@ internal fun TeamInstructionsTabContent(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "مركز إرسال التعليمات والتوجيهات",
+                            text = "توجيه الفريق",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = VibeDesignTokens.Color.TextPrimary
                         )
                         Text(
-                            text = "أرسل توجيهات استراتيجية للقائد، أو مهمة لعضو، أو اطلب مراجعة نقدية.",
+                            text = "وجّه القائد أو عضواً أو الفريق كله أثناء العمل.",
                             style = MaterialTheme.typography.bodySmall,
                             color = VibeDesignTokens.Color.TextMuted
                         )
@@ -79,13 +79,13 @@ internal fun TeamInstructionsTabContent(
             ) {
                 Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("فتح نموذج إرسال التعليمات", fontWeight = FontWeight.Bold)
+                Text("إرسال توجيه", fontWeight = FontWeight.Bold)
             }
         }
 
         item {
             Text(
-                text = "التعليمات والتوجيهات المرسلة مؤخراً:",
+                text = "آخر التوجيهات",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = VibeDesignTokens.Color.TextPrimary
@@ -99,7 +99,7 @@ internal fun TeamInstructionsTabContent(
                     borderColor = VibeDesignTokens.Color.Grid
                 ) {
                     Text(
-                        text = "لم يتم إرسال تعليمات مخصصة بعد خلال جلسة العمل الحالية.",
+                        text = "لم ترسل أي توجيه بعد.",
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -114,13 +114,13 @@ internal fun TeamInstructionsTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (msg.fromMemberId == "USER") "منك (المستخدم)" else "رد: ${msg.fromMemberId}",
+                            text = if (msg.fromMemberId == "USER") "منك" else "رد من الفريق",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = VibeDesignTokens.Color.Cyan
                         )
                         Text(
-                            text = if (msg.type == MessageType.INSTRUCTION) "تعليمة" else "مراجعة نقدية",
+                            text = if (msg.type == MessageType.INSTRUCTION) "توجيه" else "مراجعة",
                             style = MaterialTheme.typography.labelSmall,
                             color = VibeDesignTokens.Color.TextMuted
                         )
@@ -178,7 +178,7 @@ fun TeamLiveStatusBar(
                         modifier = Modifier.semantics(mergeDescendants = true) {}
                     ) {
                         Text(
-                            text = "Free AI Only",
+                            text = "نماذج مجانية فقط",
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = VibeDesignTokens.Color.Success,
@@ -195,7 +195,7 @@ fun TeamLiveStatusBar(
                         modifier = Modifier.semantics(mergeDescendants = true) {}
                     ) {
                         Text(
-                            text = "LOCAL",
+                            text = "وضع محلي",
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = JetBrainsMono,
@@ -220,11 +220,11 @@ fun TeamLiveStatusBar(
                 }
 
                 val (statusLabel, statusColor) = when {
-                    isPaused -> "موقوف" to VibeDesignTokens.Color.Warning
+                    isPaused -> "متوقف مؤقتاً" to VibeDesignTokens.Color.Warning
                     isExecuting -> "يعمل" to VibeDesignTokens.Color.Cyan
-                    currentExecution?.status == ExecutionStatus.COMPLETED -> "ناجح" to VibeDesignTokens.Color.Success
-                    currentExecution?.status == ExecutionStatus.FAILED -> "فشل" to VibeDesignTokens.Color.Error
-                    else -> "خامل" to VibeDesignTokens.Color.TextMuted
+                    currentExecution?.status == ExecutionStatus.COMPLETED -> "اكتمل" to VibeDesignTokens.Color.Success
+                    currentExecution?.status == ExecutionStatus.FAILED -> "توقف بخطأ" to VibeDesignTokens.Color.Error
+                    else -> "جاهز" to VibeDesignTokens.Color.TextMuted
                 }
 
                 Surface(

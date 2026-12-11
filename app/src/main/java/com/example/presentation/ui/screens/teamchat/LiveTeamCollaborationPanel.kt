@@ -47,7 +47,7 @@ fun LiveTeamCollaborationPanel(
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("يرجى اختيار فريق لعرض نشاط الأعضاء المباشر", style = MaterialTheme.typography.bodyLarge)
+            Text("اختر فريقاً أولاً لعرض عمل أعضائه", style = MaterialTheme.typography.bodyLarge)
         }
         return
     }
@@ -95,17 +95,17 @@ fun LiveTeamCollaborationPanel(
                         Column {
                             Text(
                                 when {
-                                    isPaused -> "الفريق متوقف مؤقتًا (Paused)"
-                                    isExecuting -> "الفريق قيد العمل والتنسيق المباشر"
-                                    currentExecution?.status == ExecutionStatus.COMPLETED -> "اكتمل تنفيذ مهمة الفريق بنجاح"
-                                    currentExecution?.status == ExecutionStatus.FAILED -> "توقف التنفيذ بسبب خطأ"
-                                    else -> "الفريق في وضع الاستعداد (Idle)"
+                                    isPaused -> "الفريق متوقف مؤقتاً"
+                                    isExecuting -> "الفريق يعمل الآن"
+                                    currentExecution?.status == ExecutionStatus.COMPLETED -> "اكتملت المهمة بنجاح"
+                                    currentExecution?.status == ExecutionStatus.FAILED -> "توقفت المهمة بسبب خطأ"
+                                    else -> "الفريق جاهز"
                                 },
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "النمط: ${team.collaborationStyle.labelAr} • عدد الأعضاء: ${team.members.size}",
+                                "طريقة العمل: ${team.collaborationStyle.labelAr} • الأعضاء: ${team.members.size}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -145,12 +145,12 @@ fun LiveTeamCollaborationPanel(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "حالة أعضاء الفريق ونشاطهم الفعلي",
+                    "أعضاء الفريق",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "بيانات حقيقية بدون محاكاة",
+                    "الحالة الحالية",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -258,7 +258,7 @@ fun LiveTeamCollaborationPanel(
                                 shape = RoundedCornerShape(6.dp)
                             ) {
                                 Text(
-                                    "حصة مجانية (Free)",
+                                    "ضمن الحصة المجانية",
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = VibeDesignTokens.Color.Success,
@@ -318,7 +318,7 @@ fun LiveTeamCollaborationPanel(
                                         color = if (member.status == MemberStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
                                     )
                                     Text(
-                                        waitOrFailureReason ?: if (member.status == MemberStatus.RATE_LIMITED) "تجاوز حد الاستدعاء المجاني، بانتظار دورة التهدئة (Cooldown)" else "بانتظار مخرجات المهام السابقة في الخطة",
+                                        waitOrFailureReason ?: if (member.status == MemberStatus.RATE_LIMITED) "بلغ حد الاستخدام المجاني وينتظر تجدده" else "ينتظر انتهاء العمل السابق",
                                         style = MaterialTheme.typography.bodySmall
                                     )
                                 }
@@ -352,7 +352,7 @@ fun LiveTeamCollaborationPanel(
                                     ) {
                                         Icon(
                                             if (copiedMemberId == member.id) Icons.Default.Check else Icons.Default.ContentCopy,
-                                            contentDescription = "Copy result",
+                                            contentDescription = "نسخ النتيجة",
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -384,7 +384,7 @@ fun LiveTeamCollaborationPanel(
                     ) {
                         // Execution duration or last active
                         Text(
-                            "الاستدعاءات: ${member.requestsCount} • الرموز: ${member.tokensUsed}",
+                            "الطلبات: ${member.requestsCount} • وحدات الاستخدام: ${member.tokensUsed}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -397,7 +397,7 @@ fun LiveTeamCollaborationPanel(
                             ) {
                                 Icon(Icons.Default.Assignment, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("إسناد مهمة", style = MaterialTheme.typography.labelSmall)
+                                Text("مهمة له", style = MaterialTheme.typography.labelSmall)
                             }
 
                             // Change Model
@@ -407,7 +407,7 @@ fun LiveTeamCollaborationPanel(
                             ) {
                                 Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("تبديل", style = MaterialTheme.typography.labelSmall)
+                                Text("تبديل النموذج", style = MaterialTheme.typography.labelSmall)
                             }
 
                             // Retry button if step failed
@@ -419,7 +419,7 @@ fun LiveTeamCollaborationPanel(
                                 ) {
                                     Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("إعادة", style = MaterialTheme.typography.labelSmall)
+                                    Text("إعادة المحاولة", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                         }
@@ -435,10 +435,10 @@ fun MemberStatusBadge(memberStatus: MemberStatus, stepStatus: StepStatus?) {
     val (label, bg, fg) = when {
         stepStatus == StepStatus.IN_PROGRESS || memberStatus == MemberStatus.WORKING -> Triple("يعمل الآن", VibeDesignTokens.Color.Cyan.copy(alpha = 0.18f), VibeDesignTokens.Color.Cyan)
         stepStatus == StepStatus.COMPLETED || memberStatus == MemberStatus.COMPLETED -> Triple("مكتمل", VibeDesignTokens.Color.Success.copy(alpha = 0.18f), VibeDesignTokens.Color.Success)
-        stepStatus == StepStatus.FAILED || memberStatus == MemberStatus.FAILED -> Triple("فشل", VibeDesignTokens.Color.Error.copy(alpha = 0.18f), VibeDesignTokens.Color.Error)
-        memberStatus == MemberStatus.RATE_LIMITED -> Triple("محدود الحصة", VibeDesignTokens.Color.Warning.copy(alpha = 0.18f), VibeDesignTokens.Color.Warning)
+        stepStatus == StepStatus.FAILED || memberStatus == MemberStatus.FAILED -> Triple("توقف بخطأ", VibeDesignTokens.Color.Error.copy(alpha = 0.18f), VibeDesignTokens.Color.Error)
+        memberStatus == MemberStatus.RATE_LIMITED -> Triple("بلغ حد الحصة", VibeDesignTokens.Color.Warning.copy(alpha = 0.18f), VibeDesignTokens.Color.Warning)
         memberStatus == MemberStatus.WAITING -> Triple("بانتظار دور", VibeDesignTokens.Color.Warning.copy(alpha = 0.14f), VibeDesignTokens.Color.Warning)
-        else -> Triple("جاهز (خامل)", VibeDesignTokens.Color.SpacePanelRaised, VibeDesignTokens.Color.TextMuted)
+        else -> Triple("جاهز", VibeDesignTokens.Color.SpacePanelRaised, VibeDesignTokens.Color.TextMuted)
     }
 
     Surface(

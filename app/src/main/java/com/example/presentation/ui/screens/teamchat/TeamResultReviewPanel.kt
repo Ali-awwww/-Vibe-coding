@@ -27,9 +27,9 @@ import com.example.domain.model.TeamExecution
 import com.example.domain.model.TeamMember
 
 enum class ReviewSubTab(val labelAr: String) {
-    MEMBERS_OUTPUTS("مخرجات كل عضو"),
-    COMPARE_MODELS("مقارنة نتائج النماذج"),
-    UNIFIED_REPORT("تقرير القائد الموحد")
+    MEMBERS_OUTPUTS("نتيجة كل عضو"),
+    COMPARE_MODELS("مقارنة النتائج"),
+    UNIFIED_REPORT("النتيجة النهائية")
 }
 
 @Composable
@@ -54,7 +54,7 @@ fun TeamResultReviewPanel(
                 .padding(32.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text("لا توجد نتائج مسجلة للمراجعة حالياً. أرسل مهمة لمشاهدة النتائج.", style = MaterialTheme.typography.bodyLarge)
+            Text("لا توجد نتيجة بعد. أرسل مهمة وستظهر النتيجة هنا.", style = MaterialTheme.typography.bodyLarge)
         }
         return
     }
@@ -84,7 +84,7 @@ fun TeamResultReviewPanel(
             ReviewSubTab.MEMBERS_OUTPUTS -> {
                 val membersWithOutputs = team.members.map { member ->
                     val stepsForMember = execution.steps.filter { it.memberId == member.id && !it.output.isNullOrBlank() }
-                    val directOutput = member.lastResult ?: stepsForMember.lastOrNull()?.output ?: "لم تصدر نتيجة برمجية مكتملة من هذا العضو بعد."
+                    val directOutput = member.lastResult ?: stepsForMember.lastOrNull()?.output ?: "لم يكمل هذا العضو نتيجته بعد."
                     Triple(member, stepsForMember, directOutput)
                 }
 
@@ -132,7 +132,7 @@ fun TeamResultReviewPanel(
                                         copiedLabel = currentMember.id
                                     }
                                 ) {
-                                    Icon(if (copiedLabel == currentMember.id) Icons.Default.Check else Icons.Default.ContentCopy, contentDescription = "Copy")
+                                    Icon(if (copiedLabel == currentMember.id) Icons.Default.Check else Icons.Default.ContentCopy, contentDescription = "نسخ النتيجة")
                                 }
                             }
 
@@ -142,7 +142,7 @@ fun TeamResultReviewPanel(
 
                             // Member Steps & Subtask description
                             if (memberSteps.isNotEmpty()) {
-                                Text("المهام المنفذة بواسطة هذا العضو:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                Text("مهام هذا العضو:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                 memberSteps.forEach { step ->
                                     Text("• ${step.task}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                 }
@@ -150,7 +150,7 @@ fun TeamResultReviewPanel(
                             }
 
                             // Full Independent Code & Output View
-                            Text("المخرجات والحل المقترح:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                            Text("النتيجة:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))
                             Surface(
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -177,13 +177,13 @@ fun TeamResultReviewPanel(
                 val memberB = team.members.find { it.id == compareMemberBId } ?: team.members.getOrNull(1) ?: memberA
 
                 val outputA = execution.steps.findLast { it.memberId == memberA?.id && !it.output.isNullOrBlank() }?.output 
-                    ?: memberA?.lastResult ?: "لا توجد نتيجة مسجلة بعد لهذا النموذج."
+                    ?: memberA?.lastResult ?: "لا توجد نتيجة بعد."
                 val outputB = execution.steps.findLast { it.memberId == memberB?.id && !it.output.isNullOrBlank() }?.output 
-                    ?: memberB?.lastResult ?: "لا توجد نتيجة مسجلة بعد لهذا النموذج."
+                    ?: memberB?.lastResult ?: "لا توجد نتيجة بعد."
 
                 Card(modifier = Modifier.fillMaxWidth().weight(1f)) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("مقارنة مخرجات نموذجين (Side-by-Side Model Diff)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("قارن نتيجتين", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
 
                         // Selectors for A and B
@@ -192,7 +192,7 @@ fun TeamResultReviewPanel(
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("النموذج الأول (A):", style = MaterialTheme.typography.labelSmall)
+                                Text("النتيجة الأولى:", style = MaterialTheme.typography.labelSmall)
                                 Spacer(Modifier.height(4.dp))
                                 team.members.forEach { m ->
                                     FilterChip(
@@ -204,7 +204,7 @@ fun TeamResultReviewPanel(
                             }
 
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("النموذج الثاني (B):", style = MaterialTheme.typography.labelSmall)
+                                Text("النتيجة الثانية:", style = MaterialTheme.typography.labelSmall)
                                 Spacer(Modifier.height(4.dp))
                                 team.members.forEach { m ->
                                     FilterChip(
@@ -233,7 +233,7 @@ fun TeamResultReviewPanel(
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
-                                        "${memberA?.name ?: "A"} (${memberA?.modelId})",
+                                        memberA?.name ?: "العضو الأول",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary
@@ -255,7 +255,7 @@ fun TeamResultReviewPanel(
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Text(
-                                        "${memberB?.name ?: "B"} (${memberB?.modelId})",
+                                        memberB?.name ?: "العضو الثاني",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.secondary
@@ -276,7 +276,7 @@ fun TeamResultReviewPanel(
             // 3. Unified leader synthesis report
             ReviewSubTab.UNIFIED_REPORT -> {
                 val leader = team.members.find { it.id == team.leaderMemberId } ?: team.members.firstOrNull()
-                val reportContent = execution.finalResult ?: leader?.lastResult ?: "لم يكتمل إنتاج تقرير القائد الموحد بعد."
+                val reportContent = execution.finalResult ?: leader?.lastResult ?: "لم تكتمل النتيجة النهائية بعد."
 
                 Card(
                     modifier = Modifier.fillMaxWidth().weight(1f).testTag("unified_leader_report_card"),
@@ -292,8 +292,8 @@ fun TeamResultReviewPanel(
                                 Icon(Icons.Default.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 Spacer(Modifier.width(8.dp))
                                 Column {
-                                    Text("تقرير قائد الفريق الموحد (Unified Leader Report)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                    Text("القائد: ${leader?.name ?: "Leader"} • النمط: ${team.collaborationStyle.labelAr}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("النتيجة النهائية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("القائد: ${leader?.name ?: "غير محدد"} • طريقة العمل: ${team.collaborationStyle.labelAr}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
 
@@ -303,7 +303,7 @@ fun TeamResultReviewPanel(
                                     copiedLabel = "leader_report"
                                 }
                             ) {
-                                Icon(if (copiedLabel == "leader_report") Icons.Default.Check else Icons.Default.ContentCopy, contentDescription = "Copy Report")
+                                Icon(if (copiedLabel == "leader_report") Icons.Default.Check else Icons.Default.ContentCopy, contentDescription = "نسخ النتيجة النهائية")
                             }
                         }
 

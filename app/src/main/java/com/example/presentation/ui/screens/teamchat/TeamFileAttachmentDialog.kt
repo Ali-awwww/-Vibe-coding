@@ -84,7 +84,7 @@ abstract class AppDatabase : RoomDatabase() {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.AttachFile, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text("إرفاق ملف أو سياق برمجي مسموح به", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("إرفاق ملف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
         },
         text = {
@@ -95,7 +95,7 @@ abstract class AppDatabase : RoomDatabase() {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
-                    Text("اختر من ملفات المشروع أو أدخل سياقًا مخصصًا:", style = MaterialTheme.typography.labelMedium)
+                    Text("اختر ملفاً جاهزاً أو الصق محتواه بنفسك:", style = MaterialTheme.typography.labelMedium)
                     Spacer(Modifier.height(6.dp))
                     LazyRow(
                         modifier = Modifier.fillMaxWidth(),
@@ -142,8 +142,8 @@ abstract class AppDatabase : RoomDatabase() {
                     OutlinedTextField(
                         value = fileContent,
                         onValueChange = { fileContent = it; validationError = null },
-                        label = { Text("محتوى الكود أو السجل البرمجي") },
-                        placeholder = { Text("أدخل الكود أو Stack Trace المسموح بإرفاقه...") },
+                        label = { Text("محتوى الملف") },
+                        placeholder = { Text("الصق محتوى الملف هنا…") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 140.dp)
@@ -166,9 +166,9 @@ abstract class AppDatabase : RoomDatabase() {
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("الحجم التقديري:", style = MaterialTheme.typography.labelSmall)
+                                Text("حجم الملف:", style = MaterialTheme.typography.labelSmall)
                                 Text(
-                                    String.format("%.2f KB (%d Bytes)", sizeKb, sizeBytes),
+                                    String.format("%.2f كيلوبايت", sizeKb),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (sizeBytes > 250_000) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
@@ -193,16 +193,16 @@ abstract class AppDatabase : RoomDatabase() {
             Button(
                 onClick = {
                     if (fileName.isBlank()) {
-                        validationError = "يرجى تحديد اسم الملف"
+                        validationError = "اكتب اسم الملف أولاً"
                         return@Button
                     }
                     if (fileContent.isBlank()) {
-                        validationError = "محتوى الملف لا يمكن أن يكون فارغًا"
+                        validationError = "أضف محتوى الملف أولاً"
                         return@Button
                     }
                     val size = fileContent.toByteArray().size.toLong()
                     if (size > 500_000) {
-                        validationError = "حجم الملف يتجاوز الحد الأقصى المسموح به (500KB)"
+                        validationError = "الملف كبير جداً، الحد الأقصى 500 كيلوبايت"
                         return@Button
                     }
                     onAddFile(fileName, filePath, fileContent, size, fileType)
