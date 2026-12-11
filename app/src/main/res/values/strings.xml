@@ -235,26 +235,26 @@
     <string name="diff_analysis">ما الذي تغيّر؟</string>
     <string name="action_upload_symbols">ارفع ملف أسماء الكود</string>
     <string name="action_link_github">اربط GitHub</string>
-    <string name="ai_fix_assistant">AI Fix Assistant</string>
+    <string name="ai_fix_assistant">مساعد إصلاح العطل</string>
     <string name="suggest_fix">إصلاح هذا العطل</string>
-    <string name="review_fix">Review Fix</string>
+    <string name="review_fix">مراجعة الإصلاح</string>
     <string name="copy_code">Copy Code</string>
     <string name="download_patch">Download Patch</string>
-    <string name="create_github_pr">Create Pull Request</string>
-    <string name="original_code">Original Code</string>
-    <string name="proposed_changes">Proposed Changes</string>
-    <string name="potential_side_effects">Potential Side Effects</string>
-    <string name="fix_explanation">Fix Explanation</string>
-    <string name="test_results">Pre-Verification Tests</string>
+    <string name="create_github_pr">رفع الإصلاح للمراجعة</string>
+    <string name="original_code">الكود قبل الإصلاح</string>
+    <string name="proposed_changes">الكود بعد الإصلاح</string>
+    <string name="potential_side_effects">ما قد يتأثر</string>
+    <string name="fix_explanation">ماذا سيفعل الإصلاح؟</string>
+    <string name="test_results">فحوصات قبل الرفع</string>
     <string name="test_compilation">Compilation</string>
     <string name="test_static_analysis">Static Analysis</string>
     <string name="test_unit_tests">Unit Tests</string>
     <string name="pr_created_success">Pull Request created successfully!</string>
-    <string name="pr_disclaimer">By clicking, a new branch will be created and changes committed to your repository.</string>
+    <string name="pr_disclaimer">سيُرفع الإصلاح في فرع منفصل لتراجعه قبل اعتماده.</string>
     <string name="fix_history">إصلاحات سابقة</string>
     <string name="fix_history_desc">Track and verify crash fixes with automated reproduction testing</string>
     <string name="verify_fix">التأكد من الإصلاح</string>
-    <string name="verifying_fix">Verifying in Sandbox...</string>
+    <string name="verifying_fix">جارٍ التأكد من الإصلاح...</string>
     <string name="status_fix_verified">Fix Verified in Test</string>
     <string name="status_crash_reproduced">Crash Reproduced</string>
     <string name="status_different_crash">Different Crash Detected</string>
@@ -263,8 +263,8 @@
     <string name="comparison_summary">Comparison &amp; Differential Analysis</string>
     <string name="old_stack_trace">Baseline Stack Trace</string>
     <string name="new_stack_trace">Test Session Stack Trace</string>
-    <string name="tested_build">Tested Build</string>
-    <string name="target_version">Target Version</string>
+    <string name="tested_build">رقم البناء المختبر</string>
+    <string name="target_version">الإصدار الجديد</string>
     <string name="baseline_version">Baseline Version</string>
     <string name="test_scope">Test Bounds &amp; Scope</string>
     <string name="verification_rules">Verification Rules</string>
@@ -348,16 +348,16 @@
     <string name="verification_unavailable_desc">No real test runner is connected to this app yet. No sandbox session or verification result is created. Existing sample or legacy records are not proof that a fix passed.</string>
     <string name="verification_unavailable_action">Verification unavailable</string>
     <string name="status_legacy_unverified">Legacy record — unverified</string>
-    <string name="test_results_not_run">Compilation, static analysis, and unit tests have not been executed for this suggestion.</string>
-    <string name="test_results_unreadable">The attached test result data could not be parsed.</string>
-    <string name="fix_assistant_retry_generation">Regenerate suggestion</string>
-    <string name="fix_assistant_generate_more">Generate another suggestion</string>
-    <string name="fix_assistant_missing_crash_title">Crash report not found</string>
-    <string name="fix_assistant_missing_crash_desc">Check the crash report identifier or return to the crash list.</string>
-    <string name="fix_assistant_load_error_title">Could not load fix assistant data</string>
-    <string name="fix_assistant_generation_error_title">Could not generate a fix suggestion</string>
-    <string name="fix_assistant_no_fix_title">No fix suggestions yet</string>
-    <string name="fix_assistant_no_fix_desc">Request a suggestion after the diagnosis and linked source are available.</string>
+    <string name="test_results_not_run">لم تُشغّل الفحوصات لهذا المقترح بعد.</string>
+    <string name="test_results_unreadable">تعذر قراءة نتائج الفحوصات.</string>
+    <string name="fix_assistant_retry_generation">حاول اقتراح الإصلاح مجدداً</string>
+    <string name="fix_assistant_generate_more">اقترح إصلاحاً آخر</string>
+    <string name="fix_assistant_missing_crash_title">لم نجد هذا العطل</string>
+    <string name="fix_assistant_missing_crash_desc">ارجع إلى قائمة الأعطال واختر عطلاً آخر.</string>
+    <string name="fix_assistant_load_error_title">تعذر تحميل العطل</string>
+    <string name="fix_assistant_generation_error_title">تعذر اقتراح إصلاح</string>
+    <string name="fix_assistant_no_fix_title">لا يوجد إصلاح مقترح بعد</string>
+    <string name="fix_assistant_no_fix_desc">اضغط الزر ليقترح المساعد إصلاحاً لهذا العطل.</string>
     <string name="verification_history_untrusted_details">Legacy test scope, metrics, and new stack traces are not independently verified. Only the original crash trace is retained as source context.</string>
 
     <!-- Vibe Coding authentication -->
@@ -852,7 +852,7 @@
     <string name="crashes_not_connected_desc">No real crash source is connected or no real crash reports have arrived yet. Connect Sentry or Bugsnag or follow the setup guide for your app.</string>
     <string name="crashes_open_setup_guide">Open setup guide</string>
     <string name="fix_assistant_unavailable_error">تعذّر الوصول إلى المساعد الآن، حاول لاحقاً</string>
-    <string name="fix_assistant_quota_exhausted_note">Daily Gemini quota reached; automatic retries stopped. First-aid steps still work without Gemini.</string>
+    <string name="fix_assistant_quota_exhausted_note">بلغت حد الاستخدام اليومي؛ توقفت المحاولات المتكررة، وخطوات الإسعافات الأولى ما زالت تعمل.</string>
 
     <!-- Crash Watcher (Shizuku) -->
     <string name="crash_watcher_title">On-Device Crash Watcher</string>
@@ -944,10 +944,10 @@
     <!-- v1.0.6 Verification, Live Testing & Build Wizard -->
     <string name="setup_guide_verification_checking">Checking configured providers and diagnostic events…</string>
     <string name="setup_guide_verification_waiting_event">Connected to the provider, but no diagnostic event has been recorded for this app yet.</string>
-    <string name="fix_verify_dialog_title">Verify Fix</string>
-    <string name="fix_verify_dialog_desc">Check real test sessions, project crash reports on the target build, and Shizuku diagnostics to verify whether the crash was resolved.</string>
-    <string name="fix_verify_scenario_label">Verification scenario</string>
-    <string name="fix_verify_run_now">Run verification</string>
+    <string name="fix_verify_dialog_title">التأكد من زوال العطل</string>
+    <string name="fix_verify_dialog_desc">نفحص اختباراتك وأعطال الإصدار الجديد لنتأكد أن العطل لم يعد يظهر.</string>
+    <string name="fix_verify_scenario_label">ماذا اختبرت؟</string>
+    <string name="fix_verify_run_now">ابدأ التأكد</string>
     <string name="live_testing_open_crash_watcher">Open Crash Watcher Setup</string>
     <string name="live_testing_shizuku_ready">On-device Shizuku Agent transport ready</string>
     <string name="live_testing_quick_commands">Quick commands:</string>

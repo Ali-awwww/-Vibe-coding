@@ -112,7 +112,7 @@ fun FixAssistantScreen(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            "AI / FIX ENGINE",
+                            "افهم سبب العطل واختر إصلاحه",
                             style = MaterialTheme.typography.labelSmall,
                             color = VibeDesignTokens.Color.Cyan
                         )
@@ -276,26 +276,6 @@ private fun FixAssistantContent(
 
         uiState.diagnosis?.let { FixDiagnosisPanel(it, stackTrace = crash.stackTrace) }
 
-        FixVerificationLaunchBanner(
-            isVerifying = uiState.isVerifying,
-            latestRecord = latestVerification,
-            onVerifyClick = onOpenVerifyDialog
-        )
-
-        uiState.verificationsLoadError?.let { message ->
-            FixAssistantNoticePanel(
-                title = "تعذر تحميل سجل التحقق",
-                description = message,
-                icon = Icons.Default.ErrorOutline,
-                accent = VibeDesignTokens.Color.Error
-            )
-        }
-
-        latestVerification?.let { record ->
-            SectionHeader("نتيجة التحقق الحالية")
-            VerificationCard(record = record, onReVerify = onOpenVerifyDialog)
-        }
-
         when (contentState) {
             FixAssistantContentState.DiagnosisMissing -> FixAssistantNoticePanel(
                 title = "التشخيص غير متوفر",
@@ -345,6 +325,19 @@ private fun FixAssistantContent(
 
                 SectionHeader("مقترحات الإصلاح (${contentState.count})")
 
+                uiState.suggestions.forEach { fix ->
+                    FixSuggestionCard(
+                        fix = fix,
+                        isCreatingPr = uiState.isCreatingPr,
+                        isVerifying = uiState.isVerifying,
+                        prUrl = uiState.prUrl?.takeIf { it == fix.githubPrUrl },
+                        canCreatePr = canCreatePr,
+                        onCopy = { onCopy(fix) },
+                        onCreatePr = { onCreatePr(fix) },
+                        onVerify = onOpenVerifyDialog
+                    )
+                }
+
                 EngButton(
                     onClick = onGenerate,
                     enabled = !uiState.isGenerating,
@@ -364,24 +357,34 @@ private fun FixAssistantContent(
                     Text(stringResource(R.string.fix_assistant_generate_more))
                 }
 
-                uiState.suggestions.forEach { fix ->
-                    FixSuggestionCard(
-                        fix = fix,
-                        isCreatingPr = uiState.isCreatingPr,
-                        isVerifying = uiState.isVerifying,
-                        prUrl = uiState.prUrl?.takeIf { it == fix.githubPrUrl },
-                        canCreatePr = canCreatePr,
-                        onCopy = { onCopy(fix) },
-                        onCreatePr = { onCreatePr(fix) },
-                        onVerify = onOpenVerifyDialog
-                    )
-                }
             }
 
             FixAssistantContentState.Loading,
             FixAssistantContentState.MissingCrash,
             is FixAssistantContentState.LoadError -> Unit
         }
+
+        // التأكد يأتي بعد اختيار الإصلاح، لا قبله
+        FixVerificationLaunchBanner(
+            isVerifying = uiState.isVerifying,
+            latestRecord = latestVerification,
+            onVerifyClick = onOpenVerifyDialog
+        )
+
+        uiState.verificationsLoadError?.let { message ->
+            FixAssistantNoticePanel(
+                title = "تعذر تحميل سجل التحقق",
+                description = message,
+                icon = Icons.Default.ErrorOutline,
+                accent = VibeDesignTokens.Color.Error
+            )
+        }
+
+        latestVerification?.let { record ->
+            SectionHeader("نتيجة التحقق الحالية")
+            VerificationCard(record = record, onReVerify = onOpenVerifyDialog)
+        }
+
     }
 }
 
@@ -439,13 +442,7 @@ private fun FixAssistantLoadingPanel() {
                 verticalArrangement = Arrangement.spacedBy(VibeDesignTokens.Spacing.Medium)
             ) {
                 CircularProgressIndicator(color = VibeDesignTokens.Color.Cyan)
-                Text("تحميل تقرير الانهيار والتشخيص...", color = VibeDesignTokens.Color.TextPrimary)
-                Text(
-                    "CRASH / DIAGNOSIS",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = VibeDesignTokens.Color.TextMuted,
-                    fontFamily = JetBrainsMono
-                )
+                Text("جارٍ تحميل العطل وسببه...", color = VibeDesignTokens.Color.TextPrimary)
             }
         }
     }
@@ -630,16 +627,17 @@ fun FixCrashHeader(crash: CrashReport) {
                 Icon(Icons.Default.BugReport, contentDescription = null, tint = severityColor, modifier = Modifier.size(28.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        crash.exceptionType.ifBlank { "Unknown exception" },
+                        stringResource(fixPlainTitleRes(crash.exceptionType)),
                         color = VibeDesignTokens.Color.TextPrimary,
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "CRASH ID / ${crash.id.take(8)}",
+                        crash.exceptionType.takeIf { it.isNotBlank() }
+                            ?.let { stringResource(R.string.crash_detail_type_label, it) }
+                            ?: "رقم العطل: ${crash.id.take(8)}",
                         color = VibeDesignTokens.Color.TextMuted,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontFamily = JetBrainsMono
+                        style = MaterialTheme.typography.labelSmall
                     )
                 }
                 Surface(
@@ -648,7 +646,12 @@ fun FixCrashHeader(crash: CrashReport) {
                     shape = RoundedCornerShape(VibeDesignTokens.Shape.Compact)
                 ) {
                     Text(
-                        crash.severity.name,
+                        when (crash.severity) {
+                            Severity.LOW -> "خطورة منخفضة"
+                            Severity.MEDIUM -> "خطورة متوسطة"
+                            Severity.HIGH -> "خطورة عالية"
+                            Severity.CRITICAL -> "خطورة حرجة"
+                        },
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold
@@ -668,9 +671,9 @@ fun FixCrashHeader(crash: CrashReport) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(VibeDesignTokens.Spacing.Small)
             ) {
-                CrashMetadataChip("APP", crash.appVersion.ifBlank { "—" }, Modifier.weight(1f))
-                CrashMetadataChip("OS", crash.osVersion.ifBlank { "—" }, Modifier.weight(1f))
-                CrashMetadataChip("DEVICE", crash.deviceModel.ifBlank { "—" }, Modifier.weight(1f))
+                CrashMetadataChip("إصدار التطبيق", crash.appVersion.ifBlank { "—" }, Modifier.weight(1f))
+                CrashMetadataChip("نظام الهاتف", crash.osVersion.ifBlank { "—" }, Modifier.weight(1f))
+                CrashMetadataChip("الهاتف", crash.deviceModel.ifBlank { "—" }, Modifier.weight(1f))
             }
 
             Text(
@@ -690,7 +693,7 @@ fun FixCrashHeader(crash: CrashReport) {
                     tint = VibeDesignTokens.Color.Cyan
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(if (stackTraceExpanded) "إخفاء Stack Trace" else "عرض Stack Trace", color = VibeDesignTokens.Color.Cyan)
+                Text(if (stackTraceExpanded) "إخفاء التفاصيل الفنية" else "عرض التفاصيل الفنية", color = VibeDesignTokens.Color.Cyan)
             }
 
             AnimatedVisibility(visible = stackTraceExpanded && crash.stackTrace.isNotBlank()) {
@@ -762,7 +765,7 @@ private fun FixDiagnosisPanel(diagnosis: AIDiagnosis, stackTrace: String = "") {
 
     EngCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(VibeDesignTokens.Spacing.Medium)) {
-            SectionHeader("تحليل السبب الجذري")
+            SectionHeader("لماذا توقف التطبيق؟")
             if (diagnosis.summary.isNotBlank()) {
                 Text(diagnosis.summary, color = VibeDesignTokens.Color.TextPrimary, fontWeight = FontWeight.SemiBold)
             }
@@ -774,9 +777,9 @@ private fun FixDiagnosisPanel(diagnosis: AIDiagnosis, stackTrace: String = "") {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(VibeDesignTokens.Spacing.Small)
             ) {
-                DiagnosisMetadataChip("CERTAINTY", certaintyLabel, Modifier.weight(1f))
-                DiagnosisMetadataChip("CATEGORY", diagnosis.category.name.replace('_', ' '), Modifier.weight(1f))
-                DiagnosisMetadataChip("CONFIDENCE", if (diagnosis.confidence > 0f) "${confidencePercent}%" else "—", Modifier.weight(1f))
+                DiagnosisMetadataChip("مدى التأكد", certaintyLabel, Modifier.weight(1f))
+                DiagnosisMetadataChip("نوع المشكلة", fixCategoryLabel(diagnosis.category), Modifier.weight(1f))
+                DiagnosisMetadataChip("نسبة الثقة", if (diagnosis.confidence > 0f) "${confidencePercent}%" else "—", Modifier.weight(1f))
             }
 
             // v1.0.13 (237/ر-7): شارة التحقق — تُعرض «✓ تم التحقق»
@@ -1010,7 +1013,7 @@ fun FixSuggestionCard(
                         contentDescription = null
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text(if (expanded) "إخفاء Diff" else "عرض Diff")
+                    Text(if (expanded) "إخفاء التغييرات" else "عرض التغييرات")
                 }
                 IconButton(onClick = onCopy) {
                     Icon(
@@ -1043,13 +1046,13 @@ fun FixSuggestionCard(
                     ) {
                         Icon(Icons.Default.OpenInNew, contentDescription = null)
                         Spacer(Modifier.width(8.dp))
-                        Text("مشاهدة Pull Request على GitHub")
+                        Text("مشاهدة طلب التعديل")
                     }
                 }
 
                 fix.status == FixStatus.PR_CREATED -> {
                     Text(
-                        "حالة PR مسجلة لكن رابط GitHub غير متوفر أو غير صالح؛ لن نفتح رابطًا فارغًا.",
+                        "طلب التعديل مسجل لكن رابطه غير متوفر؛ لن نفتح رابطًا فارغًا.",
                         color = VibeDesignTokens.Color.TextMuted,
                         style = MaterialTheme.typography.bodySmall
                     )
@@ -1058,8 +1061,8 @@ fun FixSuggestionCard(
                 else -> {
                     Text(
                         when {
-                            !canCreatePr -> "يلزم تسجيل الدخول بحساب صالح لإنشاء Pull Request."
-                            !hasRepoContext -> "يتطلب إنشاء Pull Request ربط مستودع GitHub بهذا التطبيق أولاً."
+                            !canCreatePr -> "سجّل الدخول أولاً لرفع هذا الإصلاح."
+                            !hasRepoContext -> "اربط مشروعك أولاً لرفع هذا الإصلاح."
                             else -> stringResource(R.string.pr_disclaimer)
                         },
                         color = VibeDesignTokens.Color.TextMuted,
@@ -1117,10 +1120,10 @@ private fun FixStatusChip(status: FixStatus) {
         FixStatus.REJECTED -> VibeDesignTokens.Color.Error
     }
     val label = when (status) {
-        FixStatus.PROPOSED -> "PROPOSED"
-        FixStatus.APPLIED -> "APPLIED"
-        FixStatus.PR_CREATED -> "PR CREATED"
-        FixStatus.REJECTED -> "REJECTED"
+        FixStatus.PROPOSED -> "مقترح"
+        FixStatus.APPLIED -> "طُبّق"
+        FixStatus.PR_CREATED -> "رُفع للمراجعة"
+        FixStatus.REJECTED -> "مرفوض"
     }
     Surface(
         color = accent.copy(alpha = 0.14f),
@@ -1180,9 +1183,9 @@ fun TestResultsSummary(resultsJson: String?) {
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(VibeDesignTokens.Spacing.Small)
                 ) {
-                    TestItem("Compilation", parseTestStatus(parsedResults, "compilation"), Modifier.weight(1f))
-                    TestItem("Static Analysis", parseTestStatus(parsedResults, "static_analysis"), Modifier.weight(1f))
-                    TestItem("Unit Tests", parseTestStatus(parsedResults, "unit_tests"), Modifier.weight(1f))
+                    TestItem("بناء التطبيق", parseTestStatus(parsedResults, "compilation"), Modifier.weight(1f))
+                    TestItem("فحص الكود", parseTestStatus(parsedResults, "static_analysis"), Modifier.weight(1f))
+                    TestItem("الاختبارات", parseTestStatus(parsedResults, "unit_tests"), Modifier.weight(1f))
                 }
             }
         }
@@ -1225,7 +1228,12 @@ fun TestItem(label: String, status: String, modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, contentDescription = "$label: $status", modifier = Modifier.size(14.dp), tint = accent)
             Text(
-                status,
+                when {
+                    isPassed -> "ناجح"
+                    isFailed -> "فشل"
+                    isRunning -> "جارٍ"
+                    else -> "لم يُشغّل"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = accent,
                 fontSize = 10.sp,
@@ -1241,3 +1249,31 @@ internal fun isGitHubPullRequestUrl(url: String): Boolean =
     url.startsWith("https://github.com/") &&
         url.contains("/pull/") &&
         !url.contains(' ')
+
+/** عنوان بسيط يفهمه المستخدم من أول نظرة، والاسم التقني يبقى تحته. */
+private fun fixPlainTitleRes(exceptionType: String): Int {
+    val type = exceptionType.lowercase()
+    return when {
+        "nullpointer" in type || "null pointer" in type -> R.string.crash_detail_plain_null
+        "outofmemory" in type || "out of memory" in type -> R.string.crash_detail_plain_memory
+        "illegalstate" in type || "illegalargument" in type -> R.string.crash_detail_plain_state
+        "indexoutofbounds" in type || "nosuchelement" in type || "classnotfound" in type ->
+            R.string.crash_detail_plain_missing
+        "unknownhost" in type || "sockettimeout" in type || "connectexception" in type ->
+            R.string.crash_detail_plain_network
+        else -> R.string.crash_detail_plain_unknown
+    }
+}
+
+private fun fixCategoryLabel(category: ErrorCategory): String = when (category) {
+    ErrorCategory.NULL_POINTER_EXCEPTION -> "شيء فارغ"
+    ErrorCategory.OUT_OF_MEMORY, ErrorCategory.MEMORY_LEAK -> "الذاكرة"
+    ErrorCategory.NETWORK_ERROR, ErrorCategory.API_ERROR -> "الاتصال"
+    ErrorCategory.DATABASE_ERROR -> "البيانات"
+    ErrorCategory.ANR, ErrorCategory.UI_THREAD_BLOCKING -> "بطء وتجمد"
+    ErrorCategory.NATIVE_CRASH -> "توقف مفاجئ"
+    ErrorCategory.DEPENDENCY_CONFLICT -> "تعارض مكتبات"
+    ErrorCategory.PERMISSION_ERROR -> "الأذونات"
+    ErrorCategory.RUNTIME_EXCEPTION, ErrorCategory.FATAL_EXCEPTION -> "خطأ أثناء العمل"
+    ErrorCategory.UNKNOWN_ERROR, ErrorCategory.CUSTOM -> "غير محدد"
+}

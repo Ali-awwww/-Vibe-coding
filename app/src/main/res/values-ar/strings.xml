@@ -235,26 +235,26 @@
     <string name="diff_analysis">ما الذي تغيّر؟</string>
     <string name="action_upload_symbols">ارفع ملف أسماء الكود</string>
     <string name="action_link_github">اربط GitHub</string>
-    <string name="ai_fix_assistant">مساعد الإصلاح الذكي (AI Fix)</string>
+    <string name="ai_fix_assistant">مساعد إصلاح العطل</string>
     <string name="suggest_fix">إصلاح هذا العطل</string>
     <string name="review_fix">مراجعة الإصلاح</string>
     <string name="copy_code">نسخ الكود</string>
     <string name="download_patch">تحميل Patch</string>
-    <string name="create_github_pr">إنشاء Pull Request</string>
-    <string name="original_code">الكود الأصلي</string>
-    <string name="proposed_changes">التغييرات المقترحة</string>
-    <string name="potential_side_effects">الآثار الجانبية المحتملة</string>
-    <string name="fix_explanation">شرح الإصلاح</string>
-    <string name="test_results">اختبارات التحقق المسبقة</string>
+    <string name="create_github_pr">رفع الإصلاح للمراجعة</string>
+    <string name="original_code">الكود قبل الإصلاح</string>
+    <string name="proposed_changes">الكود بعد الإصلاح</string>
+    <string name="potential_side_effects">ما قد يتأثر</string>
+    <string name="fix_explanation">ماذا سيفعل الإصلاح؟</string>
+    <string name="test_results">فحوصات قبل الرفع</string>
     <string name="test_compilation">البناء (Compilation)</string>
     <string name="test_static_analysis">التحليل الساكن</string>
     <string name="test_unit_tests">اختبارات الوحدات</string>
     <string name="pr_created_success">تم إنشاء Pull Request بنجاح!</string>
-    <string name="pr_disclaimer">عند الضغط، سيتم إنشاء فرع جديد ورفع التغييرات إلى مستودعك.</string>
+    <string name="pr_disclaimer">سيُرفع الإصلاح في فرع منفصل لتراجعه قبل اعتماده.</string>
     <string name="fix_history">إصلاحات سابقة</string>
     <string name="fix_history_desc">متابعة نتائج إعادة اختبار التطبيق والتحقق من القضاء على الانهيارات</string>
     <string name="verify_fix">التأكد من الإصلاح</string>
-    <string name="verifying_fix">جاري التحقق في بيئة الاختبار...</string>
+    <string name="verifying_fix">جارٍ التأكد من الإصلاح...</string>
     <string name="status_fix_verified">اجتاز الاختبار ولم يظهر العطل</string>
     <string name="status_crash_reproduced">تكرر الانهيار (Crash Reproduced)</string>
     <string name="status_different_crash">ظهر انهيار آخر (Different Crash)</string>
@@ -263,8 +263,8 @@
     <string name="comparison_summary">المقارنة والتحليل الفارق</string>
     <string name="old_stack_trace">تتبع المكدس الأساسي (قبل الإصلاح)</string>
     <string name="new_stack_trace">تتبع المكدس أثناء التحقق</string>
-    <string name="tested_build">البناء الذي تم اختباره</string>
-    <string name="target_version">الإصدار الجديد المستهدف</string>
+    <string name="tested_build">رقم البناء المختبر</string>
+    <string name="target_version">الإصدار الجديد</string>
     <string name="baseline_version">الإصدار الأساسي السابق</string>
     <string name="test_scope">نطاق وحدود الاختبار</string>
     <string name="verification_rules">قواعد التحقق الصارمة</string>
@@ -348,16 +348,16 @@
     <string name="verification_unavailable_desc">لا يوجد مشغل اختبار حقيقي مرتبط بالتطبيق حتى الآن. لن تُنشأ جلسة Sandbox أو نتيجة تحقق. السجلات التجريبية أو القديمة لا تثبت نجاح الإصلاح.</string>
     <string name="verification_unavailable_action">التحقق غير متاح</string>
     <string name="status_legacy_unverified">سجل سابق غير موثق</string>
-    <string name="test_results_not_run">لم يتم تشغيل Compilation أو Static Analysis أو Unit Tests لهذا المقترح.</string>
-    <string name="test_results_unreadable">تعذر تحليل بيانات نتائج الاختبار المرفقة.</string>
-    <string name="fix_assistant_retry_generation">إعادة توليد المقترح</string>
-    <string name="fix_assistant_generate_more">توليد اقتراح إضافي</string>
-    <string name="fix_assistant_missing_crash_title">لم يتم العثور على تقرير الانهيار</string>
-    <string name="fix_assistant_missing_crash_desc">تحقق من معرف التقرير أو ارجع إلى قائمة الأعطال.</string>
-    <string name="fix_assistant_load_error_title">تعذر تحميل بيانات مساعد الإصلاح</string>
-    <string name="fix_assistant_generation_error_title">تعذر توليد مقترح الإصلاح</string>
-    <string name="fix_assistant_no_fix_title">لا توجد مقترحات إصلاح بعد</string>
-    <string name="fix_assistant_no_fix_desc">اطلب مقترحًا بعد توفر التشخيص والمصدر المرتبط به.</string>
+    <string name="test_results_not_run">لم تُشغّل الفحوصات لهذا المقترح بعد.</string>
+    <string name="test_results_unreadable">تعذر قراءة نتائج الفحوصات.</string>
+    <string name="fix_assistant_retry_generation">حاول اقتراح الإصلاح مجدداً</string>
+    <string name="fix_assistant_generate_more">اقترح إصلاحاً آخر</string>
+    <string name="fix_assistant_missing_crash_title">لم نجد هذا العطل</string>
+    <string name="fix_assistant_missing_crash_desc">ارجع إلى قائمة الأعطال واختر عطلاً آخر.</string>
+    <string name="fix_assistant_load_error_title">تعذر تحميل العطل</string>
+    <string name="fix_assistant_generation_error_title">تعذر اقتراح إصلاح</string>
+    <string name="fix_assistant_no_fix_title">لا يوجد إصلاح مقترح بعد</string>
+    <string name="fix_assistant_no_fix_desc">اضغط الزر ليقترح المساعد إصلاحاً لهذا العطل.</string>
     <string name="verification_history_untrusted_details">نطاق الاختبار والقياسات وStack Trace الجديد في السجلات القديمة غير موثقة؛ المعروض فقط هو Stack Trace الأصلي للسياق.</string>
 
     <!-- مصادقة Vibe Coding -->
@@ -852,7 +852,7 @@
     <string name="crashes_not_connected_desc">لا يوجد مصدر أعطال حقيقي متصل أو لم تصل تقارير أعطال حقيقية بعد. اربط Sentry أو Bugsnag أو افتح دليل الإعداد لتهيئة تطبيقك.</string>
     <string name="crashes_open_setup_guide">دليل الإعداد</string>
     <string name="fix_assistant_unavailable_error">تعذّر الوصول إلى المساعد الآن، حاول لاحقاً</string>
-    <string name="fix_assistant_quota_exhausted_note">تم بلوغ الحصة اليومية لـ Gemini؛ تم إيقاف المحاولات المتكررة. خطوات الإسعافات الأولى ما زالت تعمل دون Gemini.</string>
+    <string name="fix_assistant_quota_exhausted_note">بلغت حد الاستخدام اليومي؛ توقفت المحاولات المتكررة، وخطوات الإسعافات الأولى ما زالت تعمل.</string>
 
     <!-- On-device Crash Watcher (Shizuku) -->
     <string name="crash_watcher_title">مراقب الأعطال على الجهاز</string>
@@ -944,10 +944,10 @@
     <!-- v1.0.6 Verification, Live Testing & Build Wizard -->
     <string name="setup_guide_verification_checking">جارٍ فحص المزودين المربوطين وأحداث التشخيص…</string>
     <string name="setup_guide_verification_waiting_event">تم الاتصال بالمزود بنجاح، لكن لم يصل أي حدث تشخيصي لهذا التطبيق بعد.</string>
-    <string name="fix_verify_dialog_title">التحقق من الإصلاح</string>
-    <string name="fix_verify_dialog_desc">يفحص النظام جلسات الاختبار الحقيقية وسجلات الأعطال على الإصدار المستهدف وبيانات Shizuku للتحقق من زوال العطل.</string>
-    <string name="fix_verify_scenario_label">سيناريو التحقق</string>
-    <string name="fix_verify_run_now">بدء التحقق الفعلي</string>
+    <string name="fix_verify_dialog_title">التأكد من زوال العطل</string>
+    <string name="fix_verify_dialog_desc">نفحص اختباراتك وأعطال الإصدار الجديد لنتأكد أن العطل لم يعد يظهر.</string>
+    <string name="fix_verify_scenario_label">ماذا اختبرت؟</string>
+    <string name="fix_verify_run_now">ابدأ التأكد</string>
     <string name="live_testing_open_crash_watcher">إعداد Shizuku ومراقب الأعطال</string>
     <string name="live_testing_shizuku_ready">ناقل الاختبار المباشر عبر Shizuku جاهز</string>
     <string name="live_testing_quick_commands">أوامر سريعة:</string>
