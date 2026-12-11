@@ -149,7 +149,7 @@ fun ModelTeamsScreenContent(
                     ),
                     title = {
                         Text(
-                            text = if (uiState.isCreating) "إنشاء فريق ذكاء اصطناعي" else "فرق نماذج الذكاء الاصطناعي",
+                            text = if (uiState.isCreating) "إنشاء فريق جديد" else "فرق الذكاء",
                             fontWeight = FontWeight.Bold
                         )
                     },
@@ -171,7 +171,7 @@ fun ModelTeamsScreenContent(
                                     .minimumInteractiveComponentSize()
                                     .testTag("teams_validation_action")
                             ) {
-                                Icon(Icons.Default.Verified, contentDescription = "مركز التحقق")
+                                Icon(Icons.Default.Verified, contentDescription = "فحص الفرق")
                             }
                             IconButton(
                                 onClick = onNavigateToChat,
@@ -228,8 +228,8 @@ fun ModelTeamsScreenContent(
                                 contentAlignment = Alignment.Center
                             ) {
                                 TeamsAuthRequiredCard(
-                                    title = "المصادقة مطلوبة لإدارة الفرق",
-                                    subtitle = "سجّل الدخول لعرض فرقك المخصصة، التحقق من مزودي النماذج المتصلين، وتشغيل القوالب.",
+                                    title = "سجّل الدخول لإدارة فرقك",
+                                    subtitle = "سجّل الدخول لعرض فرقك واستخدام القوالب الجاهزة.",
                                     onSignIn = onNavigateToLogin,
                                     modifier = Modifier.testTag("model_teams_auth_card")
                                 )

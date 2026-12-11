@@ -17,7 +17,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.*
 import com.example.presentation.viewmodel.ModelTeamsUiState
-import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.VibeDesignTokens
 
 @Composable
@@ -47,13 +46,13 @@ internal fun CreateTeamWizard(
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "تهيئة مهمة الفريق الجديد",
+                        text = "أنشئ فريقك خطوة بخطوة",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = VibeDesignTokens.Color.TextPrimary
                     )
                     Text(
-                        text = "حدّد هوية الفريق، نمط التعاون، قيود التكلفة، والأدوار المسندة لكل نموذج.",
+                        text = "اكتب اسم الفريق وهدفه، ثم اختر طريقة عمله وأعضاءه.",
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -64,12 +63,12 @@ internal fun CreateTeamWizard(
         item {
             TeamCyberPanel(modifier = Modifier.fillMaxWidth()) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TeamSectionHeader(title = "الهوية والأهداف", badge = "REQUIRED")
+                    TeamSectionHeader(title = "اسم الفريق وهدفه", badge = "مطلوب")
 
                     OutlinedTextField(
                         value = uiState.newTeamName,
                         onValueChange = { onUpdateInfo(it, uiState.newTeamDescription, uiState.newTeamGoal) },
-                        label = { Text("اسم الفريق *") },
+                        label = { Text("اسم الفريق (مطلوب)") },
                         isError = uiState.nameError != null,
                         supportingText = uiState.nameError?.let { msg -> { Text(msg) } },
                         singleLine = true,
@@ -81,7 +80,7 @@ internal fun CreateTeamWizard(
                     OutlinedTextField(
                         value = uiState.newTeamDescription,
                         onValueChange = { onUpdateInfo(uiState.newTeamName, it, uiState.newTeamGoal) },
-                        label = { Text("وصف الفريق") },
+                        label = { Text("وصف قصير (اختياري)") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("team_description_input")
@@ -90,7 +89,7 @@ internal fun CreateTeamWizard(
                     OutlinedTextField(
                         value = uiState.newTeamGoal,
                         onValueChange = { onUpdateInfo(uiState.newTeamName, uiState.newTeamDescription, it) },
-                        label = { Text("هدف الفريق الأساسي") },
+                        label = { Text("ماذا تريد من الفريق؟") },
                         minLines = 2,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -101,7 +100,7 @@ internal fun CreateTeamWizard(
         }
 
         item {
-            TeamSectionHeader(title = "نمط التعاون", badge = uiState.collaborationStyle.name)
+            TeamSectionHeader(title = "طريقة عمل الفريق", badge = uiState.collaborationStyle.labelAr)
         }
 
         item {
@@ -127,7 +126,7 @@ internal fun CreateTeamWizard(
 
         item {
             TeamSectionHeader(
-                title = "أعضاء الفريق المختارون",
+                title = "أعضاء الفريق",
                 badge = "${uiState.selectedMembers.size}"
             )
             if (uiState.membersError != null) {
@@ -148,7 +147,7 @@ internal fun CreateTeamWizard(
                     borderColor = VibeDesignTokens.Color.Grid
                 ) {
                     Text(
-                        text = "لم يُضَف أي عضو بعد. اختر نموذجاً من القائمة أدناه وحدد دوره.",
+                        text = "لا أعضاء بعد. اختر نموذجاً من الأسفل وحدّد دوره.",
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -180,7 +179,7 @@ internal fun CreateTeamWizard(
                                 color = VibeDesignTokens.Color.TextPrimary
                             )
                             Text(
-                                text = "${member.role.labelAr} • ${if (isConnected) "مزود متصل" else "مهيّأ (غير متصل)"}",
+                                text = "${member.role.labelAr} • ${if (isConnected) "متصل الآن" else "غير متصل بعد"}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = VibeDesignTokens.Color.TextMuted
                             )
@@ -200,7 +199,7 @@ internal fun CreateTeamWizard(
 
         item {
             TeamSectionHeader(
-                title = "النماذج المتاحة للإضافة",
+                title = "اختر عضواً جديداً",
                 badge = "${uiState.availableModels.size}"
             )
         }
@@ -212,7 +211,7 @@ internal fun CreateTeamWizard(
                     borderColor = VibeDesignTokens.Color.Warning.copy(alpha = 0.45f)
                 ) {
                     Text(
-                        text = "لا توجد نماذج مهيّأة لهذا الحساب. أضف مزود ذكاء اصطناعي من شاشة AIModels أولاً.",
+                        text = "لا نماذج جاهزة بعد. أضف نموذجاً أولاً من شاشة «نماذج الذكاء».",
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.Warning
                     )
@@ -244,18 +243,17 @@ internal fun CreateTeamWizard(
                                 color = VibeDesignTokens.Color.TextPrimary
                             )
                             Text(
-                                text = model.apiId,
+                                text = "اضغط لاختيار دوره",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontFamily = JetBrainsMono,
                                 color = VibeDesignTokens.Color.TextMuted
                             )
                         }
                         StatusPill(
-                            label = if (isProviderConnected) "متصل" else "مهيّأ",
+                            label = if (isProviderConnected) "متصل الآن" else "غير متصل",
                             accent = if (isProviderConnected) VibeDesignTokens.Color.Success else VibeDesignTokens.Color.Warning
                         )
                         Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.AddCircleOutline, contentDescription = "إسناد دور", tint = VibeDesignTokens.Color.Cyan)
+                        Icon(Icons.Default.AddCircleOutline, contentDescription = "اختر دور هذا النموذج", tint = VibeDesignTokens.Color.Cyan)
                     }
                 }
 
@@ -337,7 +335,7 @@ internal fun CreateTeamWizard(
                         )
                         Spacer(Modifier.width(8.dp))
                     }
-                    Text("حفظ الفريق", fontWeight = FontWeight.Bold)
+                    Text("أنشئ الفريق", fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.height(24.dp))

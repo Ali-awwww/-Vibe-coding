@@ -47,7 +47,18 @@ internal fun CollaborationStyleSelector(
                         color = VibeDesignTokens.Color.TextPrimary
                     )
                     Text(
-                        text = style.labelEn,
+                        text = when (style) {
+                            CollaborationStyle.SEQUENTIAL -> "واحداً بعد الآخر"
+                            CollaborationStyle.PARALLEL -> "معاً في الوقت نفسه"
+                            CollaborationStyle.DEBATE -> "يناقشون ثم يتفقون"
+                            CollaborationStyle.HIERARCHICAL -> "قائد يوزّع المهام"
+                            CollaborationStyle.REVIEW_CRITIQUE -> "واحد يعمل وآخر يراجع"
+                            CollaborationStyle.VOTING -> "يصوّتون على أفضل حل"
+                            CollaborationStyle.ADAPTIVE -> "تتغير الطريقة حسب المهمة"
+                            CollaborationStyle.ORCHESTRATED -> "مهام مرتبة بخطة واحدة"
+                            CollaborationStyle.VIBE_DEVELOPMENT -> "لبناء تطبيق من الفكرة حتى النهاية"
+                            CollaborationStyle.CRASH_INVESTIGATION -> "لفحص عطل واقتراح إصلاحه"
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -65,7 +76,7 @@ internal fun TeamSettingsSection(
     TeamCyberPanel(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = "إعدادات التنسيق المتقدمة",
+                text = "ضبط عمل الفريق",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = VibeDesignTokens.Color.TextPrimary
@@ -73,7 +84,7 @@ internal fun TeamSettingsSection(
 
             Column {
                 Text(
-                    text = "عدد جولات المراجعة: ${settings.maxReviewRounds}",
+                    text = "مرات مراجعة العمل: ${settings.maxReviewRounds}",
                     style = MaterialTheme.typography.labelMedium,
                     color = VibeDesignTokens.Color.TextMuted
                 )
@@ -87,7 +98,7 @@ internal fun TeamSettingsSection(
 
             Column {
                 Text(
-                    text = "الطلبات المتزامنة: ${settings.maxConcurrentRequests}",
+                    text = "مهام في الوقت نفسه: ${settings.maxConcurrentRequests}",
                     style = MaterialTheme.typography.labelMedium,
                     color = VibeDesignTokens.Color.TextMuted
                 )
@@ -101,7 +112,7 @@ internal fun TeamSettingsSection(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "التوقف عند فشل أي خطوة حرجة",
+                    text = "توقّف عند فشل خطوة مهمة",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                     color = VibeDesignTokens.Color.TextPrimary
@@ -123,7 +134,7 @@ internal fun TeamGovernanceCreationSection(
     TeamCyberPanel(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = "إعدادات التكلفة والحوكمة",
+                text = "التكلفة والحدود",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = VibeDesignTokens.Color.TextPrimary
@@ -146,13 +157,13 @@ internal fun TeamGovernanceCreationSection(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "النماذج المجانية فقط (Free Only)",
+                            text = "المجاني فقط",
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold,
                             color = VibeDesignTokens.Color.TextPrimary
                         )
                         Text(
-                            text = "يمنع استدعاء النماذج المدفوعة أو التحويل إليها تلقائياً.",
+                            text = "لن يستخدم الفريق أي نموذج مدفوع.",
                             style = MaterialTheme.typography.bodySmall,
                             color = VibeDesignTokens.Color.TextMuted
                         )
@@ -166,7 +177,7 @@ internal fun TeamGovernanceCreationSection(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "التبديل التلقائي لبديل مجاني عند نفاد الحصة (429)",
+                    text = "انتقل لبديل مجاني عند انتهاء الحد",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                     color = VibeDesignTokens.Color.TextPrimary
@@ -179,7 +190,7 @@ internal fun TeamGovernanceCreationSection(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "توزيع الأحمال على المزودين المتصلين",
+                    text = "وزّع العمل على المتصلين",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodySmall,
                     color = VibeDesignTokens.Color.TextPrimary

@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.domain.model.ModelTeam
@@ -60,7 +61,7 @@ internal fun TeamsListSection(
         item {
             TeamSectionHeader(
                 title = "قوالب الفرق الجاهزة",
-                badge = "TEMPLATES",
+                badge = "قالبان",
                 isLoading = uiState.isLoading
             )
         }
@@ -89,7 +90,7 @@ internal fun TeamsListSection(
 
         item {
             TeamSectionHeader(
-                title = "فرقي المخصصة",
+                title = "فرقك الخاصة",
                 badge = "${uiState.teams.size}",
                 isLoading = false
             )
@@ -112,7 +113,7 @@ internal fun TeamsListSection(
             }
         }
 
-        item { Spacer(Modifier.height(72.dp)) }
+        item { Spacer(Modifier.height(96.dp)) }
     }
 }
 
@@ -171,7 +172,9 @@ internal fun TeamCard(
                         text = team.name,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = VibeDesignTokens.Color.TextPrimary
+                        color = VibeDesignTokens.Color.TextPrimary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -181,7 +184,7 @@ internal fun TeamCard(
                             StatusPill(label = "قالب جاهز", accent = VibeDesignTokens.Color.Violet)
                         } else {
                             StatusPill(
-                                label = if (connectedMembersCount > 0) "متصل ($connectedMembersCount/${team.members.size})" else "مهيّأ فقط (${team.members.size})",
+                                label = if (connectedMembersCount > 0) "متصل ($connectedMembersCount/${team.members.size})" else "غير متصل بعد (${team.members.size})",
                                 accent = if (connectedMembersCount > 0) VibeDesignTokens.Color.Success else VibeDesignTokens.Color.Warning,
                                 tag = "team_readiness_${team.id}"
                             )
@@ -252,7 +255,7 @@ internal fun TeamCard(
                     Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(14.dp), tint = VibeDesignTokens.Color.TextMuted)
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "أنشئت في: ${dateFormat.format(Date(team.createdAt))} • النمط: ${team.collaborationStyle.labelAr}",
+                        text = "أُنشئ في ${dateFormat.format(Date(team.createdAt))} • طريقة العمل: ${team.collaborationStyle.labelAr}",
                         style = MaterialTheme.typography.labelSmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -298,15 +301,16 @@ internal fun EmptyTeamsRosterCard(onCreateTeam: () -> Unit) {
                 tint = VibeDesignTokens.Color.Cyan
             )
             Text(
-                text = "لا توجد فرق مخصصة بعد",
+                text = "لا فرق خاصة بعد",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = VibeDesignTokens.Color.TextPrimary
             )
             Text(
-                text = "أنشئ فريقك الخاص أو فعّل أحد القوالب الجاهزة بالأعلى للبدء.",
+                text = "ابدأ بقالب جاهز من الأعلى، أو أنشئ فريقك الخاص.",
                 style = MaterialTheme.typography.bodySmall,
-                color = VibeDesignTokens.Color.TextMuted
+                color = VibeDesignTokens.Color.TextMuted,
+                textAlign = TextAlign.Center
             )
             Button(
                 onClick = onCreateTeam,
@@ -343,7 +347,7 @@ internal fun DeleteTeamConfirmDialog(
         },
         text = {
             Text(
-                text = "سيتم حذف الفريق \"${team.name}\" وتشكيلته الحالية نهائياً. لا يمكن التراجع عن هذا الإجراء.",
+                text = "سيُحذف فريق \"${team.name}\" نهائياً، ولا يمكن التراجع.",
                 color = VibeDesignTokens.Color.TextMuted
             )
         },

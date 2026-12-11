@@ -20,7 +20,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.presentation.viewmodel.ModelTeamsUiState
-import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.VibeDesignTokens
 
 @Composable
@@ -120,7 +119,6 @@ internal fun TeamSectionHeader(
                     text = badge,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    fontFamily = JetBrainsMono,
                     color = VibeDesignTokens.Color.Cyan
                 )
             }
@@ -251,13 +249,13 @@ internal fun TeamsNetworkStatusBanner(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "شبكة فرق الوكلاء",
+                        text = "فرقك في لمحة",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = VibeDesignTokens.Color.TextPrimary
                     )
                     Text(
-                        text = "فصل صريح بين الوكلاء المهيّئين والاتصال الفعلي بالمزودين",
+                        text = "اختر قالباً جاهزاً أو أنشئ فريقك الخاص.",
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -268,11 +266,10 @@ internal fun TeamsNetworkStatusBanner(
                     modifier = Modifier.semantics(mergeDescendants = true) {}.testTag("teams_sync_badge")
                 ) {
                     Text(
-                        text = if (uiState.isCloudConfigured) "CLOUD READY" else "LOCAL MODE",
+                        text = if (uiState.isCloudConfigured) "متصل بالسحابة" else "على هذا الجهاز",
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = JetBrainsMono,
-                        color = if (uiState.isCloudConfigured) VibeDesignTokens.Color.Cyan else VibeDesignTokens.Color.Warning
+                            color = if (uiState.isCloudConfigured) VibeDesignTokens.Color.Cyan else VibeDesignTokens.Color.Warning
                     )
                 }
             }
@@ -282,17 +279,17 @@ internal fun TeamsNetworkStatusBanner(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 StatusPill(
-                    label = "الفرق: ${uiState.teams.size}",
+                    label = "فرقك: ${uiState.teams.size}",
                     accent = VibeDesignTokens.Color.Cyan,
                     tag = "teams_count_pill"
                 )
                 StatusPill(
-                    label = "أعضاء مهيّئون: $totalConfiguredMembers",
+                    label = "الأعضاء: $totalConfiguredMembers",
                     accent = VibeDesignTokens.Color.Violet,
                     tag = "teams_configured_agents_pill"
                 )
                 StatusPill(
-                    label = "متصل فعلياً: $activeConnectedMembers",
+                    label = "المتصلون الآن: $activeConnectedMembers",
                     accent = if (activeConnectedMembers > 0) VibeDesignTokens.Color.Success else VibeDesignTokens.Color.Warning,
                     tag = "teams_connected_agents_pill"
                 )

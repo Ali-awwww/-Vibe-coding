@@ -96,7 +96,7 @@ class ModelTeamsScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithTag("teams_sync_badge").assertTextContains("LOCAL MODE")
+        composeRule.onNodeWithTag("teams_sync_badge").assertTextContains("على هذا الجهاز")
         composeRule.onNodeWithTag("template_card_${TeamTemplates.CRASH_INVESTIGATION_TEAM.id}").assertIsDisplayed()
         composeRule.onNodeWithTag("model_teams_lazy_column")
             .performScrollToNode(hasTestTag("empty_teams_roster_card"))

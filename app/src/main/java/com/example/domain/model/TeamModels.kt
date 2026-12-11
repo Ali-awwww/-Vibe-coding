@@ -19,10 +19,10 @@ enum class TeamRole(val labelAr: String, val labelEn: String) {
     PERFORMANCE_ENGINEER("مهندس أداء", "Performance Engineer"),
     DOCUMENTATION_WRITER("كاتب توثيق", "Documentation Writer"),
     RESEARCH_AGENT("وكيل بحث", "Research Agent"),
-    CRASH_ANALYST("محلل انهيارات", "Crash Analyst"),
-    STACK_TRACE_SPECIALIST("أخصائي تتبع المكدس", "Stack Trace Specialist"),
+    CRASH_ANALYST("محلل أعطال", "Crash Analyst"),
+    STACK_TRACE_SPECIALIST("أخصائي تتبع العطل", "Stack Trace Specialist"),
     SOURCE_CODE_INVESTIGATOR("محقق الكود المصدري", "Source Code Investigator"),
-    ROOT_CAUSE_ANALYST("محلل السبب الجذري", "Root Cause Analyst"),
+    ROOT_CAUSE_ANALYST("محلل سبب العطل", "Root Cause Analyst"),
     FIX_DEVELOPER("مطور الحلول", "Fix Developer"),
     CUSTOM("دور مخصص", "Custom")
 }
@@ -35,9 +35,9 @@ enum class CollaborationStyle(val labelAr: String, val labelEn: String) {
     REVIEW_CRITIQUE("مراجعة ونقد", "Review & Critique"),
     VOTING("تصويت", "Voting"),
     ADAPTIVE("تكيفي", "Adaptive"),
-    ORCHESTRATED("منسق (DAG)", "Orchestrated"),
-    VIBE_DEVELOPMENT("بناء التطبيقات (Vibe Dev)", "Vibe Development"),
-    CRASH_INVESTIGATION("تحقيق في الانهيارات (Crash Investigation)", "Crash Investigation")
+    ORCHESTRATED("منسّق", "Orchestrated"),
+    VIBE_DEVELOPMENT("بناء التطبيقات", "Vibe Development"),
+    CRASH_INVESTIGATION("فحص الأعطال", "Crash Investigation")
 }
 
 data class TeamGovernanceSettings(
