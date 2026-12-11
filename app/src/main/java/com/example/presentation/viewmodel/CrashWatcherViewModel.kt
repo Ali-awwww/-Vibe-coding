@@ -263,11 +263,11 @@ class CrashWatcherViewModel : ViewModel() {
     fun startMonitoring(context: Context) {
         val selected = _uiState.value.selectedPackages
         if (selected.isEmpty()) {
-            _uiState.update { it.copy(userMessage = "يرجى اختيار تطبيق واحد على الأقل للمراقبة.") }
+            _uiState.update { it.copy(userMessage = "اختر تطبيقاً واحداً على الأقل أولاً.") }
             return
         }
         if (!ShizukuManager.checkPermission()) {
-            _uiState.update { it.copy(userMessage = "يلزم منح إذن Shizuku أولاً لبدء المراقبة.") }
+            _uiState.update { it.copy(userMessage = "شغّل Shizuku وامنحنا الإذن أولاً.") }
             return
         }
         CrashWatcherService.start(context, selected)

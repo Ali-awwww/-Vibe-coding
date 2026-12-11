@@ -90,7 +90,9 @@ fun CrashWatcherScreen(
                             text = stringResource(R.string.crash_watcher_subtitle),
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = JetBrainsMono,
-                            color = VibeDesignTokens.Color.Cyan
+                            color = VibeDesignTokens.Color.Cyan,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -332,7 +334,8 @@ private fun ShizukuStatusSection(
                         text = statusLabel,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
-                        color = VibeDesignTokens.Color.TextPrimary
+                        color = VibeDesignTokens.Color.TextPrimary,
+                        modifier = Modifier.weight(1f)
                     )
                 }
 
@@ -384,7 +387,7 @@ private fun ShizukuStatusSection(
                                 ) {
                                     Icon(Icons.Default.Shop, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Google Play", fontSize = 12.sp, color = VibeDesignTokens.Color.OnCyan)
+                                    Text(stringResource(R.string.crash_watcher_shizuku_play_store), fontSize = 12.sp, color = VibeDesignTokens.Color.OnCyan, maxLines = 1)
                                 }
                                 OutlinedButton(
                                     onClick = onOpenGitHub,
@@ -393,7 +396,7 @@ private fun ShizukuStatusSection(
                                 ) {
                                     Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("GitHub", fontSize = 12.sp, color = VibeDesignTokens.Color.Cyan)
+                                    Text(stringResource(R.string.crash_watcher_shizuku_github), fontSize = 12.sp, color = VibeDesignTokens.Color.Cyan, maxLines = 1)
                                 }
                             }
                         }
@@ -493,7 +496,7 @@ private fun ShizukuStatusSection(
                         ) {
                             Icon(Icons.Default.Security, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.crash_watcher_shizuku_request_permission), fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.crash_watcher_shizuku_request_permission), fontWeight = FontWeight.Bold, maxLines = 1)
                         }
 
                         OutlinedButton(
@@ -503,7 +506,7 @@ private fun ShizukuStatusSection(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.crash_watcher_shizuku_check_status), color = VibeDesignTokens.Color.Cyan)
+                            Text(stringResource(R.string.crash_watcher_shizuku_check_status), color = VibeDesignTokens.Color.Cyan, maxLines = 1)
                         }
                     }
                 }
@@ -541,7 +544,8 @@ private fun MonitoringControlPanel(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(
                         imageVector = if (uiState.isMonitoring) Icons.Default.Radar else Icons.Default.SensorsOff,
@@ -549,7 +553,7 @@ private fun MonitoringControlPanel(
                         tint = if (uiState.isMonitoring) VibeDesignTokens.Color.Success else VibeDesignTokens.Color.TextMuted,
                         modifier = Modifier.size(24.dp)
                     )
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = if (uiState.isMonitoring) stringResource(R.string.crash_watcher_status_active)
                             else stringResource(R.string.crash_watcher_status_idle),
@@ -657,7 +661,8 @@ private fun LastCapturedCrashBanner(
                     text = stringResource(R.string.crash_watcher_new_crash_captured),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = VibeDesignTokens.Color.Error
+                    color = VibeDesignTokens.Color.Error,
+                    modifier = Modifier.weight(1f)
                 )
             }
 
@@ -740,12 +745,11 @@ private fun AppPickerHeader(
             )
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 item {
                     FilterChip(
                         selected = uiState.activeFilter == AppFilter.USER_ONLY,
