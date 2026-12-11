@@ -74,7 +74,7 @@ class DashboardScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("dashboard_error_card").assertExists()
-        composeRule.onNodeWithText("Could not load dashboard data. Check the connection and retry.").assertExists()
+        composeRule.onNodeWithText("تعذر التحميل، تحقق من اتصالك وحاول مجدداً.").assertExists()
         composeRule.onNodeWithTag("dashboard_empty_issues_card").assertDoesNotExist()
         composeRule.onNodeWithTag("dashboard_empty_crashes_card").assertDoesNotExist()
     }
@@ -95,8 +95,8 @@ class DashboardScreenTest {
             .assertIsDisplayed()
             .assertTextContains("FIREBASE CONFIGURED • SYNC UNVERIFIED")
         composeRule.onNodeWithText("FIREBASE SYNC").assertDoesNotExist()
-        composeRule.onNodeWithText("Welcome, Account").assertExists()
-        composeRule.onNodeWithText("VIBE ENGINEERING • ACCOUNT CONTEXT").assertExists()
+        composeRule.onNodeWithText("أهلاً، بك").assertExists()
+        composeRule.onNodeWithText("تطبيقاتك في مكان واحد").assertExists()
         composeRule.onNodeWithText("WORKSPACE // SECURE_ENV_01").assertDoesNotExist()
     }
 
@@ -166,7 +166,7 @@ class DashboardScreenTest {
         ).assertExists()
         composeRule.onNodeWithTag("dashboard_kpi_projects").assertDoesNotExist()
         composeRule.onNodeWithTag("dashboard_empty_issues_card").assertDoesNotExist()
-        composeRule.onNodeWithText("Show all projects").performClick()
+        composeRule.onNodeWithText("عرض كل المشاريع").performClick()
 
         assertEquals(null, selectedProject)
     }
@@ -295,7 +295,7 @@ class DashboardScreenTest {
         assertEquals(1, dismissErrorCalls)
 
         composeRule.onNodeWithTag("dashboard_clear_notifications").performClick()
-        composeRule.onNodeWithText("Clear notifications?").assertIsDisplayed()
+        composeRule.onNodeWithText("مسح الإشعارات؟").assertIsDisplayed()
         assertEquals(0, clearCalls)
 
         composeRule.onNodeWithTag("dashboard_confirm_clear_notifications").performClick()

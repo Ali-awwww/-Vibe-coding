@@ -100,7 +100,7 @@ internal fun DashboardScreenContent(
                                 tint = VibeDesignTokens.Color.Cyan
                             )
                             Text(
-                                text = stringResource(R.string.dashboard),
+                                text = stringResource(R.string.dashboard_home_title),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
@@ -175,42 +175,35 @@ internal fun DashboardScreenContent(
                         selected = true,
                         onClick = {},
                         icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
-                        label = { Text(stringResource(R.string.dashboard), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(stringResource(R.string.dashboard_nav_home), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = navItemColors
                     )
                     NavigationBarItem(
                         selected = false,
                         onClick = { onNavigate(Screen.Projects) },
                         icon = { Icon(Icons.Default.Folder, contentDescription = null) },
-                        label = { Text(stringResource(R.string.projects), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(stringResource(R.string.dashboard_nav_my_apps), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = navItemColors
                     )
                     NavigationBarItem(
                         selected = false,
                         onClick = { onNavigate(Screen.Crashes(projectId = uiState.selectedProjectId)) },
                         icon = { Icon(Icons.Default.BugReport, contentDescription = null) },
-                        label = { Text(stringResource(R.string.crashes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(stringResource(R.string.dashboard_nav_crashes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = navItemColors
                     )
                     NavigationBarItem(
                         selected = false,
                         onClick = { onNavigate(Screen.Issues(uiState.selectedProjectId)) },
                         icon = { Icon(Icons.Default.Warning, contentDescription = null) },
-                        label = { Text(stringResource(R.string.issues), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navItemColors
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { onNavigate(Screen.CrashWatcher) },
-                        icon = { Icon(Icons.Default.Visibility, contentDescription = null) },
-                        label = { Text(stringResource(R.string.crash_watcher_title), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(stringResource(R.string.dashboard_nav_issues), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = navItemColors
                     )
                     NavigationBarItem(
                         selected = false,
                         onClick = { onNavigate(Screen.Settings) },
                         icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        label = { Text(stringResource(R.string.settings), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(stringResource(R.string.dashboard_nav_settings), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         colors = navItemColors
                     )
                 }
@@ -278,7 +271,7 @@ internal fun DashboardScreenContent(
                         if (uiState.projects.isNotEmpty()) {
                             item {
                                 DashboardSectionHeader(
-                                    title = stringResource(R.string.dashboard_active_project_context),
+                                    title = stringResource(R.string.dashboard_choose_project),
                                     badge = stringResource(
                                         if (uiState.selectedProjectId == null) R.string.dashboard_scope_all
                                         else R.string.dashboard_scope_selected
@@ -296,13 +289,8 @@ internal fun DashboardScreenContent(
                         if (!isProjectScopeUnavailable) {
                             item {
                                 DashboardSectionHeader(
-                                    title = stringResource(R.string.overview),
-                                    badge = "${uiState.projectCount} PRJ"
-                                )
-                                Text(
-                                    text = stringResource(R.string.dashboard_metrics_scope_description),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = VibeDesignTokens.Color.TextMuted
+                                    title = stringResource(R.string.dashboard_overview_title),
+                                    badge = stringResource(R.string.dashboard_projects_badge, uiState.projectCount)
                                 )
                                 Spacer(Modifier.height(10.dp))
                                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -311,7 +299,7 @@ internal fun DashboardScreenContent(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         DashboardStatCard(
-                                            label = stringResource(R.string.projects),
+                                            label = stringResource(R.string.dashboard_stat_projects),
                                             value = uiState.projectCount.toString(),
                                             icon = Icons.Default.Folder,
                                             accent = VibeDesignTokens.Color.Cyan,
@@ -320,7 +308,7 @@ internal fun DashboardScreenContent(
                                             onClick = { onNavigate(Screen.Projects) }
                                         )
                                         DashboardStatCard(
-                                            label = stringResource(R.string.dashboard_applications),
+                                            label = stringResource(R.string.dashboard_stat_apps),
                                             value = uiState.applicationCount.toString(),
                                             icon = Icons.Default.Apps,
                                             accent = VibeDesignTokens.Color.Violet,
@@ -338,7 +326,7 @@ internal fun DashboardScreenContent(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         DashboardStatCard(
-                                            label = stringResource(R.string.issues),
+                                            label = stringResource(R.string.dashboard_stat_issues),
                                             value = uiState.issueCount.toString(),
                                             icon = Icons.Default.Warning,
                                             accent = VibeDesignTokens.Color.Success,
@@ -347,7 +335,7 @@ internal fun DashboardScreenContent(
                                             onClick = { onNavigate(Screen.Issues(uiState.selectedProjectId)) }
                                         )
                                         DashboardStatCard(
-                                            label = stringResource(R.string.crashes),
+                                            label = stringResource(R.string.dashboard_stat_crashes),
                                             value = uiState.crashCount.toString(),
                                             icon = Icons.Default.BugReport,
                                             accent = VibeDesignTokens.Color.Error,
@@ -361,12 +349,12 @@ internal fun DashboardScreenContent(
                         }
 
                         item {
-                            DashboardSectionHeader(title = stringResource(R.string.dashboard_engineering_ai_tools))
+                            DashboardSectionHeader(title = stringResource(R.string.dashboard_tools_title))
                             Spacer(Modifier.height(10.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 DashboardToolCard(
-                                    title = stringResource(R.string.crash_watcher_title),
-                                    subtitle = stringResource(R.string.crash_watcher_desc),
+                                    title = stringResource(R.string.dashboard_tool_watcher_title),
+                                    subtitle = stringResource(R.string.dashboard_tool_watcher_desc),
                                     icon = Icons.Default.Visibility,
                                     accent = VibeDesignTokens.Color.Cyan,
                                     tag = "dashboard_tool_crash_watcher",
@@ -381,8 +369,8 @@ internal fun DashboardScreenContent(
                                     onClick = { onNavigate(Screen.MyAppsDiagnosis) }
                                 )
                                 DashboardToolCard(
-                                    title = stringResource(R.string.builder_dashboard_title),
-                                    subtitle = stringResource(R.string.builder_dashboard_subtitle),
+                                    title = stringResource(R.string.dashboard_tool_builder_title),
+                                    subtitle = stringResource(R.string.dashboard_tool_builder_desc),
                                     icon = Icons.Default.RocketLaunch,
                                     accent = VibeDesignTokens.Color.Cyan,
                                     tag = "dashboard_tool_app_builder",
@@ -405,8 +393,8 @@ internal fun DashboardScreenContent(
                                     onClick = { onNavigate(Screen.ModelTeams) }
                                 )
                                 DashboardToolCard(
-                                    title = stringResource(R.string.dev_debug_center),
-                                    subtitle = stringResource(R.string.dev_debug_center_desc),
+                                    title = stringResource(R.string.dashboard_tool_debug_title),
+                                    subtitle = stringResource(R.string.dashboard_tool_debug_desc),
                                     icon = Icons.Default.Healing,
                                     accent = VibeDesignTokens.Color.Success,
                                     tag = "dashboard_tool_dev_debug",
@@ -416,19 +404,19 @@ internal fun DashboardScreenContent(
                         }
 
                         item {
-                            DashboardSectionHeader(title = stringResource(R.string.dashboard_crash_analysis_testing))
+                            DashboardSectionHeader(title = stringResource(R.string.dashboard_analysis_title))
                             Spacer(Modifier.height(10.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     DashboardCompactToolCard(
-                                        title = stringResource(R.string.analytics_title),
+                                        title = stringResource(R.string.dashboard_tool_analytics_title),
                                         icon = Icons.Default.BarChart,
                                         tag = "dashboard_tool_analytics",
                                         modifier = Modifier.weight(1f),
                                         onClick = { onNavigate(Screen.Analytics) }
                                     )
                                     DashboardCompactToolCard(
-                                        title = stringResource(R.string.live_testing),
+                                        title = stringResource(R.string.dashboard_tool_live_title),
                                         icon = Icons.Default.PlayCircle,
                                         tag = "dashboard_tool_live_testing",
                                         modifier = Modifier.weight(1f),
@@ -487,7 +475,7 @@ internal fun DashboardScreenContent(
 
                             item {
                                 DashboardSectionHeader(
-                                    title = stringResource(R.string.recent_crashes),
+                                    title = stringResource(R.string.dashboard_recent_crashes_title),
                                     badge = "${uiState.recentCrashes.size}"
                                 )
                             }
@@ -513,7 +501,7 @@ internal fun DashboardScreenContent(
                                                 modifier = Modifier.size(40.dp)
                                             )
                                             Text(
-                                                text = stringResource(R.string.no_recent_crashes),
+                                                text = stringResource(R.string.dashboard_no_crashes),
                                                 style = MaterialTheme.typography.bodyMedium,
                                                 color = VibeDesignTokens.Color.TextMuted,
                                                 textAlign = TextAlign.Center
