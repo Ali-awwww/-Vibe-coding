@@ -311,21 +311,21 @@ class AIModelsScreenTest {
 
 
     @Test
-    fun screenUsesEnglishResourcesWhenEnglishLocaleIsSelected() {
+    fun screenUsesSimpleArabicWhenEnglishLocaleIsSelected() {
         renderUnauthenticatedScreen(Locale.ENGLISH)
 
-        composeRule.onNodeWithText("AI provider settings").assertIsDisplayed()
-        composeRule.onNodeWithText("Sign in required").assertIsDisplayed()
-        composeRule.onNodeWithTag("ai_models_add_provider_button").assertContentDescriptionEquals("Add provider")
+        composeRule.onNodeWithText("نماذج الذكاء").assertIsDisplayed()
+        composeRule.onNodeWithText("سجّل الدخول أولاً").assertIsDisplayed()
+        composeRule.onNodeWithTag("ai_models_add_provider_button").assertContentDescriptionEquals("أضف مزوداً")
     }
 
     @Test
     fun screenUsesArabicResourcesWhenArabicLocaleIsSelected() {
         renderUnauthenticatedScreen(Locale("ar"))
 
-        composeRule.onNodeWithText("إعدادات مزودي الذكاء الاصطناعي").assertIsDisplayed()
-        composeRule.onNodeWithText("تسجيل الدخول مطلوب").assertIsDisplayed()
-        composeRule.onNodeWithTag("ai_models_add_provider_button").assertContentDescriptionEquals("إضافة مزود")
+        composeRule.onNodeWithText("نماذج الذكاء").assertIsDisplayed()
+        composeRule.onNodeWithText("سجّل الدخول أولاً").assertIsDisplayed()
+        composeRule.onNodeWithTag("ai_models_add_provider_button").assertContentDescriptionEquals("أضف مزوداً")
     }
 
     @Test

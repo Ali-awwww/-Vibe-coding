@@ -145,8 +145,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "تم حفظ المزود ومزامنة نماذجه بنجاح.",
-                "تعذر حفظ المزود أو مزامنة نماذجه. تحقق من المفتاح والاتصال.",
+                "حُفظ المزود ووصلت نماذجه.",
+                "لم يُحفظ المزود أو لم تصل نماذجه. تحقق من المفتاح والاتصال.",
                 R.string.ai_models_feedback_add_success,
                 R.string.ai_models_feedback_add_failure,
                 providerId = providerId
@@ -175,8 +175,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "تم حذف المزود ونماذجه.",
-                "تعذر حذف المزود. أعد المحاولة.",
+                "حُذف المزود ونماذجه.",
+                "لم يُحذف المزود. حاول مرة أخرى.",
                 R.string.ai_models_feedback_delete_success,
                 R.string.ai_models_feedback_delete_failure,
                 providerId = providerId
@@ -208,8 +208,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "تم تحديث مفتاح المزود. اختبر الاتصال أو حدّث النماذج بالمفتاح الجديد.",
-                "تعذر تحديث مفتاح المزود. تحقق من المفتاح وأعد المحاولة.",
+                "تغيّر المفتاح. اختبر الاتصال أو حدّث النماذج بالمفتاح الجديد.",
+                "لم يتغيّر المفتاح. تحقق منه وحاول مرة أخرى.",
                 R.string.ai_models_feedback_edit_key_success,
                 R.string.ai_models_feedback_edit_key_failure,
                 providerId = providerId
@@ -224,8 +224,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "تم تحديث قائمة النماذج.",
-                "تعذر تحديث النماذج. تحقق من اتصال المزود.",
+                "وصلت أحدث النماذج.",
+                "لم تصل النماذج. تحقق من اتصال المزود.",
                 R.string.ai_models_feedback_sync_success,
                 R.string.ai_models_feedback_sync_failure,
                 providerId = providerId
@@ -244,8 +244,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "نجح اختبار الاتصال الفعلي بالمزود.",
-                "تعذر اختبار اتصال المزود. تحقق من المفتاح والاتصال.",
+                "نجح الاتصال بالمزود فعلاً.",
+                "فشل الاتصال بالمزود. تحقق من المفتاح والاتصال.",
                 R.string.ai_models_feedback_test_success,
                 R.string.ai_models_feedback_test_failure,
                 providerId = providerId
@@ -267,8 +267,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "تم حفظ النموذج الافتراضي.",
-                "تعذر حفظ النموذج الافتراضي.",
+                "حُفظ نموذجك المختار.",
+                "لم يُحفظ نموذجك المختار.",
                 R.string.ai_models_feedback_default_success,
                 R.string.ai_models_feedback_default_failure
             ) {
@@ -282,8 +282,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "تم تحديث إعداد النماذج المجانية.",
-                "تعذر حفظ إعداد النماذج المجانية.",
+                "تغيّر إعداد «المجاني فقط».",
+                "لم يُحفظ إعداد «المجاني فقط».",
                 R.string.ai_models_feedback_free_success,
                 R.string.ai_models_feedback_free_failure
             ) {
@@ -303,8 +303,8 @@ class AIModelsViewModel(
         viewModelScope.launch {
             runOperation(
                 userId,
-                "تم تحديث إعداد الاختيار الذكي.",
-                "تعذر حفظ إعداد الاختيار الذكي.",
+                "تغيّر إعداد الاختيار التلقائي.",
+                "لم يُحفظ إعداد الاختيار التلقائي.",
                 R.string.ai_models_feedback_auto_success,
                 R.string.ai_models_feedback_auto_failure
             ) {
@@ -434,23 +434,23 @@ class AIModelsViewModel(
             // v1.0.13: الإشارة إلى زر التعديل فقط حين يكون للمزود زر
             // فعلاً (OpenRouter)؛ وإلا صياغة محايدة بلا زر.
             AIProviderFailureKind.MISCONFIGURED ->
-                if (canEditKey == false) "بيانات المزود أو مفتاح API غير مكتملة. تحقق من إعدادات المزود ثم أعد المحاولة — لا حاجة لحذف المزود."
-                else "بيانات المزود أو مفتاح API غير مكتملة. عدّل مفتاح المزود من بطاقته («تعديل المفتاح») ثم أعد المحاولة — لا حاجة لحذف المزود."
-            AIProviderFailureKind.INVALID_CREDENTIALS -> "مفتاح API غير صالح أو منتهي الصلاحية."
-            AIProviderFailureKind.ACCESS_DENIED -> "المزود رفض صلاحيات مفتاح API."
-            AIProviderFailureKind.QUOTA_EXCEEDED -> "رصيد المزود أو حصته غير كافية."
-            AIProviderFailureKind.RATE_LIMITED -> "وصلت إلى حد الطلبات لدى المزود. انتظر ثم أعد المحاولة."
-            AIProviderFailureKind.TIMEOUT -> "انتهت مهلة الاتصال بالمزود."
-            AIProviderFailureKind.EMPTY_RESPONSE -> "استجاب المزود دون محتوى صالح."
-            AIProviderFailureKind.NETWORK -> "تعذر الوصول إلى المزود. تحقق من اتصال الشبكة."
-            AIProviderFailureKind.SERVICE_UNAVAILABLE -> "خدمة المزود غير متاحة حالياً."
-            AIProviderFailureKind.UNSUPPORTED -> "نوع المزود هذا غير مدعوم حالياً."
+                if (canEditKey == false) "بيانات المزود أو مفتاحه ناقصة. تحقق من إعداداته ثم حاول مرة أخرى، ولا حاجة لحذفه."
+                else "بيانات المزود أو مفتاحه ناقصة. غيّر المفتاح من بطاقة المزود ثم حاول مرة أخرى، ولا حاجة لحذفه."
+            AIProviderFailureKind.INVALID_CREDENTIALS -> "مفتاح الاتصال غير صحيح أو انتهت صلاحيته."
+            AIProviderFailureKind.ACCESS_DENIED -> "رفضت الشركة هذا المفتاح."
+            AIProviderFailureKind.QUOTA_EXCEEDED -> "رصيدك عند الشركة لا يكفي."
+            AIProviderFailureKind.RATE_LIMITED -> "طلبات كثيرة في وقت قصير. انتظر قليلاً ثم حاول مرة أخرى."
+            AIProviderFailureKind.TIMEOUT -> "تأخرت الشركة في الرد. حاول مرة أخرى."
+            AIProviderFailureKind.EMPTY_RESPONSE -> "ردّت الشركة دون نتيجة صالحة."
+            AIProviderFailureKind.NETWORK -> "لم نصل إلى الشركة. تحقق من اتصالك."
+            AIProviderFailureKind.SERVICE_UNAVAILABLE -> "خدمة الشركة متوقفة الآن. حاول لاحقاً."
+            AIProviderFailureKind.UNSUPPORTED -> "هذا النوع من المزودين غير مدعوم الآن."
             AIProviderFailureKind.UNKNOWN, null -> null
         }
 
     private companion object {
-        const val LOAD_ERROR = "تعذر تحميل إعدادات مزودي الذكاء الاصطناعي."
-        const val INPUT_ERROR = "أدخل اسم المزود ومفتاح API."
-        const val AUTH_REQUIRED_ERROR = "يرجى تسجيل الدخول لإدارة مزودي الذكاء الاصطناعي."
+        const val LOAD_ERROR = "لم تُفتح إعدادات نماذج الذكاء."
+        const val INPUT_ERROR = "اكتب اسم المزود ومفتاح الاتصال."
+        const val AUTH_REQUIRED_ERROR = "سجّل الدخول أولاً لإدارة مزوديك."
     }
 }

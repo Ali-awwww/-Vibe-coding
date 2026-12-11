@@ -115,7 +115,7 @@ class AIModelsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(AIProviderStatus.ERROR, repository.statusUpdates.single().status)
-        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تعذر اختبار اتصال المزود"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("فشل الاتصال بالمزود"))
         assertFalse(viewModel.uiState.value.error.orEmpty().contains("secret provider response"))
         assertNull(viewModel.uiState.value.message)
         assertFalse(viewModel.uiState.value.isLoading)
@@ -170,7 +170,7 @@ class AIModelsViewModelTest {
         assertEquals("provider-a", stored?.id)
         assertEquals("sk-or-v1-new-key", stored?.apiKey)
         assertEquals(listOf(model), repository.modelsByUser["user-a"])
-        assertTrue(viewModel.uiState.value.message.orEmpty().contains("تم تحديث مفتاح المزود"))
+        assertTrue(viewModel.uiState.value.message.orEmpty().contains("تغيّر المفتاح"))
         assertEquals(R.string.ai_models_feedback_edit_key_success, viewModel.uiState.value.feedbackMessageResId)
         assertNull(viewModel.uiState.value.error)
     }
@@ -203,7 +203,7 @@ class AIModelsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(R.string.ai_models_feedback_edit_key_failure, viewModel.uiState.value.feedbackMessageResId)
-        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تعذر تحديث مفتاح المزود"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("لم يتغيّر المفتاح"))
         assertFalse(viewModel.uiState.value.error.orEmpty().contains("private repository diagnostic"))
         assertNull(viewModel.uiState.value.message)
     }
@@ -225,7 +225,7 @@ class AIModelsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(R.string.ai_models_failure_misconfigured, viewModel.uiState.value.feedbackMessageResId)
-        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تعديل المفتاح"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("غيّر المفتاح"))
     }
 
     @Test
@@ -251,8 +251,8 @@ class AIModelsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(R.string.ai_models_failure_misconfigured_no_edit, viewModel.uiState.value.feedbackMessageResId)
-        assertFalse(viewModel.uiState.value.error.orEmpty().contains("تعديل المفتاح"))
-        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تحقق من إعدادات المزود"))
+        assertFalse(viewModel.uiState.value.error.orEmpty().contains("غيّر المفتاح"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تحقق من إعداداته"))
     }
 
     @Test
@@ -277,7 +277,7 @@ class AIModelsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(R.string.ai_models_failure_misconfigured, viewModel.uiState.value.feedbackMessageResId)
-        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تعديل المفتاح"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("غيّر المفتاح"))
     }
 
     @Test
@@ -312,7 +312,7 @@ class AIModelsViewModelTest {
         advanceUntilIdle()
 
         assertEquals(AIProviderStatus.ERROR, repository.statusUpdates.single().status)
-        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تعذر تحديث النماذج"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("لم تصل النماذج"))
         assertNull(viewModel.uiState.value.message)
         assertFalse(viewModel.uiState.value.isLoading)
     }
@@ -320,11 +320,11 @@ class AIModelsViewModelTest {
     @Test
     fun providerFailuresShowDistinctSafeMessagesAndRateLimitStatus() = runTest(mainDispatcher) {
         val cases = listOf(
-            AIProviderFailureKind.INVALID_CREDENTIALS to "مفتاح API",
-            AIProviderFailureKind.QUOTA_EXCEEDED to "حصته",
-            AIProviderFailureKind.RATE_LIMITED to "حد الطلبات",
-            AIProviderFailureKind.TIMEOUT to "مهلة الاتصال",
-            AIProviderFailureKind.EMPTY_RESPONSE to "محتوى صالح"
+            AIProviderFailureKind.INVALID_CREDENTIALS to "مفتاح الاتصال",
+            AIProviderFailureKind.QUOTA_EXCEEDED to "رصيدك",
+            AIProviderFailureKind.RATE_LIMITED to "طلبات كثيرة",
+            AIProviderFailureKind.TIMEOUT to "تأخرت الشركة",
+            AIProviderFailureKind.EMPTY_RESPONSE to "نتيجة صالحة"
         )
 
         cases.forEach { (kind, expectedMessage) ->

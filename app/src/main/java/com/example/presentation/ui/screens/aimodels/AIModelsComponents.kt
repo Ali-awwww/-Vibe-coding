@@ -110,7 +110,6 @@ internal fun VibeSectionHeader(
                     text = badge,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    fontFamily = JetBrainsMono,
                     color = VibeDesignTokens.Color.Cyan
                 )
             }
@@ -204,7 +203,6 @@ internal fun AISettingsDashboard(uiState: AIModelsUiState) {
                     Text(
                         text = stringResource(R.string.ai_models_telemetry_label),
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = JetBrainsMono,
                         color = VibeDesignTokens.Color.Cyan
                     )
                 }
@@ -335,8 +333,7 @@ private fun TelemetryMetricTile(
                     text = label,
                     style = MaterialTheme.typography.labelSmall,
                     color = VibeDesignTokens.Color.TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    maxLines = 2
                 )
             }
             Text(
@@ -604,8 +601,7 @@ internal fun AIModelItem(
                         fontWeight = FontWeight.Bold,
                         color = VibeDesignTokens.Color.TextPrimary,
                         modifier = Modifier.weight(1f, fill = false),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 2
                     )
                     ModelStatusChip(
                         text = stringResource(if (model.isFree) R.string.ai_models_free else R.string.ai_models_paid),
@@ -717,6 +713,7 @@ private fun ModelStatusChip(text: String, icon: ImageVector, color: Color) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AIProviderCard(
     provider: AIProvider,
@@ -792,9 +789,14 @@ internal fun AIProviderCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = provider.type.name,
+                        text = when (provider.type) {
+                            AIProviderType.FIREBASE_AI_LOGIC -> "Firebase"
+                            AIProviderType.GOOGLE_GEMINI -> "Google Gemini"
+                            AIProviderType.OPEN_ROUTER -> "OpenRouter"
+                            AIProviderType.HUGGING_FACE -> "Hugging Face"
+                            AIProviderType.CUSTOM -> stringResource(R.string.ai_models_provider_custom)
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        fontFamily = JetBrainsMono,
                         color = VibeDesignTokens.Color.TextMuted
                     )
                 }
@@ -833,10 +835,10 @@ internal fun AIProviderCard(
                 )
             }
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = { onTest(provider.id) },
@@ -891,7 +893,6 @@ internal fun AIProviderCard(
                 }
 
                 if (!isBuiltInPlatform) {
-                    Spacer(Modifier.weight(1f))
 
                     // F3 (v1.0.12): تعديل المفتاح دون حذف المزود ودون
                     // فقدان نماذجه المتزامنة — لمزود OpenRouter وحده.
