@@ -53,10 +53,10 @@ class IssuesScreenInstrumentedTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Issues").assertIsDisplayed()
+        composeRule.onNodeWithText("المشكلات").assertIsDisplayed()
         composeRule.onNodeWithText("Payment crash").assertIsDisplayed()
-        composeRule.onNodeWithText("Project: Payments").assertIsDisplayed()
-        composeRule.onNodeWithText("Sentry").assertIsDisplayed()
+        composeRule.onNodeWithText("التطبيق: Payments").assertIsDisplayed()
+        composeRule.onNodeWithText("سنتري").assertIsDisplayed()
         captureEvidence("issues-ltr.png")
     }
 
@@ -84,8 +84,8 @@ class IssuesScreenInstrumentedTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("المشروع: Payments").assertIsDisplayed()
-        composeRule.onNodeWithText("Sentry").assertIsDisplayed()
+        composeRule.onNodeWithText("التطبيق: Payments").assertIsDisplayed()
+        composeRule.onNodeWithText("سنتري").assertIsDisplayed()
         captureEvidence("issues-rtl.png")
     }
 

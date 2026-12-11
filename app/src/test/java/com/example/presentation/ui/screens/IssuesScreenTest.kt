@@ -66,7 +66,7 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("Refresh issues").assertIsNotEnabled()
+        composeRule.onNodeWithContentDescription("تحديث المشكلات").assertIsNotEnabled()
     }
 
     @Test
@@ -95,20 +95,20 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithText("Alpha issue").assertIsDisplayed()
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
-        composeRule.onNodeWithText("Project: Alpha").assertIsDisplayed()
-        composeRule.onNodeWithText("Project: Beta").assertIsDisplayed()
-        composeRule.onNodeWithText("Sentry").assertIsDisplayed()
-        composeRule.onNodeWithText("Bugsnag").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Filter issues by project").performClick()
+        composeRule.onNodeWithText("التطبيق: Alpha").assertIsDisplayed()
+        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
+        composeRule.onNodeWithText("سنتري").assertIsDisplayed()
+        composeRule.onNodeWithText("باغسناغ").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("اختيار التطبيق").performClick()
         composeRule.onNodeWithTag("issues_scope_project_p2").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
         composeRule.onNodeWithText("Alpha issue").assertDoesNotExist()
-        composeRule.onNodeWithText("Project: Beta").assertIsDisplayed()
-        composeRule.onNodeWithText("Project: Alpha").assertDoesNotExist()
-        composeRule.onNodeWithText("Bugsnag").assertIsDisplayed()
-        composeRule.onNodeWithText("Sentry").assertDoesNotExist()
+        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
+        composeRule.onNodeWithText("التطبيق: Alpha").assertDoesNotExist()
+        composeRule.onNodeWithText("باغسناغ").assertIsDisplayed()
+        composeRule.onNodeWithText("سنتري").assertDoesNotExist()
     }
 
     @Test
@@ -212,8 +212,8 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("المشروع: Alpha").assertIsDisplayed()
-        composeRule.onNodeWithText("Sentry").assertIsDisplayed()
+        composeRule.onNodeWithText("التطبيق: Alpha").assertIsDisplayed()
+        composeRule.onNodeWithText("سنتري").assertIsDisplayed()
     }
 
     @Test
@@ -235,7 +235,7 @@ class IssuesScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("issues_no_projects_state").assertIsDisplayed()
-        composeRule.onNodeWithText("Open projects").performClick()
+        composeRule.onNodeWithText("الذهاب إلى تطبيقاتي").performClick()
         composeRule.onNodeWithText("projects destination").assertIsDisplayed()
     }
 
@@ -288,16 +288,16 @@ class IssuesScreenTest {
         composeRule.onNodeWithTag("issues_filter_source_SENTRY").performClick()
         composeRule.onNodeWithText("Issue Three").assertIsDisplayed()
         composeRule.onNodeWithText("Issue Four").assertDoesNotExist()
-        composeRule.onNodeWithText("Clear filters").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("إظهار الكل").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Two"))
         composeRule.onNodeWithText("Issue Two").assertIsDisplayed()
 
         composeRule.onNodeWithTag("issues_filter_severity").performClick()
         composeRule.onNodeWithTag("issues_filter_severity_CRITICAL").performClick()
         composeRule.onNodeWithTag("issues_filtered_empty_state").assertIsDisplayed()
-        composeRule.onNodeWithText("No issues match these filters.").assertIsDisplayed()
+        composeRule.onNodeWithText("لا مشكلات بهذا الاختيار.").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Clear filters").performClick()
+        composeRule.onNodeWithText("إظهار الكل").performClick()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue One"))
         composeRule.onNodeWithText("Issue One").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Issue Four"))
@@ -364,7 +364,7 @@ class IssuesScreenTest {
         backing.projects.value = listOf(remainingProject)
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Choose project").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("اختر تطبيقاً").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("issues_scope_all_projects").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_scope_project_p2").assertIsDisplayed()
     }
@@ -383,12 +383,12 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("Change issue status").performClick()
+        composeRule.onNodeWithContentDescription("تغيير حال المشكلة").performClick()
         composeRule.onNodeWithTag("issues_status_option_RESOLVED").performClick()
         composeRule.waitForIdle()
 
         assertEquals(IssueStatus.RESOLVED, backing.issues.value.single().status)
-        composeRule.onNodeWithText("Resolved").assertIsDisplayed()
+        composeRule.onNodeWithText("تم حلها").assertIsDisplayed()
     }
 
     @Test
@@ -406,7 +406,7 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("Change issue status").performClick()
+        composeRule.onNodeWithContentDescription("تغيير حال المشكلة").performClick()
         composeRule.onNodeWithTag("issues_status_option_RESOLVED").performClick()
         composeRule.waitForIdle()
 
@@ -436,14 +436,14 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("Refresh issues").performClick()
+        composeRule.onNodeWithContentDescription("تحديث المشكلات").performClick()
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("issues_error_card").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_sync_empty_state").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_empty_state").assertDoesNotExist()
         composeRule.onNodeWithText(
-            "No cached issues are available because the last synchronization failed. Retry when connected."
+            "تعذّر التحديث ولا مشكلات محفوظة لعرضها، تحقق من اتصالك وحاول مجدداً."
         ).assertIsDisplayed()
     }
 
@@ -469,13 +469,13 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("Refresh issues").performClick()
+        composeRule.onNodeWithContentDescription("تحديث المشكلات").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("One or more projects could not be synchronized.").assertIsDisplayed()
-        composeRule.onNodeWithText("Retry").assertIsDisplayed()
+        composeRule.onNodeWithText("تعذّر تحديث بعض التطبيقات، حاول مجدداً.").assertIsDisplayed()
+        composeRule.onNodeWithText("حاول مجدداً").assertIsDisplayed()
         composeRule.onNodeWithText("Offline issue").assertIsDisplayed()
 
-        composeRule.onNodeWithText("Retry").performClick()
+        composeRule.onNodeWithText("حاول مجدداً").performClick()
         composeRule.waitForIdle()
         assertEquals(2, syncCalls)
         composeRule.onNodeWithText("Offline issue").assertIsDisplayed()
@@ -503,11 +503,11 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("Filter issues by project").assertExists()
-        composeRule.onNodeWithContentDescription("Refresh issues").assertExists()
-        composeRule.onNodeWithText("Could not load issues. Check the connection and retry.")
+        composeRule.onNodeWithContentDescription("اختيار التطبيق").assertExists()
+        composeRule.onNodeWithContentDescription("تحديث المشكلات").assertExists()
+        composeRule.onNodeWithText("تعذّر تحميل المشكلات، تحقق من اتصالك وحاول مجدداً.")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("No issues found").assertDoesNotExist()
+        composeRule.onNodeWithText("لا مشكلات، أحسنت!").assertDoesNotExist()
     }
     @Test
     fun allProjectsScopeRendersSameIssueIdFromDifferentProjectsWithoutDuplicateLazyKeys() {

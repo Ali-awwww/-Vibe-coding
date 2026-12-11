@@ -83,22 +83,7 @@ fun IssuesScreen(
                     containerColor = MaterialTheme.colorScheme.surface
                 ),
                 title = {
-                    Column {
-                        Text(stringResource(R.string.issues), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            projectScopeLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            lastSyncLabel,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(stringResource(R.string.issues), style = MaterialTheme.typography.titleLarge)
                 },
                 actions = {
                     IconButton(onClick = { showProjectDialog = true }) {
@@ -127,6 +112,30 @@ fun IssuesScreen(
         }
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.issues_scope_label, projectScopeLabel),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2
+                    )
+                    Text(
+                        lastSyncLabel,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2
+                    )
+                }
+                if (uiState.projects.isNotEmpty()) {
+                    TextButton(onClick = { showProjectDialog = true }) {
+                        Text(stringResource(R.string.issues_change_project))
+                    }
+                }
+            }
             val errorMessage = when (uiState.error) {
                 IssuesViewModel.ERROR_PROJECT_UNAVAILABLE -> stringResource(R.string.issues_project_unavailable)
                 IssuesViewModel.ERROR_SYNC -> stringResource(R.string.issues_sync_error)
@@ -292,6 +301,14 @@ fun IssuesScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
+                            Button(
+                                onClick = viewModel::syncIssues,
+                                enabled = uiState.projects.isNotEmpty() &&
+                                    !uiState.isSyncing &&
+                                    (uiState.selectedProject != null || uiState.isAllProjectsScope)
+                            ) {
+                                Text(stringResource(R.string.issues_refresh_now))
+                            }
                         }
                     }
                 }
@@ -449,7 +466,7 @@ fun IssuesScreen(
                         }
                         items(uiState.projects) { project ->
                             ListItem(
-                                headlineContent = { Text(project.name) },
+                                headlineContent = { Text(project.name, maxLines = 2) },
                                 modifier = Modifier
                                     .testTag("issues_scope_project_" + project.id)
                                     .selectable(
@@ -628,22 +645,19 @@ fun IssueItem(
                 text = stringResource(R.string.issues_project_label, projectName),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 2
             )
             Text(
                 issue.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 3
             )
             Text(
                 issue.subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                overflow = TextOverflow.Ellipsis
+                maxLines = 3,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             HorizontalDivider()
             Row(
@@ -707,15 +721,13 @@ fun StatItem(label: String, value: String, modifier: Modifier = Modifier) {
             label,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2
         )
         Text(
             value,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            maxLines = 2
         )
     }
 }
