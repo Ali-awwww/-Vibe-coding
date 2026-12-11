@@ -919,18 +919,18 @@
     <string name="crashes_simulated_qa_empty_title">لا توجد تقارير اختبار محاكاة</string>
     <string name="crashes_simulated_qa_empty_desc">تظهر هنا تقارير الأعطال المُختلقة الناتجة عن فحوصات الجودة أو المحاكاة دون تلويث قائمة الأعطال الحقيقية.</string>
     <string name="simulated_qa_badge">اختبار محاكاة</string>
-    <string name="settings_profile_section_title">ملف الحساب</string>
-    <string name="settings_profile_not_signed_in">غير مسجل الدخول</string>
-    <string name="settings_profile_name_unavailable">الاسم غير متاح</string>
-    <string name="settings_profile_email_unavailable">البريد الإلكتروني غير متاح</string>
-    <string name="settings_last_login">آخر تسجيل دخول: %1$s</string>
-    <string name="settings_last_login_unavailable">غير متاح</string>
-    <string name="settings_authenticated_session">جلسة مصادق عليها</string>
-    <string name="settings_no_active_session">لا توجد جلسة نشطة</string>
-    <string name="settings_pii_scrubbing_description">تنقيح البيانات الشخصية مضبوط لكل مشروع ويمكن تغييره من إعدادات أمان المشروع.</string>
+    <string name="settings_profile_section_title">حسابي</string>
+    <string name="settings_profile_not_signed_in">لم تسجّل الدخول بعد</string>
+    <string name="settings_profile_name_unavailable">الاسم غير ظاهر</string>
+    <string name="settings_profile_email_unavailable">البريد غير ظاهر</string>
+    <string name="settings_last_login">آخر دخول: %1$s</string>
+    <string name="settings_last_login_unavailable">غير معروف</string>
+    <string name="settings_authenticated_session">مسجّل الدخول</string>
+    <string name="settings_no_active_session">غير مسجّل الدخول</string>
+    <string name="settings_pii_scrubbing_description">يُضبط لكل مشروع من إعدادات حمايته.</string>
     <string name="settings_pii_scrubbing_status">حسب المشروع</string>
-    <string name="settings_rate_limit_description">تقييد محلي داخل التطبيق لكل مشروع؛ ولا يحل محل تحديد المعدل على الخادم.</string>
-    <string name="settings_rate_limit_status">محلي فقط</string>
+    <string name="settings_rate_limit_description">حماية داخل التطبيق لكل مشروع، ولا تغني عن حماية الخادم.</string>
+    <string name="settings_rate_limit_status">داخل التطبيق</string>
 
     <!-- v1.0.6 Verification, Live Testing & Build Wizard -->
     <string name="setup_guide_verification_checking">جارٍ فحص المزودين المربوطين وأحداث التشخيص…</string>
@@ -955,5 +955,5 @@
     <string name="builder_built_success_title">مساحة عمل التطبيق جاهزة</string>
     <string name="builder_dashboard_title">بناء تطبيق بالذكاء الاصطناعي</string>
     <string name="builder_dashboard_subtitle">معالج متسلسل من 5 خطوات: اختيار المنصة، الوصف، مراجعة المخطط، البناء، وفتح بيئة التطوير</string>
-    <string name="settings_app_version">إصدار التطبيق: v%1$s (%2$d)</string>
+    <string name="settings_app_version">إصدار التطبيق %1$s (%2$d)</string>
 </resources>

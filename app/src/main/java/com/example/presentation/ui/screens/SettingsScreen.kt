@@ -63,10 +63,10 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("إعدادات الحساب والأمان") },
+                title = { Text("الإعدادات") },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 }
             )
@@ -122,7 +122,7 @@ fun SettingsScreen(
                             )
                             if (!currentUser?.organization.isNullOrBlank()) {
                                 Text(
-                                    "المنظمة: ${currentUser?.organization}",
+                                    "الفريق: ${currentUser?.organization}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary
                                 )
@@ -140,7 +140,7 @@ fun SettingsScreen(
                         Text(
                             text = stringResource(R.string.settings_last_login, lastLoginValue),
                             style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.testTag("settings_last_login"),
+                            modifier = Modifier.weight(1f).padding(end = 8.dp).testTag("settings_last_login"),
                             color = MaterialTheme.colorScheme.outline
                         )
 
@@ -167,7 +167,7 @@ fun SettingsScreen(
             }
 
             // Security & Privacy System Status
-            Text("حالة نظام الأمان والتشفير", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("حماية حسابك وبياناتك", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -175,21 +175,21 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     SecurityStatusRow(
-                        title = "تشفير مفاتيح API",
-                        description = "مشفرة بنظام AES-GCM (256-bit) عند التخزين",
-                        statusText = "نشط",
+                        title = "حماية مفاتيحك السرية",
+                        description = "محفوظة مشفّرة ولا تظهر لأحد",
+                        statusText = "مفعّلة",
                         isGood = true
                     )
                     HorizontalDivider()
                     SecurityStatusRow(
-                        title = "عزل بيانات المطورين",
-                        description = "كل مطور وفريق يصل لمشروعاته المصرح بها فقط",
+                        title = "خصوصية مشاريعك",
+                        description = "لا يراها إلا أنت ومن تسمح له",
                         statusText = "محمي",
                         isGood = true
                     )
                     HorizontalDivider()
                     SecurityStatusRow(
-                        title = "تنقيح البيانات الشخصية (PII)",
+                        title = "إخفاء البيانات الشخصية",
                         description = stringResource(R.string.settings_pii_scrubbing_description),
                         statusText = stringResource(R.string.settings_pii_scrubbing_status),
                         isGood = false,
@@ -197,14 +197,14 @@ fun SettingsScreen(
                     )
                     HorizontalDivider()
                     SecurityStatusRow(
-                        title = "التحقق من توقيع Webhooks",
-                        description = "التحقق من توقيعات HMAC-SHA256 الصادرة من المصادر",
-                        statusText = "مطبق",
+                        title = "التأكد من مصدر التنبيهات",
+                        description = "نتحقق أن كل تنبيه جاء من مصدره الحقيقي",
+                        statusText = "مفعّل",
                         isGood = true
                     )
                     HorizontalDivider()
                     SecurityStatusRow(
-                        title = "حماية معدل الطلبات (Rate Limiting)",
+                        title = "منع الإغراق بالطلبات",
                         description = stringResource(R.string.settings_rate_limit_description),
                         statusText = stringResource(R.string.settings_rate_limit_status),
                         isGood = false,
@@ -214,7 +214,7 @@ fun SettingsScreen(
             }
 
             // Developer Sandbox
-            Text("بيئة الاختبار والتطوير (Sandbox)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("تجربة آمنة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
             Card(modifier = Modifier.fillMaxWidth()) {
                 Column(
@@ -222,7 +222,7 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        "تحميل بيانات الاختبار معطّل حالياً؛ لم تُجهّز قاعدة بيانات محلية منفصلة عن حسابك. لن تُدرج سجلات تجريبية في مشاريعك أو قاعدة بياناتك الفعلية.",
+                        "بيانات التجربة متوقفة الآن حتى لا تختلط ببياناتك الحقيقية. لن تصل أي بيانات تجريبية إلى مشاريعك.",
                         modifier = Modifier.fillMaxWidth().testTag("settings_sandbox_disabled"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -234,7 +234,7 @@ fun SettingsScreen(
                     ) {
                         Icon(Icons.Default.FactCheck, null)
                         Spacer(Modifier.width(8.dp))
-                        Text("مركز جودة المنتج وبوابة الاعتماد (Release Gate)")
+                        Text("فحص جودة التطبيق قبل النشر")
                     }
 
                 }
@@ -254,7 +254,7 @@ fun SettingsScreen(
             ) {
                 Icon(Icons.Default.Logout, null)
                 Spacer(Modifier.width(8.dp))
-                Text("تسجيل الخروج الآمن")
+                Text("تسجيل الخروج")
             }
 
             Text(
@@ -277,7 +277,7 @@ fun SettingsScreen(
             AlertDialog(
                 onDismissRequest = { showSignOutDialog = false },
                 title = { Text("تسجيل الخروج") },
-                text = { Text("هل تريد إنهاء جلستك الحالية وتسجيل الخروج؟") },
+                text = { Text("هل تريد تسجيل الخروج من حسابك؟") },
                 confirmButton = {
                     Button(
                         onClick = {
@@ -331,7 +331,7 @@ fun SecurityStatusRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
             Text(title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
