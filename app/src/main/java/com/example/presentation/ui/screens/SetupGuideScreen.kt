@@ -1,7 +1,6 @@
 package com.example.presentation.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -99,13 +98,14 @@ fun TechnologySelection(onTechSelected: (ProjectTechnology) -> Unit) {
         Text(stringResource(R.string.setup_guide_manual_choice), style = MaterialTheme.typography.titleMedium, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         technologies.forEach { (tech, label) ->
-            OutlinedButton(onClick = { onTechSelected(tech) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+            OutlinedButton(onClick = { onTechSelected(tech) }, modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp).heightIn(min = 52.dp)) {
                 Text(stringResource(label))
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GuideContent(
     uiState: SetupGuideUiState,
@@ -138,7 +138,7 @@ fun GuideContent(
         }
         item {
             Text(stringResource(R.string.setup_guide_service_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = selectedService == IntegrationType.SENTRY,
                     onClick = { onServiceSelected(IntegrationType.SENTRY) },
@@ -164,9 +164,18 @@ fun GuideContent(
         }
         if (guide == null) {
             item {
-                Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
-                    if (uiState.isScanning) CircularProgressIndicator()
-                    else Button(onClick = { onServiceSelected(selectedService) }) { Text(stringResource(R.string.setup_guide_show_steps)) }
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.setup_guide_steps_intro_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.setup_guide_steps_intro_body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (uiState.isScanning) {
+                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        } else {
+                            Button(onClick = { onServiceSelected(selectedService) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                                Text(stringResource(R.string.setup_guide_show_steps))
+                            }
+                        }
+                    }
                 }
             }
         } else {
@@ -217,7 +226,7 @@ fun StepCard(step: IntegrationStep, number: Int) {
                     Box(contentAlignment = Alignment.Center) { Text(number.toString(), fontWeight = FontWeight.Bold) }
                 }
                 Spacer(Modifier.width(10.dp))
-                Text(if (titleRes != null) stringResource(titleRes) else step.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(if (titleRes != null) stringResource(titleRes) else step.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             }
             Text(if (descriptionRes != null) stringResource(descriptionRes) else step.description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             step.fileToModify?.let { Text(stringResource(R.string.setup_guide_file_label, it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary) }
