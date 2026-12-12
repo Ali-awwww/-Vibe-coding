@@ -319,7 +319,7 @@ internal fun DashboardScreenContent(
                         }
 
                         item {
-                            DashboardSectionHeader(title = stringResource(R.string.dashboard_tools_title))
+                            DashboardSectionHeader(title = stringResource(R.string.dashboard_section_crashes))
                             Spacer(Modifier.height(10.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 DashboardToolCard(
@@ -338,45 +338,6 @@ internal fun DashboardScreenContent(
                                     tag = "dashboard_tool_my_apps_diagnosis",
                                     onClick = { onNavigate(Screen.MyAppsDiagnosis) }
                                 )
-                                DashboardToolCard(
-                                    title = stringResource(R.string.dashboard_tool_builder_title),
-                                    subtitle = stringResource(R.string.dashboard_tool_builder_desc),
-                                    icon = Icons.Default.RocketLaunch,
-                                    accent = VibeDesignTokens.Color.Cyan,
-                                    tag = "dashboard_tool_app_builder",
-                                    onClick = { onNavigate(Screen.AppBuilder) }
-                                )
-                                DashboardToolCard(
-                                    title = stringResource(R.string.dashboard_vibe_studio_title),
-                                    subtitle = stringResource(R.string.dashboard_vibe_studio_description),
-                                    icon = Icons.Default.AutoAwesome,
-                                    accent = VibeDesignTokens.Color.Cyan,
-                                    tag = "dashboard_tool_vibe_studio",
-                                    onClick = { onNavigate(Screen.VibeStudio()) }
-                                )
-                                DashboardToolCard(
-                                    title = stringResource(R.string.dashboard_model_teams_title),
-                                    subtitle = stringResource(R.string.dashboard_model_teams_description),
-                                    icon = Icons.Default.GroupWork,
-                                    accent = VibeDesignTokens.Color.Violet,
-                                    tag = "dashboard_tool_model_teams",
-                                    onClick = { onNavigate(Screen.ModelTeams) }
-                                )
-                                DashboardToolCard(
-                                    title = stringResource(R.string.dashboard_tool_debug_title),
-                                    subtitle = stringResource(R.string.dashboard_tool_debug_desc),
-                                    icon = Icons.Default.Healing,
-                                    accent = VibeDesignTokens.Color.Success,
-                                    tag = "dashboard_tool_dev_debug",
-                                    onClick = { onNavigate(Screen.DevDebugCenter()) }
-                                )
-                            }
-                        }
-
-                        item {
-                            DashboardSectionHeader(title = stringResource(R.string.dashboard_analysis_title))
-                            Spacer(Modifier.height(10.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     DashboardCompactToolCard(
                                         title = stringResource(R.string.dashboard_tool_analytics_title),
@@ -393,13 +354,43 @@ internal fun DashboardScreenContent(
                                         onClick = { onNavigate(Screen.LiveTesting) }
                                     )
                                 }
+                            }
+                        }
+
+                        item {
+                            DashboardSectionHeader(title = stringResource(R.string.dashboard_section_build))
+                            Spacer(Modifier.height(10.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 DashboardToolCard(
-                                    title = stringResource(R.string.dashboard_release_gate_title),
-                                    subtitle = stringResource(R.string.dashboard_release_gate_description),
-                                    icon = Icons.Default.FactCheck,
-                                    accent = VibeDesignTokens.Color.Success,
-                                    tag = "dashboard_tool_quality_gate",
-                                    onClick = { onNavigate(Screen.ProductQualityCenter) }
+                                    title = stringResource(R.string.dashboard_tool_builder_title),
+                                    subtitle = stringResource(R.string.dashboard_tool_builder_desc),
+                                    icon = Icons.Default.RocketLaunch,
+                                    accent = VibeDesignTokens.Color.Cyan,
+                                    tag = "dashboard_tool_app_builder",
+                                    onClick = { onNavigate(Screen.AppBuilder) }
+                                )
+                                DashboardToolCard(
+                                    title = stringResource(R.string.dashboard_vibe_studio_title),
+                                    subtitle = stringResource(R.string.dashboard_vibe_studio_description),
+                                    icon = Icons.Default.AutoAwesome,
+                                    accent = VibeDesignTokens.Color.Cyan,
+                                    tag = "dashboard_tool_vibe_studio",
+                                    onClick = { onNavigate(Screen.VibeStudio()) }
+                                )
+                            }
+                        }
+
+                        item {
+                            DashboardSectionHeader(title = stringResource(R.string.dashboard_section_team))
+                            Spacer(Modifier.height(10.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                DashboardToolCard(
+                                    title = stringResource(R.string.dashboard_model_teams_title),
+                                    subtitle = stringResource(R.string.dashboard_model_teams_description),
+                                    icon = Icons.Default.GroupWork,
+                                    accent = VibeDesignTokens.Color.Violet,
+                                    tag = "dashboard_tool_model_teams",
+                                    onClick = { onNavigate(Screen.ModelTeams) }
                                 )
                                 DashboardToolCard(
                                     title = stringResource(R.string.dashboard_team_validation_title),
@@ -408,6 +399,29 @@ internal fun DashboardScreenContent(
                                     accent = VibeDesignTokens.Color.Violet,
                                     tag = "dashboard_tool_team_validation",
                                     onClick = { onNavigate(Screen.TeamValidation) }
+                                )
+                            }
+                        }
+
+                        item {
+                            DashboardSectionHeader(title = stringResource(R.string.dashboard_section_advanced))
+                            Spacer(Modifier.height(10.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                DashboardToolCard(
+                                    title = stringResource(R.string.dashboard_tool_debug_title),
+                                    subtitle = stringResource(R.string.dashboard_tool_debug_desc),
+                                    icon = Icons.Default.Healing,
+                                    accent = VibeDesignTokens.Color.Success,
+                                    tag = "dashboard_tool_dev_debug",
+                                    onClick = { onNavigate(Screen.DevDebugCenter()) }
+                                )
+                                DashboardToolCard(
+                                    title = stringResource(R.string.dashboard_release_gate_title),
+                                    subtitle = stringResource(R.string.dashboard_release_gate_description),
+                                    icon = Icons.Default.FactCheck,
+                                    accent = VibeDesignTokens.Color.Success,
+                                    tag = "dashboard_tool_quality_gate",
+                                    onClick = { onNavigate(Screen.ProductQualityCenter) }
                                 )
                             }
                         }

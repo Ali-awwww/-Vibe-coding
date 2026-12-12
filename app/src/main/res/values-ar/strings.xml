@@ -49,6 +49,10 @@
     <string name="dashboard_tool_builder_title">بناء تطبيق</string>
     <string name="dashboard_tool_builder_desc">صف فكرتك ودع الذكاء يبنيها لك.</string>
     <string name="dashboard_analysis_title">التحليل والاختبار</string>
+    <string name="dashboard_section_crashes">أعطالي</string>
+    <string name="dashboard_section_build">بناء تطبيقي</string>
+    <string name="dashboard_section_team">فريقي</string>
+    <string name="dashboard_section_advanced">أدوات متقدمة</string>
     <string name="dashboard_tool_analytics_title">التحليلات</string>
     <string name="dashboard_tool_live_title">اختبار مباشر</string>
     <string name="dashboard_recent_crashes_title">أحدث الأعطال</string>
