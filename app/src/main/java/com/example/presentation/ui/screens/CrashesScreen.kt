@@ -33,6 +33,9 @@ import com.example.domain.model.CrashReport
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.presentation.navigation.Screen
+import com.example.presentation.ui.components.MainBottomBar
+import com.example.presentation.ui.components.MainSection
+import com.example.presentation.ui.components.navigateToMainSection
 import com.example.presentation.viewmodel.CrashesUiState
 import com.example.presentation.viewmodel.CrashesViewModel
 import com.example.ui.theme.VibeDesignTokens
@@ -89,7 +92,10 @@ fun CrashesScreen(
             )
         },
         onCrashClick = { crashId -> navController.navigate(Screen.CrashDetail(crashId)) },
-        onAnalyzeClick = { crashId -> navController.navigate(Screen.FixAssistant(crashId)) }
+        onAnalyzeClick = { crashId -> navController.navigate(Screen.FixAssistant(crashId)) },
+        onNavigateToSection = { section ->
+            navController.navigateToMainSection(section, uiState.filter.projectId)
+        }
     )
 }
 
@@ -107,7 +113,8 @@ internal fun CrashesContent(
     onApplyFilters: (String, String, String?, String) -> Unit,
     onOpenSetupGuide: () -> Unit,
     onCrashClick: (String) -> Unit,
-    onAnalyzeClick: (String) -> Unit
+    onAnalyzeClick: (String) -> Unit,
+    onNavigateToSection: (MainSection) -> Unit = {}
 ) {
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -115,6 +122,12 @@ internal fun CrashesContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            MainBottomBar(
+                current = MainSection.CRASHES,
+                onSelect = onNavigateToSection
+            )
+        },
         topBar = {
             TopAppBar(
                 title = {

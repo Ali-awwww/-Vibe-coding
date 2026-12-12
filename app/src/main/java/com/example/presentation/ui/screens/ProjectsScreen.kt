@@ -19,6 +19,9 @@ import androidx.navigation.NavController
 import com.example.domain.model.Application
 import com.example.domain.model.Role
 import com.example.presentation.navigation.Screen
+import com.example.presentation.ui.components.MainBottomBar
+import com.example.presentation.ui.components.MainSection
+import com.example.presentation.ui.components.navigateToMainSection
 import com.example.presentation.ui.screens.dashboard.CosmicDashboardBackdrop
 import com.example.presentation.ui.screens.projects.*
 import com.example.presentation.viewmodel.ProjectsUiState
@@ -51,7 +54,10 @@ fun ProjectsScreen(
         onUpdateSecurityPolicy = viewModel::updateSecurityPolicy,
         onPurgeData = viewModel::purgeOldCrashes,
         onClearNotifications = viewModel::clearNotifications,
-        onSignIn = onSignIn
+        onSignIn = onSignIn,
+        onNavigateToSection = { section ->
+            navController.navigateToMainSection(section, uiState.selectedProject?.id)
+        }
     )
 }
 
@@ -74,7 +80,16 @@ internal fun ProjectsScreenContent(
     onUpdateSecurityPolicy: (projectId: String, retentionDays: Int, piiScrubbing: Boolean) -> Unit,
     onPurgeData: (String) -> Unit,
     onClearNotifications: () -> Unit,
-    onSignIn: () -> Unit = {}
+    onSignIn: () -> Unit = {},
+    onNavigateToSection: (MainSection) -> Unit = { section ->
+        when (section) {
+            MainSection.HOME -> onNavigate(Screen.Dashboard)
+            MainSection.MY_APPS -> Unit
+            MainSection.CRASHES -> onNavigate(Screen.Crashes(projectId = uiState.selectedProject?.id))
+            MainSection.ISSUES -> onNavigate(Screen.Issues(uiState.selectedProject?.id))
+            MainSection.SETTINGS -> onNavigate(Screen.Settings)
+        }
+    }
 ) {
     var showAddProjectDialog by remember { mutableStateOf(false) }
     var showAddAppDialog by remember { mutableStateOf(false) }
@@ -103,6 +118,12 @@ internal fun ProjectsScreenContent(
             containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbarHostState) },
+            bottomBar = {
+                MainBottomBar(
+                    current = MainSection.MY_APPS,
+                    onSelect = onNavigateToSection
+                )
+            },
             topBar = {
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(

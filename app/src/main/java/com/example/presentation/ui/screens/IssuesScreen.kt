@@ -31,6 +31,9 @@ import com.example.domain.model.IssueStatus
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.presentation.navigation.Screen
+import com.example.presentation.ui.components.MainBottomBar
+import com.example.presentation.ui.components.MainSection
+import com.example.presentation.ui.components.navigateToMainSection
 import com.example.presentation.viewmodel.IssueKey
 import com.example.presentation.viewmodel.IssuesViewModel
 import com.example.ui.theme.VibeDesignTokens
@@ -77,6 +80,14 @@ fun IssuesScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        bottomBar = {
+            MainBottomBar(
+                current = MainSection.ISSUES,
+                onSelect = { section ->
+                    navController.navigateToMainSection(section, selectedProject?.id)
+                }
+            )
+        },
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(

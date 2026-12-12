@@ -19,7 +19,10 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
+import com.example.presentation.ui.components.MainBottomBar
+import com.example.presentation.ui.components.MainSection
 import com.example.presentation.ui.components.UpdateSection
+import com.example.presentation.ui.components.navigateToMainSection
 import com.example.presentation.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -61,6 +64,12 @@ fun SettingsScreen(
     )
 
     Scaffold(
+        bottomBar = {
+            MainBottomBar(
+                current = MainSection.SETTINGS,
+                onSelect = { section -> navController.navigateToMainSection(section) }
+            )
+        },
         topBar = {
             TopAppBar(
                 title = { Text("الإعدادات") },

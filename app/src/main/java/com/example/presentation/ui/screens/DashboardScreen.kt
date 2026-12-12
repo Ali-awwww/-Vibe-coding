@@ -21,7 +21,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.R
 import com.example.presentation.navigation.Screen
+import com.example.presentation.ui.components.MainBottomBar
+import com.example.presentation.ui.components.MainSection
 import com.example.presentation.ui.components.UpdateCheckHost
+import com.example.presentation.ui.components.navigateToMainSection
 import com.example.presentation.ui.screens.dashboard.*
 import com.example.presentation.viewmodel.DashboardUiState
 import com.example.presentation.viewmodel.DashboardViewModel
@@ -48,7 +51,10 @@ fun DashboardScreen(
         onClearNotifications = viewModel::clearAllNotifications,
         onDismissNotificationActionError = viewModel::dismissNotificationActionError,
         onSignOut = onSignOut,
-        onSignIn = onSignIn
+        onSignIn = onSignIn,
+        onNavigateToSection = { section ->
+            navController.navigateToMainSection(section, uiState.selectedProjectId)
+        }
     )
 }
 
@@ -64,7 +70,16 @@ internal fun DashboardScreenContent(
     onClearNotifications: () -> Unit,
     onSignOut: () -> Unit,
     onSignIn: () -> Unit = {},
-    onDismissNotificationActionError: () -> Unit = {}
+    onDismissNotificationActionError: () -> Unit = {},
+    onNavigateToSection: (MainSection) -> Unit = { section ->
+        when (section) {
+            MainSection.HOME -> Unit
+            MainSection.MY_APPS -> onNavigate(Screen.Projects)
+            MainSection.CRASHES -> onNavigate(Screen.Crashes(projectId = uiState.selectedProjectId))
+            MainSection.ISSUES -> onNavigate(Screen.Issues(uiState.selectedProjectId))
+            MainSection.SETTINGS -> onNavigate(Screen.Settings)
+        }
+    }
 ) {
     var showNotificationsSheet by remember { mutableStateOf(false) }
 
@@ -158,55 +173,10 @@ internal fun DashboardScreenContent(
                 )
             },
             bottomBar = {
-                NavigationBar(
-                    containerColor = VibeDesignTokens.Color.SpacePanel,
-                    contentColor = VibeDesignTokens.Color.TextPrimary,
-                    tonalElevation = 0.dp,
-                    windowInsets = NavigationBarDefaults.windowInsets
-                ) {
-                    val navItemColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = VibeDesignTokens.Color.Cyan,
-                        selectedTextColor = VibeDesignTokens.Color.Cyan,
-                        indicatorColor = VibeDesignTokens.Color.Cyan.copy(alpha = 0.16f),
-                        unselectedIconColor = VibeDesignTokens.Color.TextMuted,
-                        unselectedTextColor = VibeDesignTokens.Color.TextMuted
-                    )
-                    NavigationBarItem(
-                        selected = true,
-                        onClick = {},
-                        icon = { Icon(Icons.Default.Dashboard, contentDescription = null) },
-                        label = { Text(stringResource(R.string.dashboard_nav_home), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navItemColors
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { onNavigate(Screen.Projects) },
-                        icon = { Icon(Icons.Default.Folder, contentDescription = null) },
-                        label = { Text(stringResource(R.string.dashboard_nav_my_apps), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navItemColors
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { onNavigate(Screen.Crashes(projectId = uiState.selectedProjectId)) },
-                        icon = { Icon(Icons.Default.BugReport, contentDescription = null) },
-                        label = { Text(stringResource(R.string.dashboard_nav_crashes), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navItemColors
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { onNavigate(Screen.Issues(uiState.selectedProjectId)) },
-                        icon = { Icon(Icons.Default.Warning, contentDescription = null) },
-                        label = { Text(stringResource(R.string.dashboard_nav_issues), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navItemColors
-                    )
-                    NavigationBarItem(
-                        selected = false,
-                        onClick = { onNavigate(Screen.Settings) },
-                        icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                        label = { Text(stringResource(R.string.dashboard_nav_settings), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        colors = navItemColors
-                    )
-                }
+                MainBottomBar(
+                    current = MainSection.HOME,
+                    onSelect = onNavigateToSection
+                )
             }
         ) { innerPadding ->
             if (uiState.isLoading) {
