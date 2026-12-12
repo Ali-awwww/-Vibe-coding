@@ -29,7 +29,7 @@ service cloud.firestore {
     function isValidUser(data, userId) {
       return data.userId == userId &&
              data.userId == request.auth.uid &&
-             data.email is string && data.email.size() >= 1 && data.email.size() <= 200 &&
+             data.email is string && data.email.size() >= 1 && data.email.size() <= 320 &&
              (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
              (!('organization' in data) || (data.organization is string && data.organization.size() <= 120)) &&
              (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
@@ -39,6 +39,8 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow get: if isOwner(userId);
+      // حذف الحساب من داخل التطبيق: صاحب الحساب وحده يحذف مستنده
+      allow delete: if isOwner(userId);
       allow create: if isOwner(userId) && isValidId(userId) && isValidUser(incoming(), userId);
       allow update: if isOwner(userId) && isValidUser(incoming(), userId) &&
                        incoming().userId == existing().userId &&
@@ -52,8 +54,8 @@ service cloud.firestore {
     function isValidProject(data, userId, projectId) {
       return data.id == projectId &&
              isValidId(data.id) &&
-             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
-             (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 5000)) &&
              data.ownerId == userId &&
              data.dataRetentionDays is int && data.dataRetentionDays >= 1 && data.dataRetentionDays <= 3650 &&
              data.piiScrubbingEnabled is bool &&
@@ -71,7 +73,7 @@ service cloud.firestore {
       return data.id == applicationId &&
              isValidId(data.id) &&
              data.projectId == projectId &&
-             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
              (!('platform' in data) || (data.platform is string && data.platform.size() <= 50)) &&
              (!('packageName' in data) || (data.packageName is string && data.packageName.size() <= 200)) &&
              data.ownerId == userId &&
@@ -82,8 +84,8 @@ service cloud.firestore {
       return data.id == crashId &&
              isValidId(data.id) &&
              data.projectId == projectId &&
-             data.applicationId is string && data.applicationId.size() >= 1 && data.applicationId.size() <= 128 &&
-             data.exceptionType is string && data.exceptionType.size() >= 1 && data.exceptionType.size() <= 200 &&
+             data.applicationId is string && data.applicationId.size() <= 128 &&
+             data.exceptionType is string && data.exceptionType.size() >= 1 && data.exceptionType.size() <= 500 &&
              data.userId == userId &&
              data.isResolved is bool &&
              isEpochMillis(data.timestamp);
@@ -94,7 +96,7 @@ service cloud.firestore {
              isValidId(data.id) &&
              data.projectId == projectId &&
              data.ownerId == userId &&
-             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
              data.fingerprint is string && data.fingerprint.size() >= 1 && data.fingerprint.size() <= 256 &&
              data.status is string &&
              isEpochMillis(data.firstSeen) &&
@@ -104,8 +106,8 @@ service cloud.firestore {
     function isValidDiagnosis(data, crashId) {
       return data.crashId == crashId &&
              isValidId(data.crashId) &&
-             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 5000 &&
-             data.rootCause is string && data.rootCause.size() >= 1 && data.rootCause.size() <= 5000 &&
+             data.summary is string && data.summary.size() <= 20000 &&
+             data.rootCause is string && data.rootCause.size() <= 20000 &&
              data.certainty is string &&
              isEpochMillis(data.createdAt);
     }
@@ -115,7 +117,7 @@ service cloud.firestore {
              isValidId(data.id) &&
              data.crashId is string && isValidId(data.crashId) &&
              data.suggestedCode is string && data.suggestedCode.size() >= 1 && data.suggestedCode.size() <= 100000 &&
-             data.explanation is string && data.explanation.size() <= 10000 &&
+             data.explanation is string && data.explanation.size() <= 50000 &&
              data.status is string &&
              isEpochMillis(data.createdAt);
     }
@@ -124,7 +126,7 @@ service cloud.firestore {
       return data.id == integrationId &&
              isValidId(data.id) &&
              data.projectId == projectId &&
-             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
              data.type is string &&
              isEpochMillis(data.createdAt);
     }
@@ -229,20 +231,22 @@ service cloud.firestore {
       return data.id == logId &&
              isValidId(data.id) &&
              data.userId == userId &&
-             data.action is string && data.action.size() >= 1 && data.action.size() <= 100 &&
-             (!('details' in data) || (data.details is string && data.details.size() <= 2000)) &&
+             data.action is string && data.action.size() >= 1 && data.action.size() <= 200 &&
+             (!('details' in data) || (data.details is string && data.details.size() <= 10000)) &&
              isEpochOrServerTime(data.timestamp);
     }
 
     match /users/{userId}/audit_logs/{logId} {
       allow list, get: if isOwner(userId);
       allow create: if isOwner(userId) && isValidId(logId) && isValidAuditLog(incoming(), userId, logId);
+      // لا تعديل أبداً (سجل ثابت)، والحذف لصاحبه فقط حتى يكتمل حذف الحساب
+      allow delete: if isOwner(userId);
     }
 
     function isValidNotification(data, notificationId) {
       return data.id == notificationId &&
              isValidId(data.id) &&
-             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 500 &&
              data.isRead is bool &&
              isEpochMillis(data.timestamp);
     }
@@ -258,26 +262,10 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------
-    // 5. AI PROVIDERS (BYOK)
+    // 5. AI PROVIDERS (BYOK): local only, by design
     // ---------------------------------------------------------
-    function isValidAIProvider(data, userId, providerId) {
-      return data.id == providerId &&
-             isValidId(data.id) &&
-             data.userId == userId &&
-             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
-             data.type is string &&
-             isEpochMillis(data.createdAt);
-    }
-
-    match /users/{userId}/ai_providers/{providerId} {
-      allow list, get: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidId(providerId) && isValidAIProvider(incoming(), userId, providerId);
-      allow update: if isOwner(userId) && isValidAIProvider(incoming(), userId, providerId) &&
-                       incoming().id == existing().id &&
-                       incoming().userId == existing().userId &&
-                       incoming().createdAt == existing().createdAt;
-      allow delete: if isOwner(userId);
-    }
+    // مفاتيح مزودي الذكاء مشفرة على الجهاز ولا تُرفع إلى السحابة أبداً،
+    // لذلك لا توجد قاعدة سماح لمجموعة ai_providers: الرفض الافتراضي يغطيها.
 
     // ---------------------------------------------------------
     // 6. MODEL TEAMS, EXECUTIONS & USAGE RECORDS
@@ -286,7 +274,7 @@ service cloud.firestore {
       return data.id == teamId &&
              isValidId(data.id) &&
              data.ownerId == userId &&
-             data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 200 &&
              isEpochMillis(data.createdAt) &&
              isEpochMillis(data.updatedAt);
     }
@@ -296,7 +284,7 @@ service cloud.firestore {
              isValidId(data.id) &&
              data.teamId is string && data.teamId.size() >= 1 && data.teamId.size() <= 128 &&
              data.userId == userId &&
-             data.prompt is string && data.prompt.size() <= 20000 &&
+             data.prompt is string && data.prompt.size() <= 100000 &&
              data.status is string &&
              isEpochMillis(data.startedAt);
     }

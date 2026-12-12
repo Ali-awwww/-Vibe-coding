@@ -1,0 +1,12 @@
+rules_version = '2';
+// التطبيق لا يستخدم Firebase Storage أصلاً (لا رفع ملفات في الكود)،
+// لذلك الرفض الكامل هو الوضع الصحيح: إن وُجدت حاوية تخزين في المشروع
+// فلن يستطيع أحد القراءة أو الكتابة منها. انشر هذا الملف فقط إن كانت
+// الحاوية موجودة فعلاً في وحدة تحكم Firebase.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
