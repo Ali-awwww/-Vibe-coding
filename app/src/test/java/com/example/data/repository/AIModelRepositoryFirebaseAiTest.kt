@@ -673,9 +673,12 @@ class AIModelRepositoryFirebaseAiTest {
                     FirebaseAiGenerationOutput("pong")
                 } else {
                     generationCount += 1
+                    // Deterministic timeout: awaitCancellation never completes,
+                    // so the 1ms timeout always fires. A delay(50) here raced
+                    // Robolectric's virtual clock and could complete first,
+                    // turning the simulated paid timeout into a success.
                     kotlinx.coroutines.withTimeout(1L) {
-                        kotlinx.coroutines.delay(50L)
-                        FirebaseAiGenerationOutput("should not complete")
+                        kotlinx.coroutines.awaitCancellation()
                     }
                 }
             }

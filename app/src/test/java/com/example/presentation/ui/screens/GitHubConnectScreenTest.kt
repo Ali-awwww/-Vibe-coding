@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.example.R
@@ -42,8 +43,10 @@ class GitHubConnectScreenTest {
         }
         composeRule.waitForIdle()
         composeRule.onNodeWithText(appContext().getString(R.string.github_connect_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(appContext().getString(R.string.github_token_permissions)).assertIsDisplayed()
-        composeRule.onNodeWithText(appContext().getString(R.string.github_token_storage_notice)).assertIsDisplayed()
+        // بطاقة الخطوات وزر إنشاء المفتاح صارا قبل الحقل، فصارت ملاحظتا
+        // الصلاحيات والحفظ تحت الطية في الشاشات القصيرة: مرّر إليهما أولاً.
+        composeRule.onNodeWithText(appContext().getString(R.string.github_token_permissions)).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(appContext().getString(R.string.github_token_storage_notice)).performScrollTo().assertIsDisplayed()
         assertTrue(composeRule.onAllNodesWithText("OAuth Login").fetchSemanticsNodes().isEmpty())
         assertTrue(composeRule.onAllNodesWithText("repo, workflow").fetchSemanticsNodes().isEmpty())
     }
@@ -65,8 +68,10 @@ class GitHubConnectScreenTest {
             CrashIntelligenceTheme(darkTheme = true) { GitHubLoginCard(isLoading = false, errorResId = null, onConnectToken = { submittedToken = it }) }
         }
         composeRule.waitForIdle()
-        composeRule.onNodeWithTag("github_token_field").performTextInput("  github_pat_test_token  ")
-        composeRule.onNodeWithTag("github_token_submit").performClick()
+        composeRule.onNodeWithTag("github_token_field").performScrollTo().performTextInput("  github_pat_test_token  ")
+        // زر الربط تحت الطية بعد بطاقة الخطوات: مرّر إليه قبل الضغط،
+        // وإلا وقعت الضغطة خارج الشاشة ولم يُستدعَ الربط أصلاً.
+        composeRule.onNodeWithTag("github_token_submit").performScrollTo().performClick()
         composeRule.waitForIdle()
         assertEquals("github_pat_test_token", submittedToken)
     }

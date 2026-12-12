@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -246,8 +247,12 @@ fun IssuesScreen(
                 uiState.issues.isEmpty() &&
                 uiState.error == IssuesViewModel.ERROR_SYNC
             ) {
+                // قابلة للتمرير: بطاقة الخطأ والترويسة والشريط السفلي
+                // قد تترك مساحة أقصر من البطاقة في الشاشات القصيرة أو
+                // مع خط كبير، فلا تُقصّ الرسالة دون وسيلة للوصول إليها.
                 Box(
-                    modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                        .verticalScroll(rememberScrollState()).padding(16.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Card(
@@ -257,7 +262,7 @@ fun IssuesScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.32f))
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
@@ -265,7 +270,7 @@ fun IssuesScreen(
                                 Icons.Default.CloudOff,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(36.dp)
+                                modifier = Modifier.size(28.dp)
                             )
                             Text(
                                 stringResource(R.string.issues_sync_empty_description),

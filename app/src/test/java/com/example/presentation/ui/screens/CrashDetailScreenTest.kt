@@ -85,7 +85,7 @@ class CrashDetailScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("جاء من: Sentry").assertIsDisplayed()
+        composeRule.onNodeWithText("جاء من: سنتري").assertIsDisplayed()
         composeRule.runOnIdle { displayedCrash.value = legacyCrash }
         composeRule.waitForIdle()
         composeRule.onNodeWithText("لا نعرف من أين جاء").assertIsDisplayed()
@@ -546,7 +546,7 @@ class CrashDetailScreenTest {
 
         composeRule.onNodeWithText("قرأنا جزءاً من السجل").assertIsDisplayed()
         composeRule.onNodeWithText(
-            "Some frames remain unresolved; the original trace is preserved below."
+            "بقيت أسطر غير واضحة، والسجل الأصلي محفوظ في الأسفل."
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Some application frames could not be resolved.").assertDoesNotExist()
     }

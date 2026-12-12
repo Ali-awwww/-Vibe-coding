@@ -93,7 +93,9 @@ class DashboardScreenTest {
 
         composeRule.onNodeWithTag("dashboard_sync_badge")
             .assertIsDisplayed()
-            .assertTextContains("FIREBASE CONFIGURED • SYNC UNVERIFIED")
+            .assertTextContains("السحابة مربوطة، المزامنة غير مؤكدة")
+        composeRule.onNodeWithText("السحابة جاهزة").assertDoesNotExist()
+        composeRule.onNodeWithText("تمت المزامنة").assertDoesNotExist()
         composeRule.onNodeWithText("FIREBASE SYNC").assertDoesNotExist()
         composeRule.onNodeWithText("أهلاً، بك").assertExists()
         composeRule.onNodeWithText("تطبيقاتك في مكان واحد").assertExists()
@@ -162,7 +164,7 @@ class DashboardScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText(
-            "The selected project is no longer available. Choose another project or show all projects."
+            "هذا المشروع لم يعد متاحاً، اختر غيره أو اعرض الكل."
         ).assertExists()
         composeRule.onNodeWithTag("dashboard_kpi_projects").assertDoesNotExist()
         composeRule.onNodeWithTag("dashboard_empty_issues_card").assertDoesNotExist()
@@ -218,7 +220,8 @@ class DashboardScreenTest {
 
         composeRule.onNodeWithTag("dashboard_sync_badge")
             .assertIsDisplayed()
-            .assertTextContains("LOCAL CACHE • CLOUD UNCONFIGURED")
+            .assertTextContains("يعمل على جهازك")
+        composeRule.onNodeWithText("السحابة مربوطة، المزامنة غير مؤكدة").assertDoesNotExist()
 
         composeRule.onNodeWithTag("dashboard_lazy_column")
             .performScrollToNode(hasTestTag("dashboard_error_card"))
@@ -291,7 +294,8 @@ class DashboardScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("dashboard_notification_action_error").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Dismiss notification error").performClick()
+        composeRule.onNodeWithText("تعذر تحديث الإشعارات، تحقق من اتصالك وحاول مجدداً.").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("إغلاق رسالة خطأ الإشعارات").performClick()
         assertEquals(1, dismissErrorCalls)
 
         composeRule.onNodeWithTag("dashboard_clear_notifications").performClick()

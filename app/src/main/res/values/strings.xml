@@ -86,7 +86,7 @@
     <string name="dashboard_mark_all_read">قراءة الكل</string>
     <string name="dashboard_clear_notifications">مسح</string>
     <string name="dashboard_notification_action_failed">تعذر تحديث الإشعارات، تحقق من اتصالك وحاول مجدداً.</string>
-    <string name="dashboard_dismiss_notification_error">إغلاق</string>
+    <string name="dashboard_dismiss_notification_error">إغلاق رسالة خطأ الإشعارات</string>
     <string name="dashboard_confirm_clear_title">مسح الإشعارات؟</string>
     <string name="dashboard_confirm_clear_message">ستختفي إشعاراتك نهائياً.</string>
     <string name="dashboard_confirm_clear">مسح</string>
@@ -97,7 +97,7 @@
     <string name="dashboard_error_load">تعذر التحميل، تحقق من اتصالك وحاول مجدداً.</string>
     <string name="dashboard_error_project_unavailable">هذا المشروع لم يعد متاحاً، اختر غيره أو اعرض الكل.</string>
     <string name="dashboard_show_all_projects">عرض كل المشاريع</string>
-    <string name="dashboard_firebase_configured_sync_unverified">السحابة جاهزة</string>
+    <string name="dashboard_firebase_configured_sync_unverified">السحابة مربوطة، المزامنة غير مؤكدة</string>
     <string name="dashboard_local_cache_cloud_unconfigured">يعمل على جهازك</string>
     <string name="dashboard_greeting">أهلاً، %1$s</string>
     <string name="dashboard_account_label">بك</string>

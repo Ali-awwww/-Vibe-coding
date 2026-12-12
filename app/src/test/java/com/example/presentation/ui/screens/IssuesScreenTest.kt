@@ -93,20 +93,30 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
+        // الشريط السفلي الثابت وترويسة النطاق قلّصا ارتفاع القائمة،
+        // فبطاقة المشكلة الواحدة أطول من الجزء المرئي: مرّر لكل عنصر
+        // قبل التأكد منه بدل افتراض ظهور البطاقتين معاً.
         composeRule.onNodeWithText("Alpha issue").assertIsDisplayed()
-        composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
         composeRule.onNodeWithText("التطبيق: Alpha").assertIsDisplayed()
-        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("سنتري"))
         composeRule.onNodeWithText("سنتري").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Beta issue"))
+        composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
+        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("باغسناغ"))
         composeRule.onNodeWithText("باغسناغ").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("اختيار التطبيق").performClick()
         composeRule.onNodeWithTag("issues_scope_project_p2").performClick()
         composeRule.waitForIdle()
 
+        // موضع التمرير السابق قد يبقى بعد تصفية القائمة لبطاقة واحدة،
+        // فنمرّر لاسم التطبيق (أعلى العنوان في البطاقة) أولاً.
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("التطبيق: Beta"))
+        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
         composeRule.onNodeWithText("Alpha issue").assertDoesNotExist()
-        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
         composeRule.onNodeWithText("التطبيق: Alpha").assertDoesNotExist()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("باغسناغ"))
         composeRule.onNodeWithText("باغسناغ").assertIsDisplayed()
         composeRule.onNodeWithText("سنتري").assertDoesNotExist()
     }
@@ -440,11 +450,13 @@ class IssuesScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("issues_error_card").assertIsDisplayed()
-        composeRule.onNodeWithTag("issues_sync_empty_state").assertIsDisplayed()
+        // بطاقة الخطأ وترويسة النطاق والشريط السفلي تترك مساحة قصيرة،
+        // فبطاقة الحالة تحت الطية جزئياً: مرّر إليها وإلى نصها.
+        composeRule.onNodeWithTag("issues_sync_empty_state").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithTag("issues_empty_state").assertDoesNotExist()
         composeRule.onNodeWithText(
             "تعذّر التحديث ولا مشكلات محفوظة لعرضها، تحقق من اتصالك وحاول مجدداً."
-        ).assertIsDisplayed()
+        ).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -535,6 +547,8 @@ class IssuesScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithText("Alpha duplicate ID").assertIsDisplayed()
+        // البطاقة الثانية تحت الطية بعد الشريط السفلي الثابت.
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Beta duplicate ID"))
         composeRule.onNodeWithText("Beta duplicate ID").assertIsDisplayed()
     }
 

@@ -128,7 +128,7 @@ class CrashDetailArabicLocalizationTest {
 
         composeRule.onNodeWithText("قرأنا جزءاً من السجل").assertIsDisplayed()
         composeRule.onNodeWithText(
-            "لا تزال بعض الإطارات دون فك رموز؛ وقد احتُفظ بتتبعها الأصلي أدناه."
+            "بقيت أسطر غير واضحة، والسجل الأصلي محفوظ في الأسفل."
         ).assertIsDisplayed()
         composeRule.onNodeWithText("Some application frames could not be resolved.").assertDoesNotExist()
     }

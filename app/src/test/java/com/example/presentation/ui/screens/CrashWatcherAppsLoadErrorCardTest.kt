@@ -35,9 +35,9 @@ class CrashWatcherAppsLoadErrorCardTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("تعذر تحميل التطبيقات المثبتة. تحقق من صلاحيات الوصول إلى التطبيقات ثم أعد المحاولة.")
+        composeRule.onNodeWithText("لم نستطع جلب تطبيقاتك. حاول مرة أخرى.")
             .assertIsDisplayed()
-        composeRule.onNodeWithText("إعادة المحاولة").assertIsDisplayed()
+        composeRule.onNodeWithText("حاول مجدداً").assertIsDisplayed()
     }
 
     @Test

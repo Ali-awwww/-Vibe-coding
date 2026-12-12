@@ -76,7 +76,7 @@ class AIModelsViewModelTest {
 
         viewModel.addProvider("OpenRouter", AIProviderType.OPEN_ROUTER, "sk-test")
         advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.error.orEmpty().contains("تسجيل الدخول"))
+        assertTrue(viewModel.uiState.value.error.orEmpty().contains("سجّل الدخول"))
     }
 
     @Test
