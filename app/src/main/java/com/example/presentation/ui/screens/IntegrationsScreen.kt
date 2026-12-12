@@ -25,6 +25,7 @@ import com.example.R
 import com.example.di.DependencyProvider
 import com.example.domain.model.*
 import com.example.presentation.navigation.Screen
+import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.viewmodel.IntegrationsUiState
 import com.example.presentation.viewmodel.IntegrationsViewModel
 import com.example.util.SecurityUtils
@@ -78,6 +79,7 @@ fun IntegrationsContent(
     onResultShown: () -> Unit
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var integrationPendingDeletion by remember { mutableStateOf<Integration?>(null) }
     var testWebhookIntegration by remember { mutableStateOf<Integration?>(null) }
 
     val snackbarHostState = remember { SnackbarHostState() }
@@ -195,7 +197,7 @@ fun IntegrationsContent(
                             SecureIntegrationCard(
                                 integration = integration,
                                 canManage = canManage,
-                                onDelete = { onDeleteIntegration(integration.id) },
+                                onDelete = { integrationPendingDeletion = integration },
                                 onTestWebhook = { testWebhookIntegration = integration }
                             )
                         }
@@ -211,6 +213,19 @@ fun IntegrationsContent(
                     onAddIntegration(name, type, config)
                     showAddDialog = false
                 }
+            )
+        }
+
+        integrationPendingDeletion?.let { integration ->
+            ConfirmActionDialog(
+                title = stringResource(R.string.integrations_delete_confirm_title),
+                body = stringResource(R.string.integrations_delete_confirm_body, integration.name),
+                confirmLabel = stringResource(R.string.integrations_delete_confirm_button),
+                onConfirm = {
+                    integrationPendingDeletion = null
+                    onDeleteIntegration(integration.id)
+                },
+                onDismiss = { integrationPendingDeletion = null }
             )
         }
 

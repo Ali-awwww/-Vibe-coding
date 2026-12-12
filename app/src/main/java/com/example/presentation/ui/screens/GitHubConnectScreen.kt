@@ -32,6 +32,7 @@ import com.example.R
 import com.example.domain.model.GitHubConnection
 import com.example.domain.model.GitHubRepo
 import com.example.domain.model.RepositoryMapping
+import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.viewmodel.GitHubViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -197,8 +198,21 @@ fun GitHubLoginCard(
         }
         errorResId?.let { GitHubErrorNotice(it) }
         if (onForgetToken != null) {
-            TextButton(onClick = onForgetToken, enabled = !isLoading) {
+            var showForgetConfirm by remember { mutableStateOf(false) }
+            TextButton(onClick = { showForgetConfirm = true }, enabled = !isLoading) {
                 Text(stringResource(R.string.github_forget_token))
+            }
+            if (showForgetConfirm) {
+                ConfirmActionDialog(
+                    title = stringResource(R.string.github_forget_confirm_title),
+                    body = stringResource(R.string.github_forget_confirm_body),
+                    confirmLabel = stringResource(R.string.github_forget_confirm_button),
+                    onConfirm = {
+                        showForgetConfirm = false
+                        onForgetToken()
+                    },
+                    onDismiss = { showForgetConfirm = false }
+                )
             }
         }
     }
@@ -206,6 +220,7 @@ fun GitHubLoginCard(
 
 @Composable
 fun GitHubStatusCard(connection: GitHubConnection, isLoading: Boolean, onDisconnect: () -> Unit) {
+    var showDisconnectConfirm by remember { mutableStateOf(false) }
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             AsyncImage(model = connection.avatarUrl, contentDescription = null, modifier = Modifier.size(48.dp).clip(MaterialTheme.shapes.small))
@@ -214,10 +229,22 @@ fun GitHubStatusCard(connection: GitHubConnection, isLoading: Boolean, onDisconn
                 Text(connection.username, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.github_connected_as, connection.username), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
-            IconButton(onClick = onDisconnect, enabled = !isLoading, modifier = Modifier.testTag("github_disconnect_button")) {
+            IconButton(onClick = { showDisconnectConfirm = true }, enabled = !isLoading, modifier = Modifier.testTag("github_disconnect_button")) {
                 Icon(Icons.Default.Logout, contentDescription = stringResource(R.string.github_disconnect), tint = MaterialTheme.colorScheme.error)
             }
         }
+    }
+    if (showDisconnectConfirm) {
+        ConfirmActionDialog(
+            title = stringResource(R.string.github_disconnect_confirm_title),
+            body = stringResource(R.string.github_disconnect_confirm_body),
+            confirmLabel = stringResource(R.string.github_disconnect_confirm_button),
+            onConfirm = {
+                showDisconnectConfirm = false
+                onDisconnect()
+            },
+            onDismiss = { showDisconnectConfirm = false }
+        )
     }
 }
 

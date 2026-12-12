@@ -1131,4 +1131,17 @@
     <string name="integrations_test_payload">الرسالة التجريبية</string>
     <string name="integrations_test_signature">التوقيع المرافق لها</string>
     <string name="integrations_test_confirm">تحقق</string>
+    <string name="confirm_action_cancel">إلغاء</string>
+    <string name="integrations_delete_confirm_title">حذف ربط الخدمة؟</string>
+    <string name="integrations_delete_confirm_body">سيُحذف ربط «%1$s» ولن تصل تقارير أعطال جديدة منه. لا يمكن التراجع، وستحتاج ربطه من جديد إن أردته.</string>
+    <string name="integrations_delete_confirm_button">نعم، احذف الربط</string>
+    <string name="debug_symbols_delete_confirm_title">حذف ملف الترجمة؟</string>
+    <string name="debug_symbols_delete_confirm_body">سيُحذف ملف «%1$s» نهائياً، وستظهر أعطال نسخته بأسماء مخفية حتى تضيفه من جديد. لا يمكن التراجع.</string>
+    <string name="debug_symbols_delete_confirm_button">نعم، احذف الملف</string>
+    <string name="github_disconnect_confirm_title">قطع ربط GitHub؟</string>
+    <string name="github_disconnect_confirm_body">سيُحذف مفتاح GitHub المحفوظ من هذا الجهاز، ولن تستطيع ربط مستودعاتك حتى تربطه من جديد. مستودعاتك على GitHub لن تُمس.</string>
+    <string name="github_disconnect_confirm_button">نعم، اقطع الربط</string>
+    <string name="github_forget_confirm_title">حذف المفتاح المحفوظ؟</string>
+    <string name="github_forget_confirm_body">سيُحذف مفتاح GitHub المحفوظ من هذا الجهاز نهائياً، وستحتاج مفتاحاً جديداً إن أردت الربط من جديد. مستودعاتك على GitHub لن تُمس.</string>
+    <string name="github_forget_confirm_button">نعم، احذف المفتاح</string>
 </resources>

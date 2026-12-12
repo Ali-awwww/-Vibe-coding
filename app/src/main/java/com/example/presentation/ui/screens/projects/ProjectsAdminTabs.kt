@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.example.domain.model.AccessControl
 import com.example.domain.model.ProjectMember
 import com.example.domain.model.Role
+import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.ui.screens.dashboard.DashboardPanel
 import com.example.presentation.ui.screens.dashboard.DashboardSectionHeader
 import com.example.presentation.viewmodel.ProjectsUiState
@@ -38,6 +39,7 @@ internal fun TeamMembersTab(
     onRemoveMember: (ProjectMember) -> Unit
 ) {
     val canManage = AccessControl.canManageMembers(uiState.userRoleInSelectedProject)
+    var memberPendingRemoval by remember { mutableStateOf<ProjectMember?>(null) }
 
     Column(
         modifier = Modifier
@@ -190,7 +192,7 @@ internal fun TeamMembersTab(
                                             DropdownMenuItem(
                                                 text = { Text("إزالة من الفريق", color = VibeDesignTokens.Color.Error) },
                                                 onClick = {
-                                                    onRemoveMember(member)
+                                                    memberPendingRemoval = member
                                                     showMenu = false
                                                 }
                                             )
@@ -204,6 +206,19 @@ internal fun TeamMembersTab(
             }
         }
     }
+
+    memberPendingRemoval?.let { member ->
+        ConfirmActionDialog(
+            title = "إزالة العضو من المشروع؟",
+            body = "سيفقد «${member.displayName.ifBlank { member.userEmail }}» الوصول إلى هذا المشروع. تستطيع إضافته من جديد لاحقاً.",
+            confirmLabel = "نعم، أزله",
+            onConfirm = {
+                memberPendingRemoval = null
+                onRemoveMember(member)
+            },
+            onDismiss = { memberPendingRemoval = null }
+        )
+    }
 }
 
 @Composable
@@ -216,6 +231,7 @@ internal fun SecurityAndRetentionTab(
     val project = uiState.selectedProject
     val canManage = AccessControl.canManageProject(uiState.userRoleInSelectedProject)
     val canDelete = AccessControl.canDeleteProject(uiState.userRoleInSelectedProject)
+    var showPurgeConfirm by remember { mutableStateOf(false) }
 
     if (project == null) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -265,7 +281,7 @@ internal fun SecurityAndRetentionTab(
 
                 if (canManage) {
                     FilledTonalButton(
-                        onClick = onPurgeData,
+                        onClick = { showPurgeConfirm = true },
                         modifier = Modifier
                             .fillMaxWidth()
                             .minimumInteractiveComponentSize()
@@ -361,6 +377,19 @@ internal fun SecurityAndRetentionTab(
                 }
             }
         }
+    }
+
+    if (showPurgeConfirm) {
+        ConfirmActionDialog(
+            title = "حذف التقارير القديمة؟",
+            body = "ستُحذف تقارير الأعطال الأقدم من ${project.dataRetentionDays} يوم نهائياً، ولا يمكن التراجع.",
+            confirmLabel = "نعم، احذفها",
+            onConfirm = {
+                showPurgeConfirm = false
+                onPurgeData()
+            },
+            onDismiss = { showPurgeConfirm = false }
+        )
     }
 }
 

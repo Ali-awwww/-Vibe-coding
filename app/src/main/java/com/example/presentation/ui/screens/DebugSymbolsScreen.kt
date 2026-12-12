@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.*
+import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.viewmodel.DebugSymbolsViewModel
 import java.text.SimpleDateFormat
 import java.util.*
@@ -42,6 +43,7 @@ import java.util.*
 fun DebugSymbolsScreen(projectId: String, navController: NavController, viewModel: DebugSymbolsViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showUploadDialog by remember { mutableStateOf(false) }
+    var filePendingDeletion by remember { mutableStateOf<DebugSymbolFile?>(null) }
 
     Scaffold(
         topBar = {
@@ -94,11 +96,24 @@ fun DebugSymbolsScreen(projectId: String, navController: NavController, viewMode
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
                     items(uiState.files, key = { it.id }) { file ->
-                        DebugSymbolItem(file = file, onDelete = { viewModel.deleteFile(file.id) })
+                        DebugSymbolItem(file = file, onDelete = { filePendingDeletion = file })
                     }
                 }
             }
         }
+    }
+
+    filePendingDeletion?.let { file ->
+        ConfirmActionDialog(
+            title = stringResource(R.string.debug_symbols_delete_confirm_title),
+            body = stringResource(R.string.debug_symbols_delete_confirm_body, file.fileName),
+            confirmLabel = stringResource(R.string.debug_symbols_delete_confirm_button),
+            onConfirm = {
+                filePendingDeletion = null
+                viewModel.deleteFile(file.id)
+            },
+            onDismiss = { filePendingDeletion = null }
+        )
     }
 
     if (showUploadDialog) {

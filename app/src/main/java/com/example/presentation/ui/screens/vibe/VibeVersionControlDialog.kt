@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.domain.model.*
+import com.example.presentation.ui.components.ConfirmActionDialog
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -382,6 +383,7 @@ private fun BranchesTab(
     onDeleteBranch: (String) -> Unit
 ) {
     var showCreateForm by remember { mutableStateOf(false) }
+    var branchPendingDeletion by remember { mutableStateOf<String?>(null) }
     var newBranchName by remember { mutableStateOf("") }
     var checkoutImmediately by remember { mutableStateOf(true) }
 
@@ -486,7 +488,7 @@ private fun BranchesTab(
 
                             if (!branch.isDefault && !isCurrent) {
                                 IconButton(
-                                    onClick = { onDeleteBranch(branch.name) },
+                                    onClick = { branchPendingDeletion = branch.name },
                                     modifier = Modifier.size(32.dp)
                                 ) {
                                     Icon(Icons.Default.Delete, "حذف الفرع", tint = Color(0xFFD32F2F), modifier = Modifier.size(18.dp))
@@ -497,6 +499,19 @@ private fun BranchesTab(
                 }
             }
         }
+    }
+
+    branchPendingDeletion?.let { branchName ->
+        ConfirmActionDialog(
+            title = "حذف الفرع؟",
+            body = "سيُحذف فرع «$branchName» نهائياً، ولا يمكن التراجع.",
+            confirmLabel = "نعم، احذف الفرع",
+            onConfirm = {
+                branchPendingDeletion = null
+                onDeleteBranch(branchName)
+            },
+            onDismiss = { branchPendingDeletion = null }
+        )
     }
 }
 
@@ -767,6 +782,7 @@ private fun CheckpointsTab(
     onDelete: (String) -> Unit
 ) {
     var showCreateForm by remember { mutableStateOf(false) }
+    var checkpointPendingDeletion by remember { mutableStateOf<WorkspaceCheckpoint?>(null) }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
 
@@ -857,7 +873,7 @@ private fun CheckpointsTab(
                                     Spacer(Modifier.width(4.dp))
                                     Text("استعادة", style = MaterialTheme.typography.labelSmall)
                                 }
-                                IconButton(onClick = { onDelete(cp.id) }, modifier = Modifier.size(28.dp)) {
+                                IconButton(onClick = { checkpointPendingDeletion = cp }, modifier = Modifier.size(28.dp)) {
                                     Icon(Icons.Default.Delete, "حذف النسخة", tint = Color(0xFFD32F2F), modifier = Modifier.size(16.dp))
                                 }
                             }
@@ -866,5 +882,18 @@ private fun CheckpointsTab(
                 }
             }
         }
+    }
+
+    checkpointPendingDeletion?.let { checkpoint ->
+        ConfirmActionDialog(
+            title = "حذف النسخة المحفوظة؟",
+            body = "ستُحذف نسخة «${checkpoint.title}» نهائياً ولن تستطيع الرجوع إليها. لا يمكن التراجع.",
+            confirmLabel = "نعم، احذف النسخة",
+            onConfirm = {
+                checkpointPendingDeletion = null
+                onDelete(checkpoint.id)
+            },
+            onDismiss = { checkpointPendingDeletion = null }
+        )
     }
 }

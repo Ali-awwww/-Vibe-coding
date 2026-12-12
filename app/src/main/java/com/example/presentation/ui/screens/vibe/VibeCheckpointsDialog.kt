@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.example.domain.model.WorkspaceCheckpoint
+import com.example.presentation.ui.components.ConfirmActionDialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -36,6 +37,7 @@ fun VibeCheckpointsDialog(
     var newTitle by remember { mutableStateOf("") }
     var newDescription by remember { mutableStateOf("") }
     var confirmRevertId by remember { mutableStateOf<String?>(null) }
+    var checkpointPendingDeletion by remember { mutableStateOf<WorkspaceCheckpoint?>(null) }
 
     val dateFormat = remember { SimpleDateFormat("yyyy/MM/dd HH:mm:ss", Locale.getDefault()) }
 
@@ -185,7 +187,7 @@ fun VibeCheckpointsDialog(
 
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             IconButton(
-                                                onClick = { onDeleteCheckpoint(checkpoint.id) },
+                                                onClick = { checkpointPendingDeletion = checkpoint },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
                                                 Icon(Icons.Default.Delete, "حذف النسخة", tint = Color.Gray, modifier = Modifier.size(18.dp))
@@ -209,6 +211,19 @@ fun VibeCheckpointsDialog(
                 }
             }
         }
+    }
+
+    checkpointPendingDeletion?.let { checkpoint ->
+        ConfirmActionDialog(
+            title = "حذف النسخة المحفوظة؟",
+            body = "ستُحذف نسخة «${checkpoint.title}» نهائياً ولن تستطيع الرجوع إليها. لا يمكن التراجع.",
+            confirmLabel = "نعم، احذف النسخة",
+            onConfirm = {
+                checkpointPendingDeletion = null
+                onDeleteCheckpoint(checkpoint.id)
+            },
+            onDismiss = { checkpointPendingDeletion = null }
+        )
     }
 
     // Confirmation dialog before rollback
