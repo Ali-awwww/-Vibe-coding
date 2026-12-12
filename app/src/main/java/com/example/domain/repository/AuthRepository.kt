@@ -16,6 +16,14 @@ class FirebaseAuthNotConfiguredException(
     message: String = "Firebase Authentication is not configured in this build."
 ) : IllegalStateException(message)
 
+/**
+ * Thrown when account deletion needs a fresh sign-in first
+ * (Firebase requires a recent login for this sensitive operation).
+ */
+class ReauthenticationRequiredException(
+    message: String = "Sign in again before deleting the account."
+) : Exception(message)
+
 data class PasswordRecoveryCredentials(
     val oobCode: String? = null,
     val tokenHash: String? = null,
@@ -41,4 +49,11 @@ interface AuthRepository {
 
     suspend fun resetPassword(email: String, newPassword: String): Result<Unit>
     suspend fun signInWithGoogle(idToken: String): Result<Unit>
+
+    /**
+     * Permanently deletes the signed-in account and its cloud data, then signs out.
+     * Fails with [ReauthenticationRequiredException] when the session is too old.
+     */
+    suspend fun deleteAccount(): Result<Unit> =
+        Result.failure(UnsupportedOperationException("Account deletion is not implemented by this repository."))
 }

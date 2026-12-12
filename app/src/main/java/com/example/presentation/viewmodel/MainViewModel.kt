@@ -10,6 +10,7 @@ import com.example.domain.repository.AuthRepository
 import com.example.domain.repository.EmailConfirmationRequiredException
 import com.example.domain.repository.FirebaseAuthNotConfiguredException
 import com.example.domain.repository.PasswordRecoveryCredentials
+import com.example.domain.repository.ReauthenticationRequiredException
 import com.example.presentation.auth.PasswordRecoveryLinkResult
 import com.example.presentation.auth.isVerifiedEmailConfirmationLink
 import com.example.presentation.auth.parsePasswordRecoveryLink
@@ -92,6 +93,18 @@ data class AuthActionState(
     val errorMessage: AuthUiMessage? = null,
     val successMessage: AuthUiMessage? = null,
     val diagnostic: AuthDiagnosticInfo? = null
+)
+
+enum class DeleteAccountError {
+    /** Session too old: sign out, sign in again, then repeat the deletion. */
+    REAUTHENTICATION_REQUIRED,
+    NETWORK_UNAVAILABLE,
+    FAILED
+}
+
+data class DeleteAccountState(
+    val isDeleting: Boolean = false,
+    val error: DeleteAccountError? = null
 )
 
 class MainViewModel(
@@ -493,6 +506,42 @@ class MainViewModel(
                 )
                 onComplete(false)
             }
+        }
+    }
+
+    private val _deleteAccountState = MutableStateFlow(DeleteAccountState())
+    val deleteAccountState: StateFlow<DeleteAccountState> = _deleteAccountState.asStateFlow()
+
+    fun deleteAccount(onComplete: (Boolean) -> Unit = {}) {
+        if (_deleteAccountState.value.isDeleting) return
+        viewModelScope.launch {
+            _deleteAccountState.value = DeleteAccountState(isDeleting = true)
+            val result = authRepository.deleteAccount()
+            if (result.isSuccess) {
+                _deleteAccountState.value = DeleteAccountState()
+                onComplete(true)
+            } else {
+                val error = result.exceptionOrNull()
+                val causeChain = collectCauseChain(error)
+                _deleteAccountState.value = DeleteAccountState(
+                    isDeleting = false,
+                    error = when {
+                        causeChain.any { it is ReauthenticationRequiredException } ->
+                            DeleteAccountError.REAUTHENTICATION_REQUIRED
+                        causeChain.any {
+                            it is FirebaseNetworkException || it is IOException
+                        } -> DeleteAccountError.NETWORK_UNAVAILABLE
+                        else -> DeleteAccountError.FAILED
+                    }
+                )
+                onComplete(false)
+            }
+        }
+    }
+
+    fun clearDeleteAccountError() {
+        if (!_deleteAccountState.value.isDeleting) {
+            _deleteAccountState.value = DeleteAccountState()
         }
     }
 

@@ -9,14 +9,17 @@ import com.example.domain.repository.AuthRepository
 import com.example.domain.repository.EmailConfirmationRequiredException
 import com.example.domain.repository.FirebaseAuthNotConfiguredException
 import com.example.domain.repository.PasswordRecoveryCredentials
+import com.example.domain.repository.ReauthenticationRequiredException
 import com.example.util.OperationType
 import com.example.util.handleFirestoreError
 import com.example.util.recordCrashlyticsNonFatal
 import com.example.util.setCrashlyticsUserId
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.CollectionReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
@@ -252,6 +255,65 @@ class FirebaseAuthRepository(
         }
     }
 
+    override suspend fun deleteAccount(): Result<Unit> =
+        try {
+            val firebaseAuth = auth ?: throw FirebaseAuthNotConfiguredException()
+            val user = firebaseAuth.currentUser
+                ?: throw IllegalStateException("No signed-in account to delete.")
+
+            // Cloud data first, while the session can still authorize the deletes.
+            // If the auth delete then asks for a fresh sign-in, repeating the flow
+            // after signing in again finishes the job (data is already gone).
+            firestoreProvider()?.let { deleteUserData(it, user.uid) }
+
+            try {
+                user.delete().await()
+            } catch (recentLogin: FirebaseAuthRecentLoginRequiredException) {
+                throw ReauthenticationRequiredException()
+            }
+
+            setCrashlyticsUserId("")
+            runCatching {
+                withTimeoutOrNull(CREDENTIAL_STATE_CLEAR_TIMEOUT_MS) {
+                    credentialStateCleaner()
+                }
+            }
+            firebaseSignOutAction(firebaseAuth)
+            Result.success(Unit)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.e(TAG, "Account deletion failed", error)
+            recordCrashlyticsNonFatal(error, "Firebase account deletion failed")
+            Result.failure(error)
+        }
+
+    private suspend fun deleteUserData(fs: FirebaseFirestore, uid: String) {
+        val userRef = fs.collection("users").document(uid)
+        // Projects carry nested collections; clear those before the project docs.
+        val projects = userRef.collection("projects").get().await()
+        for (project in projects.documents) {
+            for (nested in PROJECT_SUBCOLLECTIONS) {
+                deleteCollection(project.reference.collection(nested))
+            }
+        }
+        for (name in USER_SUBCOLLECTIONS) {
+            deleteCollection(userRef.collection(name))
+        }
+        userRef.delete().await()
+    }
+
+    private suspend fun deleteCollection(collection: CollectionReference) {
+        while (true) {
+            val snapshot = collection.limit(DELETE_BATCH_SIZE).get().await()
+            if (snapshot.isEmpty) return
+            val batch = collection.firestore.batch()
+            snapshot.documents.forEach { batch.delete(it.reference) }
+            batch.commit().await()
+            if (snapshot.size() < DELETE_BATCH_SIZE) return
+        }
+    }
+
     private fun FirebaseUser.isSessionAuthorized(): Boolean {
         val usesPasswordProvider = providerData.any { it.providerId == "password" }
         return !usesPasswordProvider || isEmailVerified
@@ -328,5 +390,27 @@ class FirebaseAuthRepository(
     private companion object {
         const val TAG = "FirebaseAuthRepo"
         const val CREDENTIAL_STATE_CLEAR_TIMEOUT_MS = 2_000L
+        const val DELETE_BATCH_SIZE = 400L
+
+        /** Every collection stored directly under users/{uid}. */
+        val USER_SUBCOLLECTIONS = listOf(
+            "projects",
+            "model_teams",
+            "team_executions",
+            "team_usage_records",
+            "notifications",
+            "audit_logs"
+        )
+
+        /** Every collection stored under users/{uid}/projects/{projectId}. */
+        val PROJECT_SUBCOLLECTIONS = listOf(
+            "applications",
+            "crashes",
+            "issues",
+            "fix_suggestions",
+            "diagnoses",
+            "integrations",
+            "members"
+        )
     }
 }

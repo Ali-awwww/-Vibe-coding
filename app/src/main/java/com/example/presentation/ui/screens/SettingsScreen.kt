@@ -23,6 +23,7 @@ import com.example.presentation.ui.components.MainBottomBar
 import com.example.presentation.ui.components.MainSection
 import com.example.presentation.ui.components.UpdateSection
 import com.example.presentation.ui.components.navigateToMainSection
+import com.example.presentation.viewmodel.DeleteAccountError
 import com.example.presentation.viewmodel.MainViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -40,8 +41,11 @@ fun SettingsScreen(
     navController: NavController
 ) {
     val currentUser by viewModel.currentUser.collectAsState()
+    val deleteAccountState by viewModel.deleteAccountState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     var showSignOutDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    var deleteConfirmText by remember { mutableStateOf("") }
 
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
     val profileName = currentUser?.displayName?.takeIf(String::isNotBlank)
@@ -266,6 +270,64 @@ fun SettingsScreen(
                 Text("تسجيل الخروج")
             }
 
+            // Delete account (store requirement: in-app account deletion)
+            if (currentUser != null) {
+                Text(
+                    stringResource(R.string.settings_delete_account_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
+                )
+
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_delete_account_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        deleteAccountState.error?.let { error ->
+                            Text(
+                                text = stringResource(
+                                    when (error) {
+                                        DeleteAccountError.REAUTHENTICATION_REQUIRED ->
+                                            R.string.settings_delete_account_error_reauth
+                                        DeleteAccountError.NETWORK_UNAVAILABLE ->
+                                            R.string.settings_delete_account_error_network
+                                        DeleteAccountError.FAILED ->
+                                            R.string.settings_delete_account_error_failed
+                                    }
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.testTag("settings_delete_account_error")
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.clearDeleteAccountError()
+                                deleteConfirmText = ""
+                                showDeleteAccountDialog = true
+                            },
+                            enabled = !deleteAccountState.isDeleting,
+                            modifier = Modifier.fillMaxWidth().testTag("settings_delete_account_button"),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Icon(Icons.Default.DeleteForever, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.settings_delete_account_button))
+                        }
+                    }
+                }
+            }
+
             Text(
                 text = stringResource(
                     R.string.settings_app_version,
@@ -300,6 +362,69 @@ fun SettingsScreen(
                 },
                 dismissButton = {
                     TextButton(onClick = { showSignOutDialog = false }) { Text("إلغاء") }
+                }
+            )
+        }
+
+        // Delete account confirm dialog: typing the confirm word prevents accidents.
+        if (showDeleteAccountDialog) {
+            val confirmWord = stringResource(R.string.settings_delete_account_confirm_word)
+            AlertDialog(
+                onDismissRequest = {
+                    if (!deleteAccountState.isDeleting) showDeleteAccountDialog = false
+                },
+                title = { Text(stringResource(R.string.settings_delete_account_dialog_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.settings_delete_account_dialog_text))
+                        if (deleteAccountState.isDeleting) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                                Text(
+                                    stringResource(R.string.settings_delete_account_deleting),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                        } else {
+                            OutlinedTextField(
+                                value = deleteConfirmText,
+                                onValueChange = { deleteConfirmText = it },
+                                label = { Text(stringResource(R.string.settings_delete_account_confirm_hint)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                                    .testTag("settings_delete_account_confirm_field")
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            viewModel.deleteAccount { success ->
+                                showDeleteAccountDialog = false
+                                deleteConfirmText = ""
+                                // On success the auth-state observer leaves the
+                                // signed-in area; on failure the error shows in
+                                // the delete section.
+                                if (success) onSignOut()
+                            }
+                        },
+                        enabled = !deleteAccountState.isDeleting &&
+                            deleteConfirmText.trim() == confirmWord,
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                        modifier = Modifier.testTag("settings_delete_account_confirm_button")
+                    ) {
+                        Text(stringResource(R.string.settings_delete_account_confirm_button))
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = { showDeleteAccountDialog = false },
+                        enabled = !deleteAccountState.isDeleting
+                    ) { Text(stringResource(R.string.settings_delete_account_cancel)) }
                 }
             )
         }
