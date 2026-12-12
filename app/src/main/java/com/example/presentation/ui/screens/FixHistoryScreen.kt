@@ -25,6 +25,7 @@ import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.CrashVerificationRecord
 import com.example.domain.model.VerificationStatus
+import com.example.presentation.navigation.Screen
 import com.example.presentation.viewmodel.FixHistoryViewModel
 import com.example.ui.components.EngCard
 import com.example.ui.theme.JetBrainsMono
@@ -100,6 +101,23 @@ fun FixHistoryScreen(
                     bottom = VibeDesignTokens.Spacing.Large
                 )
             ) {
+                item {
+                    val scopeProjectName = uiState.projects
+                        .firstOrNull { it.id == (uiState.selectedProjectId ?: projectId) }?.name
+                    Text(
+                        text = if (scopeProjectName != null) {
+                            stringResource(R.string.fix_history_scope_project, scopeProjectName)
+                        } else if ((uiState.selectedProjectId ?: projectId) != null) {
+                            stringResource(R.string.fix_history_scope_project, "مشروع واحد")
+                        } else {
+                            stringResource(R.string.fix_history_scope_all)
+                        },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = VibeDesignTokens.Color.TextMuted,
+                        modifier = Modifier.testTag("fix_history_scope_label")
+                    )
+                }
                 item { VerificationRulesBanner() }
                 item {
                     StatusFilterRow(
@@ -117,7 +135,17 @@ fun FixHistoryScreen(
                 }
 
                 if (uiState.filteredVerifications.isEmpty()) {
-                    if (uiState.error == null) item { EmptyVerificationsView() }
+                    if (uiState.error == null) item {
+                        EmptyVerificationsView(
+                            onOpenCrashes = {
+                                navController.navigate(
+                                    Screen.Crashes(
+                                        projectId = uiState.selectedProjectId ?: projectId
+                                    )
+                                )
+                            }
+                        )
+                    }
                 } else {
                     items(uiState.filteredVerifications, key = { it.id }) { record ->
                         VerificationCard(
@@ -125,7 +153,7 @@ fun FixHistoryScreen(
                             onReVerify = {
                                 verifyVersion = record.newAppVersion.ifBlank { record.previousAppVersion }
                                 verifyBuildId = record.buildId
-                                verifyScenario = record.scenarioName.ifBlank { "إعادة التحقق من الإصلاح" }
+                                verifyScenario = record.scenarioName.ifBlank { "إعادة التأكد من الإصلاح" }
                                 reverifyTarget = record
                             }
                         )
@@ -550,7 +578,7 @@ private fun FixHistoryLoadError(
 }
 
 @Composable
-fun EmptyVerificationsView() {
+fun EmptyVerificationsView(onOpenCrashes: () -> Unit = {}) {
     EngCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -581,7 +609,7 @@ fun EmptyVerificationsView() {
             listOf(
                 "1. افتح عطلاً من قائمة الأعطال",
                 "2. طبّق الإصلاح المقترح",
-                "3. اضغط «تحقق من الإصلاح» لتظهر النتيجة هنا"
+                "3. اضغط «التأكد من الإصلاح» لتظهر النتيجة هنا"
             ).forEach { step ->
                 Text(
                     step,
@@ -589,6 +617,17 @@ fun EmptyVerificationsView() {
                     color = VibeDesignTokens.Color.TextPrimary,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onOpenCrashes,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("fix_history_empty_open_crashes_button")
+            ) {
+                Icon(Icons.Default.BugReport, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.fix_history_open_crashes), fontWeight = FontWeight.Bold)
             }
         }
     }

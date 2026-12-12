@@ -42,8 +42,22 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
     TeamDetailContent(
         uiState = uiState,
         onBack = { navController.popBackStack() },
-        onOpenChat = { navController.navigate(Screen.TeamChat(teamId)) },
-        onOpenUsage = { navController.navigate(Screen.TeamUsage(teamId)) },
+        // تنقّل بلا تكديس: الرجوع لنسخة المحادثة/الاستعمال الموجودة في المكدس إن وُجدت.
+        onOpenChat = {
+            if (!navController.popBackStack(Screen.TeamChat(teamId), false)) {
+                navController.navigate(Screen.TeamChat(teamId))
+            }
+        },
+        onOpenUsage = {
+            if (!navController.popBackStack(Screen.TeamUsage(teamId), false)) {
+                navController.navigate(Screen.TeamUsage(teamId))
+            }
+        },
+        onNavigateToLogin = {
+            if (!navController.popBackStack(Screen.Login, false)) {
+                navController.navigate(Screen.Login)
+            }
+        },
         onEditGovernance = { viewModel.setGovernanceDialogVisible(true) },
         onRetry = { viewModel.refresh() },
         onRemoveMember = { viewModel.removeMember(it) },
@@ -75,7 +89,8 @@ fun TeamDetailContent(
     onDismissEstimation: () -> Unit,
     onSaveGovernance: (TeamGovernanceSettings) -> Unit,
     onDismissGovernance: () -> Unit,
-    onErrorShown: () -> Unit
+    onErrorShown: () -> Unit,
+    onNavigateToLogin: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var memberPendingRemoval by remember { mutableStateOf<TeamMember?>(null) }
@@ -104,20 +119,6 @@ fun TeamDetailContent(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
-                actions = {
-                    IconButton(
-                        enabled = uiState.team != null && uiState.isAuthenticated,
-                        onClick = onOpenChat
-                    ) {
-                        Icon(Icons.Default.Chat, contentDescription = "محادثة الفريق")
-                    }
-                    IconButton(
-                        enabled = uiState.team != null && uiState.isAuthenticated && !uiState.isMutating,
-                        onClick = onEditGovernance
-                    ) {
-                        Icon(Icons.Default.Tune, contentDescription = "حدود عمل الفريق")
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = com.example.ui.theme.VibeDesignTokens.Color.SpaceBackground,
                     titleContentColor = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary,
@@ -144,7 +145,9 @@ fun TeamDetailContent(
                 !uiState.isAuthenticated -> TeamDetailStatePanel(
                     title = "يلزم تسجيل الدخول",
                     message = TeamDetailViewModel.AUTH_REQUIRED_MESSAGE,
-                    onRetry = null
+                    onRetry = null,
+                    actionLabel = "تسجيل الدخول",
+                    onAction = onNavigateToLogin
                 )
 
                 uiState.team == null -> TeamDetailStatePanel(
@@ -165,6 +168,19 @@ fun TeamDetailContent(
                                 onViewUsage = onOpenUsage,
                                 onEditGovernance = onEditGovernance
                             )
+                        }
+
+                        item {
+                            Button(
+                                onClick = onOpenChat,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("team_detail_send_task_button")
+                            ) {
+                                Icon(Icons.Default.Chat, contentDescription = null)
+                                Spacer(Modifier.width(8.dp))
+                                Text("أرسل مهمة للفريق", fontWeight = FontWeight.Bold)
+                            }
                         }
 
                         item {
@@ -193,7 +209,7 @@ fun TeamDetailContent(
                         item {
                             HorizontalDivider(color = com.example.ui.theme.VibeDesignTokens.Color.Grid)
                             Spacer(Modifier.height(8.dp))
-                            Text("اطلب مهمة من الفريق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
+                            Text("مهمة سريعة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
                         }
 
                         item {
@@ -203,7 +219,8 @@ fun TeamDetailContent(
                                 onExecute = onExecuteTask,
                                 onEstimate = onEstimateTask,
                                 isLoading = uiState.isExecuting || uiState.currentExecution?.status == ExecutionStatus.EXECUTING,
-                                isEstimating = uiState.isEstimating
+                                isEstimating = uiState.isEstimating,
+                                hasMembers = team.members.isNotEmpty()
                             )
                         }
 
@@ -232,11 +249,13 @@ fun TeamDetailContent(
                             }
                         }
 
-                        if (uiState.currentExecution == null && uiState.executions.isNotEmpty()) {
+                        // «مهام سابقة» تبقى ظاهرة حتى أثناء تنفيذ مهمة حالية (دون تكرار الحالية نفسها).
+                        val previousExecutions = uiState.executions.filter { it.id != uiState.currentExecution?.id }
+                        if (previousExecutions.isNotEmpty()) {
                             item {
                                 Text("مهام سابقة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
                             }
-                            items(uiState.executions, key = { it.id }) { previousExecution ->
+                            items(previousExecutions, key = { it.id }) { previousExecution ->
                                 ExecutionHistoryItem(previousExecution)
                             }
                         }
@@ -295,7 +314,9 @@ fun TeamDetailContent(
 internal fun TeamDetailStatePanel(
     title: String,
     message: String,
-    onRetry: (() -> Unit)?
+    onRetry: (() -> Unit)?,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier
@@ -328,6 +349,18 @@ internal fun TeamDetailStatePanel(
                 style = MaterialTheme.typography.bodyMedium,
                 color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted
             )
+            if (actionLabel != null && onAction != null) {
+                Button(
+                    onClick = onAction,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = com.example.ui.theme.VibeDesignTokens.Color.Cyan,
+                        contentColor = com.example.ui.theme.VibeDesignTokens.Color.OnCyan
+                    ),
+                    modifier = Modifier.testTag("team_detail_state_action_button")
+                ) {
+                    Text(actionLabel)
+                }
+            }
             if (onRetry != null) {
                 Button(
                     onClick = onRetry,
@@ -407,6 +440,16 @@ fun TeamInfoSection(
                         }
                     }
                 }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = onEditGovernance,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("team_detail_governance_button")
+            ) {
+                Text("حدود عمل الفريق")
             }
 
             Spacer(Modifier.height(8.dp))
@@ -584,15 +627,24 @@ fun ExecutionInputSection(
     onExecute: () -> Unit,
     onEstimate: () -> Unit,
     isLoading: Boolean,
-    isEstimating: Boolean = false
+    isEstimating: Boolean = false,
+    hasMembers: Boolean = true
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!hasMembers) {
+            Text(
+                text = "لا أعضاء في هذا الفريق بعد، فلا يمكن إرسال مهمة سريعة. أضف عضواً أولاً.",
+                style = MaterialTheme.typography.bodySmall,
+                color = com.example.ui.theme.VibeDesignTokens.Color.Warning,
+                modifier = Modifier.testTag("team_detail_no_members_reason")
+            )
+        }
         OutlinedTextField(
             value = prompt,
             onValueChange = onPromptChange,
             label = { Text("اكتب ما تريد من الفريق") },
             modifier = Modifier.fillMaxWidth(),
-            enabled = !isLoading
+            enabled = !isLoading && hasMembers
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -601,7 +653,7 @@ fun ExecutionInputSection(
             OutlinedButton(
                 onClick = onEstimate,
                 modifier = Modifier.weight(1f),
-                enabled = !isLoading && !isEstimating && prompt.isNotBlank()
+                enabled = !isLoading && !isEstimating && hasMembers && prompt.isNotBlank()
             ) {
                 if (isEstimating) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -614,7 +666,7 @@ fun ExecutionInputSection(
             Button(
                 onClick = onExecute,
                 modifier = Modifier.weight(1.3f),
-                enabled = !isLoading && prompt.isNotBlank()
+                enabled = !isLoading && hasMembers && prompt.isNotBlank()
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)

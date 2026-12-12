@@ -313,7 +313,7 @@ internal fun ProjectsListTab(
                             ) {
                                 Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("مصادر التقارير")
+                                Text("خدمات الربط")
                             }
                             FilledTonalButton(
                                 onClick = { onOpenCrashes(project) },

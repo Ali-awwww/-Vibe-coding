@@ -100,25 +100,25 @@ class IssuesScreenTest {
         // فبطاقة المشكلة الواحدة أطول من الجزء المرئي: مرّر لكل عنصر
         // قبل التأكد منه بدل افتراض ظهور البطاقتين معاً.
         composeRule.onNodeWithText("Alpha issue").assertIsDisplayed()
-        composeRule.onNodeWithText("التطبيق: Alpha").assertIsDisplayed()
+        composeRule.onNodeWithText("المشروع: Alpha").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("سنتري"))
         composeRule.onNodeWithText("سنتري").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("Beta issue"))
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
-        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
+        composeRule.onNodeWithText("المشروع: Beta").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("باغسناغ"))
         composeRule.onNodeWithText("باغسناغ").assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("اختيار التطبيق").performClick()
+        composeRule.onNodeWithText("غيّر المشروع").performClick()
         composeRule.onNodeWithTag("issues_scope_project_p2").performClick()
         composeRule.waitForIdle()
 
         // موضع التمرير السابق قد يبقى بعد تصفية القائمة لبطاقة واحدة،
         // فنمرّر لاسم التطبيق (أعلى العنوان في البطاقة) أولاً.
-        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("التطبيق: Beta"))
-        composeRule.onNodeWithText("التطبيق: Beta").assertIsDisplayed()
+        composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("المشروع: Beta"))
+        composeRule.onNodeWithText("المشروع: Beta").assertIsDisplayed()
         composeRule.onNodeWithText("Beta issue").assertIsDisplayed()
         composeRule.onNodeWithText("Alpha issue").assertDoesNotExist()
-        composeRule.onNodeWithText("التطبيق: Alpha").assertDoesNotExist()
+        composeRule.onNodeWithText("المشروع: Alpha").assertDoesNotExist()
         composeRule.onNodeWithTag("issues_list").performScrollToNode(hasText("باغسناغ"))
         composeRule.onNodeWithText("باغسناغ").assertIsDisplayed()
         composeRule.onNodeWithText("سنتري").assertDoesNotExist()
@@ -225,7 +225,7 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("التطبيق: Alpha").assertIsDisplayed()
+        composeRule.onNodeWithText("المشروع: Alpha").assertIsDisplayed()
         composeRule.onNodeWithText("سنتري").assertIsDisplayed()
     }
 
@@ -377,7 +377,7 @@ class IssuesScreenTest {
         backing.projects.value = listOf(remainingProject)
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("اختر تطبيقاً").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("اختر مشروعاً").assertIsDisplayed().performClick()
         composeRule.onNodeWithTag("issues_scope_all_projects").assertIsDisplayed()
         composeRule.onNodeWithTag("issues_scope_project_p2").assertIsDisplayed()
     }
@@ -398,6 +398,8 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithContentDescription("تغيير حال المشكلة").performClick()
         composeRule.onNodeWithTag("issues_status_option_RESOLVED").performClick()
+        // تعليم المشكلة «أُصلحت» يطلب تأكيداً أولاً
+        composeRule.onNodeWithTag("confirm_action_confirm").performClick()
         composeRule.waitForIdle()
 
         assertEquals(IssueStatus.RESOLVED, backing.issues.value.single().status)
@@ -421,6 +423,7 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithContentDescription("تغيير حال المشكلة").performClick()
         composeRule.onNodeWithTag("issues_status_option_RESOLVED").performClick()
+        composeRule.onNodeWithTag("confirm_action_confirm").performClick()
         composeRule.waitForIdle()
 
         assertEquals(IssueStatus.NEW, backing.issues.value.single().status)
@@ -486,7 +489,7 @@ class IssuesScreenTest {
 
         composeRule.onNodeWithContentDescription("تحديث المشكلات").performClick()
         composeRule.waitForIdle()
-        composeRule.onNodeWithText("تعذّر تحديث بعض التطبيقات، حاول مجدداً.").assertIsDisplayed()
+        composeRule.onNodeWithText("تعذّر تحديث بعض المشاريع، حاول مجدداً.").assertIsDisplayed()
         composeRule.onNodeWithText("حاول مجدداً").assertIsDisplayed()
         composeRule.onNodeWithText("Offline issue").assertIsDisplayed()
 
@@ -518,7 +521,7 @@ class IssuesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("اختيار التطبيق").assertExists()
+        composeRule.onNodeWithText("غيّر المشروع").assertExists()
         composeRule.onNodeWithContentDescription("تحديث المشكلات").assertExists()
         composeRule.onNodeWithText("تعذّر تحميل المشكلات، تحقق من اتصالك وحاول مجدداً.")
             .assertIsDisplayed()

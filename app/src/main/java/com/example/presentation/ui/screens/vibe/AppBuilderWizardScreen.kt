@@ -42,6 +42,9 @@ fun AppBuilderWizardScreen(
     val handleBack: () -> Unit = {
         when {
             isBuildInProgress -> Unit
+            // نجح البناء: لا رجوع لمراجعة الخطة حتى لا يُعاد البناء؛
+            // الخروج بفتح المشروع أو بناء تطبيق آخر.
+            uiState.appBuilderStep == BuildWizardStep.OPEN_IDE -> Unit
             uiState.appBuilderStep == BuildWizardStep.CHOOSE_PLATFORM -> navController.popBackStack()
             else -> viewModel.previousWizardStep()
         }
@@ -119,7 +122,8 @@ fun AppBuilderWizardContent(
                 navigationIcon = {
                     IconButton(
                         onClick = onBackClick,
-                        enabled = !isBuildInProgress,
+                        enabled = !isBuildInProgress &&
+                            uiState.appBuilderStep != BuildWizardStep.OPEN_IDE,
                         modifier = Modifier.testTag("wizard_topbar_back_button")
                     ) {
                         Icon(

@@ -679,7 +679,8 @@ fun LoginScreen(
                         }
                     }
 
-                    if (authMode == AuthMode.SIGN_IN) {
+                    // زر Google يظهر في الدخول وإنشاء الحساب معاً: الحساب نفسه يصلح للحالتين.
+                    run {
                         Button(
                             onClick = launchGoogleSignIn,
                             enabled = !actionState.isLoading,

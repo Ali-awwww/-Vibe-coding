@@ -64,7 +64,7 @@ class CoreButtonsClickTest {
         composeRule.onNodeWithContentDescription("رجوع").performClick()
         composeRule.onNodeWithContentDescription("اربط كود تطبيقك").performClick()
         composeRule.onNodeWithContentDescription("ملفات ترجمة الأعطال").performClick()
-        composeRule.onNodeWithContentDescription("خطوات ربط تطبيقك").performClick()
+        composeRule.onNodeWithContentDescription("اختر تطبيقك لربطه").performClick()
         composeRule.onNodeWithContentDescription("حدّث الآن").performClick()
         assertEquals(listOf("back", "github", "symbols", "setup", "sync"), clicked)
 
@@ -123,7 +123,7 @@ class CoreButtonsClickTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithTag("validation_back_button").performClick()
-        composeRule.onNodeWithTag("top_bar_run_validation").performClick()
+        composeRule.onNodeWithTag("run_all_validation_tests_button").performClick()
         assertEquals(listOf("back", "runAll"), clicked)
 
         composeRule.onNodeWithText("تجربة البناء").performClick()
@@ -166,10 +166,10 @@ class CoreButtonsClickTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithContentDescription("رجوع").performClick()
+        // الأعطال قسم رئيسي بالشريط السفلي، بلا سهم رجوع فوقه
         composeRule.onNodeWithTag("crashes_open_watcher_button").performClick()
         composeRule.onNodeWithContentDescription("حدّث القائمة").performClick()
-        assertEquals(listOf("back", "watcher", "refresh"), clicked)
+        assertEquals(listOf("watcher", "refresh"), clicked)
 
         // Search button toggles the search field open and closed.
         composeRule.onNodeWithContentDescription("ابحث في الأعطال").performClick()

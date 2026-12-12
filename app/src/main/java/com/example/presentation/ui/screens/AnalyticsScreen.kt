@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,9 +43,14 @@ import java.util.Locale
 @Composable
 fun AnalyticsScreen(
     navController: NavController,
-    viewModel: AnalyticsViewModel
+    viewModel: AnalyticsViewModel,
+    initialProjectId: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // المشروع المختار في الرئيسية يصل هنا كنطاق ابتدائي.
+    LaunchedEffect(initialProjectId) {
+        initialProjectId?.takeIf { it.isNotBlank() }?.let { viewModel.setProject(it) }
+    }
     val context = LocalContext.current
     var timeSeriesGranularity by remember { mutableStateOf("daily") } // "daily", "weekly", "monthly"
 
@@ -288,8 +294,29 @@ fun AnalyticsScreen(
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(Modifier.height(16.dp))
-                                Button(onClick = { viewModel.clearAllFilters() }) {
-                                    Text(stringResource(R.string.clear_filters))
+                                Button(
+                                    onClick = {
+                                        val pid = uiState.filter.projectId
+                                            ?.takeIf { it.isNotBlank() }
+                                        if (pid != null) {
+                                            navController.navigate(Screen.Applications(pid))
+                                        } else {
+                                            navController.navigate(Screen.Projects)
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("analytics_empty_link_app_button")
+                                ) {
+                                    Text(stringResource(R.string.analytics_link_app))
+                                }
+                                val hasRestrictiveFilter = uiState.filter.applicationId != null ||
+                                    uiState.filter.platform != null ||
+                                    uiState.filter.version != null ||
+                                    uiState.filter.exceptionType != null ||
+                                    uiState.filter.severity != null
+                                if (hasRestrictiveFilter) {
+                                    TextButton(onClick = { viewModel.clearAllFilters() }) {
+                                        Text(stringResource(R.string.clear_filters))
+                                    }
                                 }
                             }
                         }

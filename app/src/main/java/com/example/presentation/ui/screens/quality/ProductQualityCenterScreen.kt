@@ -37,6 +37,7 @@ import com.example.presentation.viewmodel.QualityCenterTab
 import com.example.ui.components.EngCard
 import com.example.ui.components.SectionHeader
 import com.example.ui.theme.JetBrainsMono
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -47,6 +48,7 @@ fun ProductQualityCenterScreen(
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     LaunchedEffect(uiState.feedbackMessage) {
         uiState.feedbackMessage?.let {
@@ -185,45 +187,47 @@ fun ProductQualityCenterScreen(
             record = record,
             onDismiss = { viewModel.inspectScreen(null) },
             onLaunchScreen = { routeClass ->
-                navigateToInspectedScreen(navController, routeClass)
+                val message = navigateToInspectedScreen(navController, routeClass)
+                if (message != null) {
+                    coroutineScope.launch { snackbarHostState.showSnackbar(message) }
+                }
             }
         )
     }
 }
 
-private fun navigateToInspectedScreen(navController: NavController, routeClass: String) {
-    try {
+/**
+ * يفتح الشاشة المفحوصة إن كانت وجهتها معروفة ومباشرة فقط.
+ * عند وجهة غير معروفة لا يتنقل تخميناً إلى شاشة قريبة، بل يعيد رسالة للعرض.
+ * يعيد null عند نجاح التنقل، ونص الرسالة عند عدمه.
+ */
+private fun navigateToInspectedScreen(navController: NavController, routeClass: String): String? {
+    return try {
         when {
-            routeClass.contains("Login") -> navController.navigate(Screen.Login)
-            routeClass.contains("Dashboard") -> navController.navigate(Screen.Dashboard)
-            routeClass.contains("Projects") -> navController.navigate(Screen.Projects)
-            routeClass.contains("Crashes") -> navController.navigate(Screen.Crashes())
-            routeClass.contains("Issues") -> navController.navigate(Screen.Issues())
-            routeClass.contains("Analytics") -> navController.navigate(Screen.Analytics)
-            routeClass.contains("LiveTesting") -> navController.navigate(Screen.LiveTesting)
-            routeClass.contains("AIModels") -> navController.navigate(Screen.AIModels)
-            routeClass.contains("VibeStudio") -> navController.navigate(Screen.VibeStudio())
-            routeClass.contains("DevDebugCenter") -> navController.navigate(Screen.DevDebugCenter())
-            routeClass.contains("ModelTeams") -> navController.navigate(Screen.ModelTeams)
-            routeClass.contains("TeamValidation") -> navController.navigate(Screen.TeamValidation)
-            routeClass.contains("Settings") -> navController.navigate(Screen.Settings)
-            routeClass.contains("CrashDetail") || routeClass.contains("FixAssistant") ||
-                routeClass.contains("FixHistory") || routeClass.contains("LiveSession") ->
-                navController.navigate(Screen.Crashes())
-            routeClass.contains("Integrations") || routeClass.contains("SetupGuide") ||
-                routeClass.contains("GitHubConnect") || routeClass.contains("DebugSymbols") ->
-                navController.navigate(Screen.Projects)
-            routeClass.contains("TeamDetail") || routeClass.contains("CreateTeam") ||
-                routeClass.contains("TeamUsage") || routeClass.contains("TeamChat") ->
-                navController.navigate(Screen.ModelTeams)
-            routeClass.contains("CrashWatcher") -> navController.navigate(Screen.CrashWatcher)
-            routeClass.contains("MyAppsDiagnosis") -> navController.navigate(Screen.MyAppsDiagnosis)
-            routeClass.contains("AppBuilder") -> navController.navigate(Screen.AppBuilder)
-            routeClass.contains("Applications") -> navController.navigate(Screen.Projects)
-            // ProductQualityCenter itself: already here, do nothing.
-            else -> Unit
+            routeClass.contains("ProductQualityCenter") -> "أنت في هذه الشاشة الآن"
+            routeClass.contains("Login") -> { navController.navigate(Screen.Login); null }
+            routeClass.contains("Dashboard") -> { navController.navigate(Screen.Dashboard); null }
+            routeClass.contains("Projects") -> { navController.navigate(Screen.Projects); null }
+            routeClass.contains("Crashes") -> { navController.navigate(Screen.Crashes()); null }
+            routeClass.contains("Issues") -> { navController.navigate(Screen.Issues()); null }
+            routeClass.contains("Analytics") -> { navController.navigate(Screen.Analytics()); null }
+            routeClass.contains("LiveTesting") -> { navController.navigate(Screen.LiveTesting); null }
+            routeClass.contains("AIModels") -> { navController.navigate(Screen.AIModels); null }
+            routeClass.contains("VibeStudio") -> { navController.navigate(Screen.VibeStudio()); null }
+            routeClass.contains("DevDebugCenter") -> { navController.navigate(Screen.DevDebugCenter()); null }
+            routeClass.contains("TeamValidation") -> { navController.navigate(Screen.TeamValidation); null }
+            routeClass.contains("ModelTeams") -> { navController.navigate(Screen.ModelTeams); null }
+            routeClass.contains("Settings") -> { navController.navigate(Screen.Settings); null }
+            routeClass.contains("CrashWatcher") -> { navController.navigate(Screen.CrashWatcher); null }
+            routeClass.contains("MyAppsDiagnosis") -> { navController.navigate(Screen.MyAppsDiagnosis); null }
+            routeClass.contains("AppBuilder") -> { navController.navigate(Screen.AppBuilder); null }
+            // شاشات تحتاج بيانات محددة (عطل بعينه، فريق بعينه…) أو وجهات غير
+            // معروفة: لا معاينة مباشرة لها، ولا نخمّن وجهة بديلة.
+            else -> "لا معاينة لهذه الشاشة بعد"
         }
-    } catch (_: Exception) {}
+    } catch (_: Exception) {
+        "لا معاينة لهذه الشاشة بعد"
+    }
 }
 
 @Composable
@@ -398,11 +402,12 @@ private fun OverviewGateTabContent(
                 )
                 ReleaseConditionItem(
                     title = "نجاح كل الاختبارات (${assessment.e2eTestsPassedCount}/${assessment.e2eTestsTotalCount})",
-                    passed = assessment.e2eTestsPassedCount == assessment.e2eTestsTotalCount
+                    passed = assessment.e2eTestsTotalCount > 0 &&
+                        assessment.e2eTestsPassedCount == assessment.e2eTestsTotalCount
                 )
                 ReleaseConditionItem(
-                    title = "خدمات جمع الأعطال متصلة",
-                    passed = true
+                    title = "التصميم متسق في الشاشات",
+                    passed = assessment.designAuditPassed
                 )
             }
         }
@@ -612,44 +617,50 @@ private fun BlockersIntegrationsTabContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            SectionHeader(title = "الخدمات المتصلة")
+            SectionHeader(title = "خدمات الربط")
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "هذه الشاشة لا تفحص اتصال الخدمات بنفسها؛ تحقق من كل خدمة في شاشة ربط الخدمات قبل النشر.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 IntegrationStatusItem(
                     name = "Sentry",
                     type = "جمع أعطال التطبيق",
-                    status = "متصلة وتعمل",
-                    isWorking = true
+                    status = "غير مفحوصة هنا",
+                    isWorking = false
                 )
                 IntegrationStatusItem(
                     name = "Bugsnag",
                     type = "جمع أعطال التطبيق",
-                    status = "متصلة وتعمل",
-                    isWorking = true
+                    status = "غير مفحوصة هنا",
+                    isWorking = false
                 )
                 IntegrationStatusItem(
                     name = "GitHub",
                     type = "قراءة كود تطبيقاتك",
-                    status = "متصلة وتعمل",
-                    isWorking = true
+                    status = "غير مفحوصة هنا",
+                    isWorking = false
                 )
                 IntegrationStatusItem(
                     name = "نماذج الذكاء المجانية",
                     type = "تحليل الأعطال واقتراح الإصلاح",
-                    status = "متصلة وتعمل",
-                    isWorking = true
+                    status = "غير مفحوصة هنا",
+                    isWorking = false
                 )
                 IntegrationStatusItem(
                     name = "حسابك على السحابة",
                     type = "تسجيل الدخول وحماية بياناتك",
-                    status = "متصلة وتعمل",
-                    isWorking = true
+                    status = "غير مفحوصة هنا",
+                    isWorking = false
                 )
                 IntegrationStatusItem(
                     name = "حفظ البيانات على الجهاز",
                     type = "بياناتك تبقى محفوظة على هاتفك",
-                    status = "يعمل",
-                    isWorking = true
+                    status = "غير مفحوصة هنا",
+                    isWorking = false
                 )
             }
         }
@@ -674,7 +685,10 @@ private fun BlockersIntegrationsTabContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("الرجوع من كل شاشة", fontWeight = FontWeight.SemiBold)
-                        Text("يعمل دائماً", color = Color(0xFF3FB950))
+                        Text(
+                            "لا يُفحص تلقائياً — جرّبه يدوياً",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                     HorizontalDivider()
                     Row(
@@ -682,8 +696,15 @@ private fun BlockersIntegrationsTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("طرق مكسورة", fontWeight = FontWeight.SemiBold)
-                        Text("لا شيء", color = Color(0xFF3FB950))
+                        val brokenRoutes = assessment.screenAudits.count {
+                            it.evaluations[CompletionCriterion.HAS_VALID_NAVIGATION]?.isSatisfied != true
+                        }
+                        Text("شاشات لم تجتز فحص التنقل", fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (brokenRoutes == 0) "لا شيء في هذا الفحص" else "$brokenRoutes شاشة",
+                            color = if (brokenRoutes == 0) Color(0xFF3FB950)
+                            else MaterialTheme.colorScheme.error
+                        )
                     }
                 }
             }
@@ -851,12 +872,12 @@ private fun IntegrationStatusItem(
                 Text(type, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Surface(
-                color = if (isWorking) Color(0xFF238636).copy(alpha = 0.2f) else MaterialTheme.colorScheme.error.copy(alpha = 0.2f),
+                color = if (isWorking) Color(0xFF238636).copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(4.dp)
             ) {
                 Text(
                     text = status,
-                    color = if (isWorking) Color(0xFF3FB950) else MaterialTheme.colorScheme.error,
+                    color = if (isWorking) Color(0xFF3FB950) else MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,
                     fontFamily = JetBrainsMono,

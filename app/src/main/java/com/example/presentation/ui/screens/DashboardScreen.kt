@@ -82,6 +82,7 @@ internal fun DashboardScreenContent(
     }
 ) {
     var showNotificationsSheet by remember { mutableStateOf(false) }
+    var showSignOutDialog by remember { mutableStateOf(false) }
 
     val isProjectScopeUnavailable = uiState.error == DashboardViewModel.ERROR_PROJECT_UNAVAILABLE
     val dashboardErrorMessage = when (uiState.error) {
@@ -158,7 +159,7 @@ internal fun DashboardScreenContent(
                                 }
                             }
                             IconButton(
-                                onClick = onSignOut,
+                                onClick = { showSignOutDialog = true },
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .testTag("dashboard_sign_out_button")
@@ -364,15 +365,6 @@ internal fun DashboardScreenContent(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
                                         DashboardStatCard(
-                                            label = stringResource(R.string.dashboard_stat_issues),
-                                            value = uiState.issueCount.toString(),
-                                            icon = Icons.Default.Warning,
-                                            accent = VibeDesignTokens.Color.Success,
-                                            tag = "dashboard_kpi_issues",
-                                            modifier = Modifier.weight(1f),
-                                            onClick = { onNavigate(Screen.Issues(uiState.selectedProjectId)) }
-                                        )
-                                        DashboardStatCard(
                                             label = stringResource(R.string.dashboard_stat_crashes),
                                             value = uiState.crashCount.toString(),
                                             icon = Icons.Default.BugReport,
@@ -380,6 +372,15 @@ internal fun DashboardScreenContent(
                                             tag = "dashboard_kpi_crashes",
                                             modifier = Modifier.weight(1f),
                                             onClick = { onNavigate(Screen.Crashes(projectId = uiState.selectedProjectId)) }
+                                        )
+                                        DashboardStatCard(
+                                            label = stringResource(R.string.dashboard_stat_issues),
+                                            value = uiState.issueCount.toString(),
+                                            icon = Icons.Default.Warning,
+                                            accent = VibeDesignTokens.Color.Success,
+                                            tag = "dashboard_kpi_issues",
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { onNavigate(Screen.Issues(uiState.selectedProjectId)) }
                                         )
                                     }
                                 }
@@ -412,7 +413,7 @@ internal fun DashboardScreenContent(
                                         icon = Icons.Default.BarChart,
                                         tag = "dashboard_tool_analytics",
                                         modifier = Modifier.weight(1f),
-                                        onClick = { onNavigate(Screen.Analytics) }
+                                        onClick = { onNavigate(Screen.Analytics(uiState.selectedProjectId)) }
                                     )
                                     DashboardCompactToolCard(
                                         title = stringResource(R.string.dashboard_tool_live_title),
@@ -445,6 +446,14 @@ internal fun DashboardScreenContent(
                                     tag = "dashboard_tool_vibe_studio",
                                     onClick = { onNavigate(Screen.VibeStudio()) }
                                 )
+                                DashboardToolCard(
+                                    title = stringResource(R.string.dashboard_release_gate_title),
+                                    subtitle = stringResource(R.string.dashboard_release_gate_description),
+                                    icon = Icons.Default.FactCheck,
+                                    accent = VibeDesignTokens.Color.Success,
+                                    tag = "dashboard_tool_quality_gate",
+                                    onClick = { onNavigate(Screen.ProductQualityCenter) }
+                                )
                             }
                         }
 
@@ -452,6 +461,14 @@ internal fun DashboardScreenContent(
                             DashboardSectionHeader(title = stringResource(R.string.dashboard_section_team))
                             Spacer(Modifier.height(10.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                DashboardToolCard(
+                                    title = stringResource(R.string.dashboard_ai_models_title),
+                                    subtitle = stringResource(R.string.dashboard_ai_models_description),
+                                    icon = Icons.Default.Psychology,
+                                    accent = VibeDesignTokens.Color.Violet,
+                                    tag = "dashboard_tool_ai_models",
+                                    onClick = { onNavigate(Screen.AIModels) }
+                                )
                                 DashboardToolCard(
                                     title = stringResource(R.string.dashboard_model_teams_title),
                                     subtitle = stringResource(R.string.dashboard_model_teams_description),
@@ -461,12 +478,12 @@ internal fun DashboardScreenContent(
                                     onClick = { onNavigate(Screen.ModelTeams) }
                                 )
                                 DashboardToolCard(
-                                    title = stringResource(R.string.dashboard_ai_models_title),
-                                    subtitle = stringResource(R.string.dashboard_ai_models_description),
-                                    icon = Icons.Default.Psychology,
+                                    title = stringResource(R.string.dashboard_send_team_task_title),
+                                    subtitle = stringResource(R.string.dashboard_send_team_task_description),
+                                    icon = Icons.Default.Send,
                                     accent = VibeDesignTokens.Color.Violet,
-                                    tag = "dashboard_tool_ai_models",
-                                    onClick = { onNavigate(Screen.AIModels) }
+                                    tag = "dashboard_tool_team_chat",
+                                    onClick = { onNavigate(Screen.TeamChat()) }
                                 )
                                 DashboardToolCard(
                                     title = stringResource(R.string.dashboard_team_validation_title),
@@ -491,48 +508,10 @@ internal fun DashboardScreenContent(
                                     tag = "dashboard_tool_dev_debug",
                                     onClick = { onNavigate(Screen.DevDebugCenter()) }
                                 )
-                                DashboardToolCard(
-                                    title = stringResource(R.string.dashboard_release_gate_title),
-                                    subtitle = stringResource(R.string.dashboard_release_gate_description),
-                                    icon = Icons.Default.FactCheck,
-                                    accent = VibeDesignTokens.Color.Success,
-                                    tag = "dashboard_tool_quality_gate",
-                                    onClick = { onNavigate(Screen.ProductQualityCenter) }
-                                )
                             }
                         }
 
                         if (!isProjectScopeUnavailable) {
-                            item {
-                                DashboardSectionHeader(
-                                    title = stringResource(R.string.dashboard_recent_issues),
-                                    badge = "${uiState.recentIssues.size}"
-                                )
-                            }
-
-                            if (uiState.recentIssues.isEmpty() && uiState.error.isNullOrBlank()) {
-                                item {
-                                    DashboardPanel(
-                                        modifier = Modifier.fillMaxWidth().testTag("dashboard_empty_issues_card")
-                                    ) {
-                                        Text(
-                                            text = stringResource(R.string.dashboard_empty_issues),
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = VibeDesignTokens.Color.TextMuted,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                }
-                            } else {
-                                items(uiState.recentIssues, key = { "issue-${it.id}" }) { issue ->
-                                    DashboardIssueRow(
-                                        issue = issue,
-                                        onClick = { onNavigate(Screen.Issues(issue.projectId)) }
-                                    )
-                                }
-                            }
-
                             item {
                                 DashboardSectionHeader(
                                     title = stringResource(R.string.dashboard_recent_crashes_title),
@@ -566,6 +545,25 @@ internal fun DashboardScreenContent(
                                                 color = VibeDesignTokens.Color.TextMuted,
                                                 textAlign = TextAlign.Center
                                             )
+                                            Button(
+                                                onClick = {
+                                                    uiState.selectedProjectId?.let { projectId ->
+                                                        onNavigate(Screen.Applications(projectId))
+                                                    } ?: onNavigate(Screen.Projects)
+                                                },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("dashboard_empty_crashes_next_button"),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = VibeDesignTokens.Color.Cyan,
+                                                    contentColor = VibeDesignTokens.Color.OnCyan
+                                                )
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.dashboard_empty_crashes_next),
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -577,9 +575,101 @@ internal fun DashboardScreenContent(
                                     )
                                 }
                             }
+
+                            item {
+                                DashboardSectionHeader(
+                                    title = stringResource(R.string.dashboard_recent_issues),
+                                    badge = "${uiState.recentIssues.size}"
+                                )
+                            }
+
+                            if (uiState.recentIssues.isEmpty() && uiState.error.isNullOrBlank()) {
+                                item {
+                                    DashboardPanel(
+                                        modifier = Modifier.fillMaxWidth().testTag("dashboard_empty_issues_card")
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.dashboard_empty_issues),
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = VibeDesignTokens.Color.TextMuted,
+                                                textAlign = TextAlign.Center,
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                            Button(
+                                                onClick = {
+                                                    onNavigate(
+                                                        Screen.Crashes(projectId = uiState.selectedProjectId)
+                                                    )
+                                                },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("dashboard_empty_issues_next_button"),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = VibeDesignTokens.Color.Cyan,
+                                                    contentColor = VibeDesignTokens.Color.OnCyan
+                                                )
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.dashboard_empty_issues_next),
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                items(uiState.recentIssues, key = { "issue-${it.id}" }) { issue ->
+                                    DashboardIssueRow(
+                                        issue = issue,
+                                        onClick = {
+                                            // ضغط المشكلة يفتح أعطالها مباشرة بعنوانها.
+                                            onNavigate(
+                                                Screen.Crashes(
+                                                    projectId = issue.projectId,
+                                                    applicationId = issue.applicationId.takeIf { it.isNotBlank() },
+                                                    exceptionType = issue.title.takeIf { it.isNotBlank() },
+                                                    filterTitle = issue.title.takeIf { it.isNotBlank() }
+                                                )
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            if (showSignOutDialog) {
+                AlertDialog(
+                    onDismissRequest = { showSignOutDialog = false },
+                    title = { Text(stringResource(R.string.dashboard_sign_out_content_description)) },
+                    text = { Text(stringResource(R.string.dashboard_sign_out_confirm_body)) },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                showSignOutDialog = false
+                                onSignOut()
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error
+                            ),
+                            modifier = Modifier.testTag("dashboard_sign_out_confirm_button")
+                        ) {
+                            Text(stringResource(R.string.dashboard_sign_out_content_description))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showSignOutDialog = false }) {
+                            Text(stringResource(R.string.confirm_action_cancel))
+                        }
+                    }
+                )
             }
 
             if (showNotificationsSheet) {

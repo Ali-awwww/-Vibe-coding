@@ -191,9 +191,9 @@ fun FixAssistantScreen(
                     val crash = uiState.crash
                     if (crash != null) {
                         var showVerifyDialog by remember(crash.id) { mutableStateOf(false) }
-                        var verifyVersion by remember(crash.id) { mutableStateOf(crash.appVersion) }
+                        var verifyVersion by remember(crash.id) { mutableStateOf("") }
                         var verifyBuildId by remember(crash.id) { mutableStateOf("") }
-                        var verifyScenario by remember(crash.id) { mutableStateOf("التحقق بعد الإصلاح") }
+                        var verifyScenario by remember(crash.id) { mutableStateOf("التأكد بعد الإصلاح") }
 
                         FixAssistantContent(
                             crash = crash,
@@ -201,6 +201,14 @@ fun FixAssistantScreen(
                             contentState = contentState,
                             canCreatePr = !userId.isNullOrBlank(),
                             onBack = { navController.popBackStack() },
+                            onOpenCrashReport = {
+                                navController.navigate(Screen.CrashDetail(crash.id))
+                            },
+                            onOpenGitHubConnect = {
+                                crash.projectId.takeIf { it.isNotBlank() }?.let { projectId ->
+                                    navController.navigate(Screen.GitHubConnect(projectId))
+                                }
+                            },
                             onGenerate = { viewModel.generateFix() },
                             onCopy = { fix ->
                                 clipboardManager.setText(AnnotatedString(fix.suggestedCode))
@@ -259,6 +267,8 @@ private fun FixAssistantContent(
     contentState: FixAssistantContentState,
     canCreatePr: Boolean,
     onBack: () -> Unit,
+    onOpenCrashReport: () -> Unit = onBack,
+    onOpenGitHubConnect: () -> Unit = {},
     onGenerate: () -> Unit,
     onCopy: (FixSuggestion) -> Unit,
     onCreatePr: (FixSuggestion) -> Unit,
@@ -279,12 +289,12 @@ private fun FixAssistantContent(
 
         when (contentState) {
             FixAssistantContentState.DiagnosisMissing -> FixAssistantNoticePanel(
-                title = "التشخيص غير متوفر",
-                description = "ارجع إلى الشاشة السابقة لإجراء التشخيص قبل توليد مقترح إصلاح.",
+                title = stringResource(R.string.fix_assistant_no_diagnosis_title),
+                description = stringResource(R.string.fix_assistant_no_diagnosis_desc),
                 icon = Icons.Default.AutoAwesome,
                 accent = VibeDesignTokens.Color.Violet,
-                actionLabel = "العودة",
-                onAction = onBack
+                actionLabel = stringResource(R.string.fix_assistant_open_crash_report_first),
+                onAction = onOpenCrashReport
             )
 
             FixAssistantContentState.ReadyWithoutFix -> EmptyFixState(
@@ -333,6 +343,8 @@ private fun FixAssistantContent(
                         isVerifying = uiState.isVerifying,
                         prUrl = uiState.prUrl?.takeIf { it == fix.githubPrUrl },
                         canCreatePr = canCreatePr,
+                        canOpenGitHubConnect = crash.projectId.isNotBlank(),
+                        onOpenGitHubConnect = onOpenGitHubConnect,
                         onCopy = { onCopy(fix) },
                         onCreatePr = { onCreatePr(fix) },
                         onVerify = onOpenVerifyDialog
@@ -365,24 +377,26 @@ private fun FixAssistantContent(
             is FixAssistantContentState.LoadError -> Unit
         }
 
-        // التأكد يأتي بعد اختيار الإصلاح، لا قبله
-        FixVerificationLaunchBanner(
-            isVerifying = uiState.isVerifying,
-            latestRecord = latestVerification,
-            onVerifyClick = onOpenVerifyDialog
-        )
+        // التأكد يأتي بعد أول مقترح إصلاح، لا قبله.
+        if (uiState.suggestions.isNotEmpty()) {
+            FixVerificationLaunchBanner(
+                isVerifying = uiState.isVerifying,
+                latestRecord = latestVerification,
+                onVerifyClick = onOpenVerifyDialog
+            )
+        }
 
-        uiState.verificationsLoadError?.let { message ->
+        if (uiState.suggestions.isNotEmpty()) uiState.verificationsLoadError?.let { message ->
             FixAssistantNoticePanel(
-                title = "تعذر تحميل سجل التحقق",
+                title = "تعذر تحميل سجل التأكد",
                 description = message,
                 icon = Icons.Default.ErrorOutline,
                 accent = VibeDesignTokens.Color.Error
             )
         }
 
-        latestVerification?.let { record ->
-            SectionHeader("نتيجة التحقق الحالية")
+        if (uiState.suggestions.isNotEmpty()) latestVerification?.let { record ->
+            SectionHeader("نتيجة التأكد الحالية")
             VerificationCard(record = record, onReVerify = onOpenVerifyDialog)
         }
 
@@ -952,6 +966,8 @@ fun FixSuggestionCard(
     isVerifying: Boolean,
     prUrl: String?,
     canCreatePr: Boolean,
+    canOpenGitHubConnect: Boolean = false,
+    onOpenGitHubConnect: () -> Unit = {},
     onCopy: () -> Unit,
     onCreatePr: () -> Unit,
     onVerify: () -> Unit = {}
@@ -1063,13 +1079,27 @@ fun FixSuggestionCard(
                     Text(
                         when {
                             !canCreatePr -> "سجّل الدخول أولاً لرفع هذا الإصلاح."
-                            !hasRepoContext -> "اربط مشروعك أولاً لرفع هذا الإصلاح."
+                            !hasRepoContext && !canOpenGitHubConnect ->
+                                stringResource(R.string.fix_assistant_no_project_github)
+                            !hasRepoContext -> "اربط GitHub أولاً لرفع هذا الإصلاح."
                             else -> stringResource(R.string.pr_disclaimer)
                         },
                         color = VibeDesignTokens.Color.TextMuted,
                         style = MaterialTheme.typography.labelSmall
                     )
-                    EngButton(
+                    if (canCreatePr && !hasRepoContext) {
+                        EngButton(
+                            onClick = onOpenGitHubConnect,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("fix_assistant_link_github_button"),
+                            enabled = canOpenGitHubConnect
+                        ) {
+                            Icon(Icons.Default.Code, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.fix_assistant_link_github))
+                        }
+                    } else EngButton(
                         onClick = onCreatePr,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !isCreatingPr && canCreatePr && hasRepoContext

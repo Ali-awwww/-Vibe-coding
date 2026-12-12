@@ -96,7 +96,7 @@ fun TeamGovernanceDialog(
 
                 // Cost Limits Section
                 Text(
-                    "حدود الاستهلاك والأمان",
+                    "حدود عمل الفريق",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

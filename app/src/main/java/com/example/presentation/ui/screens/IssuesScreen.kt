@@ -32,6 +32,7 @@ import com.example.domain.model.IssueStatus
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.presentation.navigation.Screen
+import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.ui.components.MainBottomBar
 import com.example.presentation.ui.components.MainSection
 import com.example.presentation.ui.components.navigateToMainSection
@@ -98,12 +99,7 @@ fun IssuesScreen(
                     Text(stringResource(R.string.issues), style = MaterialTheme.typography.titleLarge)
                 },
                 actions = {
-                    IconButton(onClick = { showProjectDialog = true }) {
-                        Icon(
-                            Icons.Default.FilterList,
-                            contentDescription = stringResource(R.string.issues_filter_content_description)
-                        )
-                    }
+                    // اختيار المشروع من الزر النصي وحده، بلا أيقونة تصفية مكررة.
                     IconButton(
                         onClick = viewModel::syncIssues,
                         modifier = Modifier.semantics {
@@ -253,7 +249,7 @@ fun IssuesScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 textAlign = TextAlign.Center
                             )
-                            OutlinedButton(onClick = { navController.navigate(Screen.Projects) }) {
+                            OutlinedButton(onClick = { navController.navigateToMainSection(MainSection.MY_APPS) }) {
                                 Text(stringResource(R.string.issues_open_projects))
                             }
                         }
@@ -457,7 +453,8 @@ fun IssuesScreen(
                                             Screen.Crashes(
                                                 projectId = issue.projectId,
                                                 applicationId = issue.applicationId.takeIf { it.isNotBlank() },
-                                                exceptionType = issue.title.takeIf { it.isNotBlank() }
+                                                exceptionType = issue.title.takeIf { it.isNotBlank() },
+                                                filterTitle = issue.title.takeIf { it.isNotBlank() }
                                             )
                                         )
                                     },
@@ -598,6 +595,7 @@ fun IssueItem(
     onStatusChange: (IssueStatus) -> Unit = {}
 ) {
     var statusMenuExpanded by remember(issue.projectId, issue.id) { mutableStateOf(false) }
+    var showResolveConfirm by remember(issue.projectId, issue.id) { mutableStateOf(false) }
     val statusActionDescription = stringResource(
         if (isUpdatingStatus) R.string.issues_updating_status else R.string.issues_change_status
     )
@@ -641,7 +639,11 @@ fun IssueItem(
                                 text = { Text(issueStatusLabel(status)) },
                                 onClick = {
                                     statusMenuExpanded = false
-                                    onStatusChange(status)
+                                    if (status == IssueStatus.RESOLVED) {
+                                        showResolveConfirm = true
+                                    } else {
+                                        onStatusChange(status)
+                                    }
                                 },
                                 enabled = !isUpdatingStatus && status != issue.status,
                                 modifier = Modifier.testTag("issues_status_option_${status.name}")
@@ -732,6 +734,19 @@ fun IssueItem(
                 )
             }
         }
+    }
+
+    if (showResolveConfirm) {
+        ConfirmActionDialog(
+            title = stringResource(R.string.issues_resolve_confirm_title),
+            body = stringResource(R.string.issues_resolve_confirm_body),
+            confirmLabel = stringResource(R.string.issues_resolve_confirm_button),
+            onConfirm = {
+                showResolveConfirm = false
+                onStatusChange(IssueStatus.RESOLVED)
+            },
+            onDismiss = { showResolveConfirm = false }
+        )
     }
 }
 

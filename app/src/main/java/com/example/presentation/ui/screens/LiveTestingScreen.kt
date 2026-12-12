@@ -126,7 +126,16 @@ fun LiveTestingScreen(
                         stringResource(R.string.live_testing_step_choose),
                         stringResource(R.string.live_testing_step_connect),
                         stringResource(R.string.live_testing_step_start)
-                    )
+                    ),
+                    actionLabel = stringResource(R.string.live_testing_add_app),
+                    onAction = {
+                        val pid = selectedProjectId?.takeIf { it.isNotBlank() }
+                        if (pid != null) {
+                            navController.navigate(Screen.Applications(pid))
+                        } else {
+                            navController.navigate(Screen.Projects)
+                        }
+                    }
                 )
             } else {
                 Text(
@@ -569,7 +578,9 @@ fun EmptyState(
     icon: ImageVector,
     title: String,
     description: String,
-    steps: List<String> = emptyList()
+    steps: List<String> = emptyList(),
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Column(
         modifier = Modifier
@@ -594,6 +605,20 @@ fun EmptyState(
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
+        if (actionLabel != null && onAction != null) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onAction,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .testTag("live_testing_empty_add_app_button")
+            ) {
+                Icon(Icons.Default.Add, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(actionLabel, fontWeight = FontWeight.Bold)
+            }
+        }
         if (steps.isNotEmpty()) {
             Spacer(modifier = Modifier.height(24.dp))
             Card(

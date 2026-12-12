@@ -32,9 +32,13 @@ internal fun CreateTeamWizard(
     onSave: () -> Unit,
     onOpenModels: () -> Unit = {}
 ) {
+    var showAdvanced by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .weight(1f)
             .imePadding()
             .testTag("create_team_wizard_list"),
         contentPadding = PaddingValues(16.dp),
@@ -53,7 +57,7 @@ internal fun CreateTeamWizard(
                         color = VibeDesignTokens.Color.TextPrimary
                     )
                     Text(
-                        text = "اكتب اسم الفريق وهدفه، ثم اختر طريقة عمله وأعضاءه.",
+                        text = "اكتب اسم الفريق وهدفه، ثم اختر أعضاءه. ضبط العمل والتكلفة اختياري في الأسفل.",
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
@@ -98,31 +102,6 @@ internal fun CreateTeamWizard(
                     )
                 }
             }
-        }
-
-        item {
-            TeamSectionHeader(title = "طريقة عمل الفريق", badge = uiState.collaborationStyle.labelAr)
-        }
-
-        item {
-            CollaborationStyleSelector(
-                selectedStyle = uiState.collaborationStyle,
-                onStyleSelected = onSelectCollaborationStyle
-            )
-        }
-
-        item {
-            TeamSettingsSection(
-                settings = uiState.settings,
-                onSettingsChanged = onUpdateSettings
-            )
-        }
-
-        item {
-            TeamGovernanceCreationSection(
-                governance = uiState.governance,
-                onGovernanceChanged = onUpdateGovernance
-            )
         }
 
         item {
@@ -310,6 +289,62 @@ internal fun CreateTeamWizard(
         }
 
         item {
+            OutlinedButton(
+                onClick = { showAdvanced = !showAdvanced },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .minimumInteractiveComponentSize()
+                    .testTag("create_team_advanced_toggle")
+            ) {
+                Icon(
+                    if (showAdvanced) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    if (showAdvanced) "إخفاء خيارات العمل والتكلفة"
+                    else "خيارات متقدمة (اختياري): طريقة العمل والتكلفة"
+                )
+            }
+        }
+
+        if (showAdvanced) {
+        item {
+            TeamSectionHeader(title = "طريقة عمل الفريق", badge = uiState.collaborationStyle.labelAr)
+        }
+
+        item {
+            CollaborationStyleSelector(
+                selectedStyle = uiState.collaborationStyle,
+                onStyleSelected = onSelectCollaborationStyle
+            )
+        }
+
+        item {
+            TeamSettingsSection(
+                settings = uiState.settings,
+                onSettingsChanged = onUpdateSettings
+            )
+        }
+
+        item {
+            TeamGovernanceCreationSection(
+                governance = uiState.governance,
+                onGovernanceChanged = onUpdateGovernance
+            )
+        }
+
+        }
+
+    }
+
+    // زر الإنشاء ثابت أسفل الشاشة دائماً، لا يحتاج تمريراً للوصول إليه.
+    Surface(
+        color = VibeDesignTokens.Color.SpacePanel,
+        border = BorderStroke(1.dp, VibeDesignTokens.Color.Grid),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -347,7 +382,7 @@ internal fun CreateTeamWizard(
                     Text("أنشئ الفريق", fontWeight = FontWeight.Bold)
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
+    }
     }
 }

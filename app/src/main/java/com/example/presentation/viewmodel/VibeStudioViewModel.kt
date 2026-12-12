@@ -409,8 +409,11 @@ class VibeStudioViewModel(
                         currentDiffs = execResult.summary?.changedFiles ?: state.currentDiffs,
                         reviewIssues = execResult.reviewIssues.ifEmpty { state.reviewIssues },
                         pendingSensitiveAction = execResult.pendingAction,
+                        // حوار واحد فقط بعد التنفيذ: التغييرات أولاً، والملاحظات تبقى
+                        // متاحة من بطاقة المساعد دون تكديس حوارين فوق بعضهما.
                         isDiffViewerOpen = execResult.summary?.changedFiles?.isNotEmpty() == true,
-                        isReviewIssuesOpen = execResult.reviewIssues.isNotEmpty()
+                        isReviewIssuesOpen = execResult.summary?.changedFiles.isNullOrEmpty() &&
+                            execResult.reviewIssues.isNotEmpty()
                     )
                 }
             }.onFailure { err ->
@@ -473,7 +476,8 @@ class VibeStudioViewModel(
                         currentDiffs = summary.changedFiles,
                         reviewIssues = summary.detectedIssues,
                         chatMessages = it.chatMessages + successMsg,
-                        isDiffViewerOpen = summary.changedFiles.isNotEmpty()
+                        isDiffViewerOpen = summary.changedFiles.isNotEmpty(),
+                        isReviewIssuesOpen = false
                     )
                 }
             }.onFailure { err ->
@@ -1004,10 +1008,9 @@ class VibeStudioViewModel(
                         state
                     }
                 }
-                BuildWizardStep.OPEN_IDE -> state.copy(
-                    appBuilderStep = BuildWizardStep.REVIEW_BLUEPRINT,
-                    appBuilderError = null
-                )
+                // نجح البناء: لا رجوع لمراجعة الخطة حتى لا يُعاد بناء التطبيق نفسه.
+                // الخروج من هنا يكون بفتح المشروع أو بناء تطبيق آخر.
+                BuildWizardStep.OPEN_IDE -> state
             }
         }
     }
@@ -1361,6 +1364,17 @@ class VibeStudioViewModel(
 
     fun dismissTaskReview() {
         _uiState.update { it.copy(isTaskReviewOpen = false) }
+    }
+
+    /** إعادة فتح مراجعة مهمة المساعد المعلقة بعد إغلاقها، من قائمة أدوات الاستوديو. */
+    fun reopenTaskReview() {
+        _uiState.update { state ->
+            if (state.activeTaskReview != null) state.copy(isTaskReviewOpen = true) else state
+        }
+    }
+
+    fun setExplorerOpen(open: Boolean) {
+        _uiState.update { it.copy(isExplorerOpen = open) }
     }
 
     fun pushToGitHub(repoOwner: String, repoName: String) {

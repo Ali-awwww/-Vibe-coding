@@ -7,7 +7,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -76,13 +75,9 @@ fun SettingsScreen(
             )
         },
         topBar = {
+            // شاشة رئيسية بشريط سفلي: لا سهم رجوع.
             TopAppBar(
-                title = { Text("الإعدادات") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
-                    }
-                }
+                title = { Text("الإعدادات") }
             )
         }
     ) { innerPadding ->
@@ -336,6 +331,38 @@ fun SettingsScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.settings_rate_button))
                         }
+                    }
+                }
+            }
+
+            // نماذج ومفاتيح الذكاء: مدخل مباشر من الإعدادات.
+            Text(
+                stringResource(R.string.settings_ai_models_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.settings_ai_models_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = {
+                            navController.navigate(
+                                com.example.presentation.navigation.Screen.AIModels
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("settings_open_ai_models")
+                    ) {
+                        Icon(Icons.Default.Psychology, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_ai_models_title))
                     }
                 }
             }

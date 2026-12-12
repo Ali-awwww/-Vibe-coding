@@ -125,7 +125,7 @@ internal fun VibeSectionHeader(
 }
 
 @Composable
-internal fun AIAuthRequiredCard() {
+internal fun AIAuthRequiredCard(onSignIn: (() -> Unit)? = null) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -159,6 +159,21 @@ internal fun AIAuthRequiredCard() {
                 style = MaterialTheme.typography.bodySmall,
                 color = VibeDesignTokens.Color.TextMuted
             )
+            if (onSignIn != null) {
+                Button(
+                    onClick = onSignIn,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VibeDesignTokens.Color.Cyan,
+                        contentColor = VibeDesignTokens.Color.OnCyan
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("ai_models_auth_signin_button")
+                ) {
+                    Text("تسجيل الدخول", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 }

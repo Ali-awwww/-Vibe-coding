@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,16 +30,26 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.R
+import com.example.di.DependencyProvider
+import com.example.domain.model.Application
 import com.example.domain.model.GitHubConnection
 import com.example.domain.model.GitHubRepo
 import com.example.domain.model.RepositoryMapping
 import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.viewmodel.GitHubViewModel
+import kotlinx.coroutines.flow.catch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GitHubConnectScreen(projectId: String, navController: NavController, viewModel: GitHubViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    // تطبيقات المشروع بأسمائها لاختيارها في حوار الربط، بلا كتابة رقم يدوياً.
+    val applications by remember(projectId) {
+        // إن انتهت الجلسة لا تنهار الشاشة: قائمة فارغة ورسالة واضحة في الحوار.
+        DependencyProvider.provideCrashRepository(context).getApplications(projectId)
+            .catch { emit(emptyList()) }
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     val connection = uiState.connection
     var showLinkDialog by remember { mutableStateOf<GitHubRepo?>(null) }
 
@@ -82,6 +93,12 @@ fun GitHubConnectScreen(projectId: String, navController: NavController, viewMod
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 20.dp)
                 ) {
+                    if (uiState.mappings.isNotEmpty()) {
+                        item { Text(stringResource(R.string.github_linked_repositories), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                        items(uiState.mappings, key = { "${it.applicationId}:${it.repoOwner}/${it.repoName}" }) {
+                            LinkedRepositoryItem(it)
+                        }
+                    }
                     item {
                         Text(stringResource(R.string.github_repositories_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
@@ -92,12 +109,6 @@ fun GitHubConnectScreen(projectId: String, navController: NavController, viewMod
                     items(uiState.repositories, key = { it.id }) { repo ->
                         RepoItem(repo) { showLinkDialog = repo }
                     }
-                    if (uiState.mappings.isNotEmpty()) {
-                        item { Text(stringResource(R.string.github_linked_repositories), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
-                        items(uiState.mappings, key = { "${it.applicationId}:${it.repoOwner}/${it.repoName}" }) {
-                            LinkedRepositoryItem(it)
-                        }
-                    }
                 }
             }
         }
@@ -107,6 +118,7 @@ fun GitHubConnectScreen(projectId: String, navController: NavController, viewMod
         LinkRepoDialog(
             repo = repo,
             projectId = projectId,
+            applications = applications,
             isSaving = uiState.isLinkingRepository,
             errorResId = uiState.errorResId,
             onDismiss = { showLinkDialog = null },
@@ -311,13 +323,16 @@ fun LinkedRepositoryItem(mapping: RepositoryMapping) {
 fun LinkRepoDialog(
     repo: GitHubRepo,
     projectId: String,
+    applications: List<Application> = emptyList(),
     isSaving: Boolean,
     errorResId: Int?,
     onDismiss: () -> Unit,
     onConfirm: (applicationId: String, branch: String) -> Unit
 ) {
     var branch by remember(repo.id) { mutableStateOf(repo.defaultBranch) }
-    var selectedAppId by remember(repo.id) { mutableStateOf("") }
+    var selectedAppId by remember(repo.id, applications) {
+        mutableStateOf(applications.firstOrNull()?.id ?: "")
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -326,14 +341,49 @@ fun LinkRepoDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(repo.fullName, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.github_link_repo_project, projectId))
-                OutlinedTextField(
-                    value = selectedAppId,
-                    onValueChange = { selectedAppId = it },
-                    label = { Text(stringResource(R.string.github_link_repo_app_id)) },
-                    singleLine = true,
-                    enabled = !isSaving,
-                    modifier = Modifier.fillMaxWidth()
+                Text(
+                    stringResource(R.string.github_link_repo_app_id),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
                 )
+                if (applications.isEmpty()) {
+                    Text(
+                        stringResource(R.string.github_link_repo_no_apps),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 220.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        applications.forEach { app ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RadioButton(
+                                    selected = selectedAppId == app.id,
+                                    onClick = { selectedAppId = app.id },
+                                    enabled = !isSaving,
+                                    modifier = Modifier.testTag("github_link_app_${app.id}")
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(app.name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        app.packageName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = branch,
                     onValueChange = { branch = it },

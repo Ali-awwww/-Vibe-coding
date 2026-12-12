@@ -29,6 +29,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.BorderStroke
 import androidx.navigation.NavController
 import com.example.domain.model.*
+import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.viewmodel.CrashDetailViewModel
 import com.example.presentation.navigation.Screen
 import androidx.compose.foundation.horizontalScroll
@@ -54,9 +55,23 @@ fun CrashDetailScreen(
     viewModel: CrashDetailViewModel
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showResolveConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(crashId) {
         viewModel.loadCrash(crashId)
+    }
+
+    if (showResolveConfirm) {
+        ConfirmActionDialog(
+            title = stringResource(R.string.crash_detail_resolve_confirm_title),
+            body = stringResource(R.string.crash_detail_resolve_confirm_body),
+            confirmLabel = stringResource(R.string.crash_detail_resolve_confirm_button),
+            onConfirm = {
+                showResolveConfirm = false
+                viewModel.resolveCrash()
+            },
+            onDismiss = { showResolveConfirm = false }
+        )
     }
 
     Scaffold(
@@ -79,7 +94,7 @@ fun CrashDetailScreen(
                     }
                     if (uiState.crash?.isResolved == false) {
                         IconButton(
-                            onClick = { viewModel.resolveCrash() },
+                            onClick = { showResolveConfirm = true },
                             enabled = !uiState.isResolving
                         ) {
                             if (uiState.isResolving) {
@@ -713,10 +728,16 @@ fun DiagnosisCard(diagnosis: AIDiagnosis, navController: NavController, crash: C
                             
                             Spacer(Modifier.height(8.dp))
                             
+                            val linkedProjectId = crash?.projectId?.takeIf { it.isNotBlank() }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (info.contains("symbol", ignoreCase = true) || info.contains("mapping", ignoreCase = true)) {
                                     Button(
-                                        onClick = { crash?.projectId?.takeIf { it.isNotBlank() }?.let { navController.navigate(Screen.DebugSymbols(it)) } ?: navController.navigate(Screen.Projects) },
+                                        onClick = {
+                                            linkedProjectId?.let {
+                                                navController.navigate(Screen.DebugSymbols(it))
+                                            }
+                                        },
+                                        enabled = linkedProjectId != null,
                                         modifier = Modifier.weight(1f),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -726,13 +747,26 @@ fun DiagnosisCard(diagnosis: AIDiagnosis, navController: NavController, crash: C
                                 }
                                 if (info.contains("github", ignoreCase = true) || info.contains("code", ignoreCase = true)) {
                                     OutlinedButton(
-                                        onClick = { crash?.projectId?.takeIf { it.isNotBlank() }?.let { navController.navigate(Screen.GitHubConnect(it)) } ?: navController.navigate(Screen.Projects) },
+                                        onClick = {
+                                            linkedProjectId?.let {
+                                                navController.navigate(Screen.GitHubConnect(it))
+                                            }
+                                        },
+                                        enabled = linkedProjectId != null,
                                         modifier = Modifier.weight(1f),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                     ) {
                                         Text(stringResource(R.string.action_link_github), style = MaterialTheme.typography.labelSmall)
                                     }
                                 }
+                            }
+                            if (linkedProjectId == null) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    stringResource(R.string.crash_detail_no_project_reason),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
                             }
                         }
                     }

@@ -26,6 +26,7 @@ import com.example.di.DependencyProvider
 import com.example.domain.model.AIProvider
 import com.example.domain.model.AIProviderType
 import com.example.domain.model.AIProviderStatus
+import com.example.presentation.navigation.Screen
 import com.example.presentation.ui.screens.aimodels.*
 import com.example.presentation.viewmodel.AIModelsUiState
 import com.example.presentation.viewmodel.AIModelsViewModel
@@ -44,6 +45,11 @@ fun AIModelsScreen(
     AIModelsScreenContent(
         uiState = uiState,
         onNavigateBack = { navController.popBackStack() },
+        onNavigateToLogin = {
+            if (!navController.popBackStack(Screen.Login, false)) {
+                navController.navigate(Screen.Login)
+            }
+        },
         onAddProvider = { name, type, key, url -> viewModel.addProvider(name, type, key, url) },
         onDeleteProvider = { viewModel.deleteProvider(it) },
         onEditProviderKey = { providerId, key -> viewModel.updateProviderKey(providerId, key) },
@@ -71,7 +77,8 @@ internal fun AIModelsScreenContent(
     onToggleFreeOnly: (Boolean) -> Unit,
     onToggleAutoSelect: (Boolean) -> Unit,
     onRefresh: () -> Unit,
-    onClearFeedback: () -> Unit
+    onClearFeedback: () -> Unit,
+    onNavigateToLogin: () -> Unit = {}
 ) {
     var showAddProviderDialog by remember { mutableStateOf(false) }
     var providerPendingDeletion by remember { mutableStateOf<AIProvider?>(null) }
@@ -86,6 +93,54 @@ internal fun AIModelsScreenContent(
         if (feedback != null) {
             snackbarHostState.showSnackbar(feedback)
             onClearFeedback()
+        }
+    }
+
+    // قسم المزودين: يُقدَّم أولاً عند غياب المزودين، ويبقى في مكانه المعتاد عند وجودهم.
+    @Composable
+    fun ProvidersSection() {
+        VibeSectionHeader(
+            title = stringResource(R.string.ai_models_providers),
+            badge = "${uiState.providers.size}"
+        )
+        Spacer(Modifier.height(10.dp))
+        if (uiState.providers.isEmpty()) {
+            if (uiState.isLoading) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = VibeDesignTokens.Color.Cyan
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.ai_models_loading_providers),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = VibeDesignTokens.Color.TextMuted
+                    )
+                }
+            } else {
+                AIProvidersGuide()
+                Spacer(Modifier.height(10.dp))
+                Button(
+                    onClick = { showAddProviderDialog = true },
+                    enabled = uiState.isAuthenticated,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VibeDesignTokens.Color.Cyan,
+                        contentColor = VibeDesignTokens.Color.OnCyan
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("ai_models_add_provider_empty_button")
+                ) {
+                    Text("أضف مزوداً", fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
 
@@ -158,9 +213,13 @@ internal fun AIModelsScreenContent(
                 ) {
                     if (!uiState.isAuthenticated && !uiState.isLoading) {
                         item {
-                            AIAuthRequiredCard()
+                            AIAuthRequiredCard(onSignIn = onNavigateToLogin)
                         }
                     } else {
+                        // بلا مزودين: قسم المزودين أولاً لأنه الخطوة الأولى فعلياً.
+                        if (uiState.providers.isEmpty() && !uiState.isLoading) {
+                            item { ProvidersSection() }
+                        }
                         item {
                             VibeSectionHeader(title = stringResource(R.string.ai_models_dashboard), badge = stringResource(R.string.ai_models_dashboard_badge))
                             Spacer(Modifier.height(10.dp))
@@ -198,37 +257,9 @@ internal fun AIModelsScreenContent(
                             )
                         }
 
-                        item {
-                            VibeSectionHeader(
-                                title = stringResource(R.string.ai_models_providers),
-                                badge = "${uiState.providers.size}"
-                            )
-                            Spacer(Modifier.height(10.dp))
-                            if (uiState.providers.isEmpty()) {
-                                if (uiState.isLoading) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(20.dp),
-                                            strokeWidth = 2.dp,
-                                            color = VibeDesignTokens.Color.Cyan
-                                        )
-                                        Spacer(Modifier.width(12.dp))
-                                        Text(
-                                            text = stringResource(R.string.ai_models_loading_providers),
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = VibeDesignTokens.Color.TextMuted
-                                        )
-                                    }
-                                } else {
-                                    AIProvidersGuide()
-                                }
-                            }
+                        if (uiState.providers.isNotEmpty() || uiState.isLoading) {
+                            item { ProvidersSection() }
                         }
-
                         items(uiState.providers, key = { it.id }) { provider ->
                             AIProviderCard(
                                 provider = provider,

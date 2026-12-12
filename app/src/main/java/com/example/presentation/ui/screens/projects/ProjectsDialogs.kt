@@ -143,7 +143,7 @@ fun AddApplicationDialog(
         containerColor = VibeDesignTokens.Color.SpacePanelRaised,
         titleContentColor = VibeDesignTokens.Color.TextPrimary,
         textContentColor = VibeDesignTokens.Color.TextMuted,
-        title = { Text("ربط تطبيق جديد", fontWeight = FontWeight.Bold) },
+        title = { Text("أضف تطبيقاً جديداً", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -219,7 +219,7 @@ fun AddApplicationDialog(
                     contentColor = VibeDesignTokens.Color.OnCyan
                 )
             ) {
-                Text("ربط التطبيق", fontWeight = FontWeight.Bold)
+                Text("أضف التطبيق", fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {

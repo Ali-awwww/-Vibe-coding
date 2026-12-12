@@ -1,5 +1,6 @@
 package com.example.presentation.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -45,9 +46,27 @@ fun TeamChatScreen(
     TeamChatScreenContent(
         uiState = uiState,
         onBack = { navController.popBackStack() },
-        onNavigateToLogin = { navController.navigate(Screen.Login) },
-        onNavigateToUsage = { navController.navigate(Screen.TeamUsage(it)) },
-        onNavigateToDetail = { navController.navigate(Screen.TeamDetail(it)) },
+        onNavigateToLogin = {
+            if (!navController.popBackStack(Screen.Login, false)) {
+                navController.navigate(Screen.Login)
+            }
+        },
+        // تنقّل بلا تكديس: الرجوع لنسخة الاستعمال/التفاصيل الموجودة في المكدس إن وُجدت.
+        onNavigateToUsage = { id ->
+            if (!navController.popBackStack(Screen.TeamUsage(id), false)) {
+                navController.navigate(Screen.TeamUsage(id))
+            }
+        },
+        onNavigateToDetail = { id ->
+            if (!navController.popBackStack(Screen.TeamDetail(id), false)) {
+                navController.navigate(Screen.TeamDetail(id))
+            }
+        },
+        onNavigateToCreateTeam = {
+            if (!navController.popBackStack(Screen.CreateTeam, false)) {
+                navController.navigate(Screen.CreateTeam)
+            }
+        },
         onSelectTab = viewModel::setActiveTab,
         onSelectTeam = viewModel::selectTeam,
         onSelectProject = viewModel::selectProject,
@@ -106,10 +125,30 @@ fun TeamChatScreenContent(
     onSendInstruction: (TeamInstruction) -> Unit,
     onRefresh: () -> Unit,
     onClearError: () -> Unit,
-    onClearStatusMessage: () -> Unit
+    onClearStatusMessage: () -> Unit,
+    onNavigateToCreateTeam: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var preselectedMemberId by remember { mutableStateOf<String?>(null) }
+    var showBackConfirm by remember { mutableStateOf(false) }
+    val workInProgress = uiState.isExecuting || uiState.isPaused
+    val requestBack: () -> Unit = {
+        if (workInProgress) showBackConfirm = true else onBack()
+    }
+    // شريط «اكتمل العمل» عند الانتقال من التنفيذ إلى الاكتمال فقط (لا عند فتح محادثة مكتملة قديمة).
+    var previousExecutionStatus by remember { mutableStateOf<ExecutionStatus?>(null) }
+    var completedBannerExecutionId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(uiState.currentExecution?.id, uiState.currentExecution?.status) {
+        val execution = uiState.currentExecution
+        if (execution != null &&
+            execution.status == ExecutionStatus.COMPLETED &&
+            (previousExecutionStatus == ExecutionStatus.EXECUTING || previousExecutionStatus == ExecutionStatus.PAUSED)
+        ) {
+            completedBannerExecutionId = execution.id
+        }
+        previousExecutionStatus = execution?.status
+    }
+    BackHandler(enabled = workInProgress) { showBackConfirm = true }
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let {
@@ -160,7 +199,7 @@ fun TeamChatScreenContent(
                     },
                     navigationIcon = {
                         IconButton(
-                            onClick = onBack,
+                            onClick = requestBack,
                             modifier = Modifier
                                 .minimumInteractiveComponentSize()
                                 .testTag("team_chat_back_button")
@@ -235,6 +274,57 @@ fun TeamChatScreenContent(
                             modifier = Modifier.testTag("team_chat_auth_card")
                         )
                     }
+                } else if (!uiState.isLoading && uiState.teams.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .widthIn(max = 760.dp)
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("team_chat_empty_teams_card"),
+                            colors = CardDefaults.cardColors(containerColor = VibeDesignTokens.Color.SpacePanel)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.Groups,
+                                    contentDescription = null,
+                                    tint = VibeDesignTokens.Color.Cyan,
+                                    modifier = Modifier.size(40.dp)
+                                )
+                                Text(
+                                    text = "لا فرق بعد",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = VibeDesignTokens.Color.TextPrimary
+                                )
+                                Text(
+                                    text = "أنشئ فريقاً أولاً، ثم ارجع هنا لترسل له مهمة.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = VibeDesignTokens.Color.TextMuted
+                                )
+                                Button(
+                                    onClick = onNavigateToCreateTeam,
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = VibeDesignTokens.Color.Cyan,
+                                        contentColor = VibeDesignTokens.Color.OnCyan
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("team_chat_create_team_button")
+                                ) {
+                                    Text("أنشئ فريقاً", fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
                 } else {
                     Column(
                         modifier = Modifier
@@ -249,6 +339,49 @@ fun TeamChatScreenContent(
                             isCloudConfigured = uiState.isCloudConfigured,
                             durationSeconds = uiState.executionDurationSeconds
                         )
+
+                        if (completedBannerExecutionId != null &&
+                            completedBannerExecutionId == uiState.currentExecution?.id &&
+                            uiState.activeTab != TeamChatTab.RESULTS_COMPARE
+                        ) {
+                            Surface(
+                                color = VibeDesignTokens.Color.Success.copy(alpha = 0.16f),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                                    .testTag("team_chat_completed_banner")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Default.CheckCircle,
+                                        contentDescription = null,
+                                        tint = VibeDesignTokens.Color.Success
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        text = "اكتمل العمل",
+                                        fontWeight = FontWeight.Bold,
+                                        color = VibeDesignTokens.Color.TextPrimary,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Button(
+                                        onClick = {
+                                            completedBannerExecutionId = null
+                                            onSelectTab(TeamChatTab.RESULTS_COMPARE)
+                                        },
+                                        modifier = Modifier.testTag("team_chat_view_result_button")
+                                    ) {
+                                        Text("عرض النتيجة")
+                                    }
+                                    IconButton(onClick = { completedBannerExecutionId = null }) {
+                                        Icon(Icons.Default.Close, contentDescription = "إغلاق")
+                                    }
+                                }
+                            }
+                        }
 
                         if (uiState.error != null) {
                             Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -378,6 +511,47 @@ fun TeamChatScreenContent(
                 }
             }
         }
+    }
+
+    if (showBackConfirm) {
+        AlertDialog(
+            onDismissRequest = { showBackConfirm = false },
+            containerColor = VibeDesignTokens.Color.SpacePanelRaised,
+            title = {
+                Text(
+                    text = "العمل جارٍ، الرجوع يوقفه",
+                    color = VibeDesignTokens.Color.TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "الفريق يعمل الآن على مهمتك. إن رجعت الآن سيتوقف العمل ولن تكتمل النتيجة.",
+                    color = VibeDesignTokens.Color.TextMuted
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showBackConfirm = false
+                        onStopTeam()
+                        onBack()
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VibeDesignTokens.Color.Error,
+                        contentColor = VibeDesignTokens.Color.TextPrimary
+                    ),
+                    modifier = Modifier.testTag("team_chat_confirm_back_button")
+                ) {
+                    Text("أوقف العمل وارجع")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBackConfirm = false }) {
+                    Text("ابقَ هنا", color = VibeDesignTokens.Color.Cyan)
+                }
+            }
+        )
     }
 
     if (uiState.showEstimationDialog && uiState.preEstimation != null) {

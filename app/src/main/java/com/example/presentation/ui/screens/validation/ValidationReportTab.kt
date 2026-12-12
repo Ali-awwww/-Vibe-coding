@@ -28,7 +28,8 @@ import com.example.presentation.viewmodel.TeamValidationUiState
 @Composable
 fun ValidationReportTab(
     uiState: TeamValidationUiState,
-    onExportReport: () -> Unit
+    onExportReport: () -> Unit,
+    onStartCheck: () -> Unit = {}
 ) {
     val report = uiState.summaryReport
     val context = LocalContext.current
@@ -60,6 +61,14 @@ fun ValidationReportTab(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Button(
+                    onClick = onStartCheck,
+                    modifier = Modifier.testTag("start_validation_from_report_button")
+                ) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("ابدأ الفحص")
+                }
             }
         }
         return
@@ -117,7 +126,7 @@ fun ValidationReportTab(
                     ) {
                         Column {
                             Text(
-                                text = "نتيجة فحص الفريق",
+                                text = "نتيجة فحص قدرات فرق الذكاء",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )

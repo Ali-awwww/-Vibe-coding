@@ -592,6 +592,15 @@ internal fun BuildStep(
             textAlign = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
         )
+        if (!isFailed) {
+            Text(
+                text = "جارٍ البناء الآن، والرجوع متاح بعد انتهاء البناء.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            )
+        }
 
         Spacer(Modifier.height(16.dp))
         Card(

@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -99,7 +100,27 @@ fun MyAppsDiagnosisScreen(
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            // زر بدء التشخيص ثابت ظاهر، لا بعد قائمة التطبيقات الطويلة.
+            if (uiState.phase == DiagnosisPhase.IDLE || uiState.phase == DiagnosisPhase.DONE) {
+                Surface(shadowElevation = 8.dp) {
+                    Button(
+                        onClick = { viewModel.startDiagnosis() },
+                        enabled = uiState.accessibilityEnabled &&
+                            (uiState.selectedPackage != null || uiState.packageInput.isNotBlank()),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
+                            .testTag("diagnosis_start")
+                    ) {
+                        Icon(Icons.Default.PlayArrow, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.my_apps_diagnosis_start))
+                    }
+                }
+            }
+        }
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -343,20 +364,6 @@ fun MyAppsDiagnosisScreen(
                         }
                     }
                     item {
-                        Button(
-                            onClick = { viewModel.startDiagnosis() },
-                            enabled = uiState.accessibilityEnabled &&
-                                (uiState.selectedPackage != null || uiState.packageInput.isNotBlank()),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("diagnosis_start")
-                        ) {
-                            Icon(Icons.Default.PlayArrow, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.my_apps_diagnosis_start))
-                        }
-                    }
-                    item {
                         Card(
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant
@@ -531,10 +538,6 @@ fun MyAppsDiagnosisScreen(
                         pending.toSummaryAr() + "\n\n" +
                             stringResource(R.string.my_apps_diagnosis_consent_body)
                     )
-                    Spacer(Modifier.height(8.dp))
-                    TextButton(onClick = { viewModel.declineReportAndDiagnoseWithoutIt() }) {
-                        Text(stringResource(R.string.my_apps_diagnosis_consent_without_report))
-                    }
                 }
             },
             confirmButton = {
@@ -543,8 +546,8 @@ fun MyAppsDiagnosisScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { viewModel.answerBugReportConfirmation(false) }) {
-                    Text(stringResource(R.string.my_apps_diagnosis_consent_decline))
+                TextButton(onClick = { viewModel.declineReportAndDiagnoseWithoutIt() }) {
+                    Text(stringResource(R.string.my_apps_diagnosis_consent_without_report))
                 }
             }
         )

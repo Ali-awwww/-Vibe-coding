@@ -57,8 +57,11 @@ fun DebugSymbolsScreen(projectId: String, navController: NavController, viewMode
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { showUploadDialog = true }) {
-                Icon(Icons.Default.UploadFile, contentDescription = stringResource(R.string.debug_symbols_upload))
+            // عند الفراغ زر الإضافة داخل بطاقة الفراغ وحده، بلا زر عائم مكرر.
+            if (uiState.files.isNotEmpty()) {
+                FloatingActionButton(onClick = { showUploadDialog = true }) {
+                    Icon(Icons.Default.UploadFile, contentDescription = stringResource(R.string.debug_symbols_upload))
+                }
             }
         }
     ) { padding ->

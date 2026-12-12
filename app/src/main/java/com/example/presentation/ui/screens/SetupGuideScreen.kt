@@ -199,6 +199,18 @@ fun GuideContent(
             if (guide.steps.isNotEmpty()) {
                 if (guide.troubleshooting.isNotEmpty()) item { TroubleshootingSection(guide.troubleshooting) }
                 item { AutomatedChangesSection() }
+                // خطوة قبل التأكد: افتح خدمات الربط وأكمل ربط الخدمة أولاً.
+                item {
+                    OutlinedButton(
+                        onClick = onOpenIntegrations,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                            .testTag("setup_guide_open_integrations_step")
+                    ) {
+                        Icon(Icons.Default.Extension, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.setup_guide_open_integrations))
+                    }
+                }
                 item {
                     VerificationSection(
                         isVerifying = uiState.isVerifying,
@@ -209,7 +221,13 @@ fun GuideContent(
                         onVerify = onVerify
                     )
                 }
-                item { NavigationLinksSection(onOpenIntegrations, onOpenCrashes) }
+                item {
+                    NavigationLinksSection(
+                        onOpenIntegrations = onOpenIntegrations,
+                        onOpenCrashes = onOpenCrashes,
+                        verificationSucceeded = uiState.verificationResult == true
+                    )
+                }
             }
         }
     }
@@ -333,19 +351,36 @@ fun VerificationSection(
 }
 
 @Composable
-fun NavigationLinksSection(onOpenIntegrations: () -> Unit, onOpenCrashes: () -> Unit) {
+fun NavigationLinksSection(
+    onOpenIntegrations: () -> Unit,
+    onOpenCrashes: () -> Unit,
+    verificationSucceeded: Boolean = false
+) {
     Card {
-        Column(Modifier.padding(16.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.setup_guide_navigation_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (verificationSucceeded) {
+                // بعد نجاح التأكد الخطوة التالية أولاً: أعطال هذا التطبيق.
+                Button(
+                    onClick = onOpenCrashes,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .testTag("setup_guide_view_app_crashes_button")
+                ) {
+                    Icon(Icons.Default.BugReport, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.setup_guide_view_app_crashes))
+                }
+            } else {
+                OutlinedButton(onClick = onOpenCrashes, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.BugReport, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.setup_guide_open_crashes))
+                }
+            }
             OutlinedButton(onClick = onOpenIntegrations, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Extension, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.setup_guide_open_integrations))
-            }
-            OutlinedButton(onClick = onOpenCrashes, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Default.BugReport, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.setup_guide_open_crashes))
             }
         }
     }

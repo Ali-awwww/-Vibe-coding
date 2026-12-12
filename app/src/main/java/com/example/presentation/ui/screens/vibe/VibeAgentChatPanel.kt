@@ -44,7 +44,8 @@ fun VibeAgentChatPanel(
     selectedMemberId: String?,
     onSelectTeam: (ModelTeam?) -> Unit,
     onSelectMember: (String?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClose: () -> Unit = {}
 ) {
     var textInput by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -68,10 +69,10 @@ fun VibeAgentChatPanel(
                 tonalElevation = 1.dp
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    FlowRow(
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(
@@ -86,9 +87,17 @@ fun VibeAgentChatPanel(
                                 fontWeight = FontWeight.Bold
                             )
                         }
+                        IconButton(onClick = onClose, modifier = Modifier.size(36.dp)) {
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق مساعد البرمجة")
+                        }
+                    }
 
-                        // Free AI & Governance Badges
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    // Free AI & Governance Badges
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (agentIsFree) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
@@ -158,7 +167,6 @@ fun VibeAgentChatPanel(
                                     )
                                 }
                             }
-                        }
                     }
 
                     Spacer(Modifier.height(8.dp))

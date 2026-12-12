@@ -188,11 +188,16 @@ fun AppNavigation(
             IssuesScreen(navController = navController, viewModel = issuesViewModel)
         }
 
-        composable<Screen.Analytics> {
+        composable<Screen.Analytics> { backStackEntry ->
+            val route: Screen.Analytics = backStackEntry.toRoute()
             val analyticsViewModel: AnalyticsViewModel = viewModel {
                 AnalyticsViewModel(DependencyProvider.provideCrashRepository(context))
             }
-            AnalyticsScreen(navController = navController, viewModel = analyticsViewModel)
+            AnalyticsScreen(
+                navController = navController,
+                viewModel = analyticsViewModel,
+                initialProjectId = route.projectId
+            )
         }
 
         composable<Screen.Settings> {

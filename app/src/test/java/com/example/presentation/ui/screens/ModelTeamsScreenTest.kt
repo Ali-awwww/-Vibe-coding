@@ -204,8 +204,7 @@ class ModelTeamsScreenTest {
             .performScrollToNode(hasTestTag("team_members_error_text"))
         composeRule.onNodeWithTag("team_members_error_text").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("create_team_wizard_list")
-            .performScrollToNode(hasTestTag("save_team_button"))
+        // زر الإنشاء ثابت أسفل الشاشة خارج القائمة
         composeRule.onNodeWithTag("save_team_button").performClick()
         assertTrue(saveClicked)
     }

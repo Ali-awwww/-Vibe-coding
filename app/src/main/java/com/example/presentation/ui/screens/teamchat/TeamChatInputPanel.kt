@@ -338,68 +338,71 @@ fun TeamChatInputPanel(
                 }
             }
 
-            Text(
-                text = "التحكم في العمل",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = VibeDesignTokens.Color.TextPrimary
-            )
+            // «التحكم في العمل» يظهر أثناء التنفيذ أو بعده فقط، لا قبله.
+            if (isExecuting || isPaused || currentExecution != null) {
+                Text(
+                    text = "التحكم في العمل",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = VibeDesignTokens.Color.TextPrimary
+                )
 
-            Surface(
-                color = VibeDesignTokens.Color.SpacePanelRaised,
-                shape = RoundedCornerShape(VibeDesignTokens.Shape.Control),
-                border = BorderStroke(1.dp, VibeDesignTokens.Color.Grid),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                Surface(
+                    color = VibeDesignTokens.Color.SpacePanelRaised,
+                    shape = RoundedCornerShape(VibeDesignTokens.Shape.Control),
+                    border = BorderStroke(1.dp, VibeDesignTokens.Color.Grid),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    FilledTonalButton(
-                        onClick = onPauseTeam,
-                        enabled = isExecuting && !isPaused,
-                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = VibeDesignTokens.Color.Warning.copy(alpha = 0.22f)),
-                        modifier = Modifier.testTag("pause_team_button")
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("إيقاف مؤقت", style = MaterialTheme.typography.labelSmall)
-                    }
+                        FilledTonalButton(
+                            onClick = onPauseTeam,
+                            enabled = isExecuting && !isPaused,
+                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = VibeDesignTokens.Color.Warning.copy(alpha = 0.22f)),
+                            modifier = Modifier.testTag("pause_team_button")
+                        ) {
+                            Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("إيقاف مؤقت", style = MaterialTheme.typography.labelSmall)
+                        }
 
-                    FilledTonalButton(
-                        onClick = onResumeTeam,
-                        enabled = isPaused,
-                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = VibeDesignTokens.Color.Cyan.copy(alpha = 0.22f)),
-                        modifier = Modifier.testTag("resume_team_button")
-                    ) {
-                        Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("استكمال", style = MaterialTheme.typography.labelSmall)
-                    }
+                        FilledTonalButton(
+                            onClick = onResumeTeam,
+                            enabled = isPaused,
+                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = VibeDesignTokens.Color.Cyan.copy(alpha = 0.22f)),
+                            modifier = Modifier.testTag("resume_team_button")
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("استكمال", style = MaterialTheme.typography.labelSmall)
+                        }
 
-                    FilledTonalButton(
-                        onClick = onStopTeam,
-                        enabled = isExecuting || isPaused,
-                        colors = ButtonDefaults.filledTonalButtonColors(containerColor = VibeDesignTokens.Color.Error.copy(alpha = 0.22f)),
-                        modifier = Modifier.testTag("stop_team_button")
-                    ) {
-                        Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("إيقاف", style = MaterialTheme.typography.labelSmall)
-                    }
+                        FilledTonalButton(
+                            onClick = onStopTeam,
+                            enabled = isExecuting || isPaused,
+                            colors = ButtonDefaults.filledTonalButtonColors(containerColor = VibeDesignTokens.Color.Error.copy(alpha = 0.22f)),
+                            modifier = Modifier.testTag("stop_team_button")
+                        ) {
+                            Icon(Icons.Default.Stop, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("إيقاف", style = MaterialTheme.typography.labelSmall)
+                        }
 
-                    val hasFailed = currentExecution?.steps?.any { it.status == StepStatus.FAILED } == true
-                    FilledTonalButton(
-                        onClick = onRetryFailed,
-                        enabled = hasFailed && !isExecuting,
-                        modifier = Modifier.testTag("retry_failed_tasks_button")
-                    ) {
-                        Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("إعادة المحاولة", style = MaterialTheme.typography.labelSmall)
+                        val hasFailed = currentExecution?.steps?.any { it.status == StepStatus.FAILED } == true
+                        FilledTonalButton(
+                            onClick = onRetryFailed,
+                            enabled = hasFailed && !isExecuting,
+                            modifier = Modifier.testTag("retry_failed_tasks_button")
+                        ) {
+                            Icon(Icons.Default.Replay, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("إعادة المحاولة", style = MaterialTheme.typography.labelSmall)
+                        }
                     }
                 }
             }

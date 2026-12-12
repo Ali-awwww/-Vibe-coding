@@ -3,6 +3,7 @@ package com.example.presentation.ui.screens.teams
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +11,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -37,6 +42,65 @@ internal fun TeamsListSection(
     onRefresh: () -> Unit,
     onDismissError: () -> Unit
 ) {
+    // لمس قالب يعرض معاينته أولاً؛ لا يُنشأ أي فريق قبل تأكيد المستخدم.
+    var previewTemplate by remember { mutableStateOf<ModelTeam?>(null) }
+
+    fun LazyListScope.templatesSection() {
+        item {
+            TeamSectionHeader(
+                title = "قوالب الفرق الجاهزة",
+                badge = "قالبان",
+                isLoading = uiState.isLoading
+            )
+        }
+        item {
+            TeamCard(
+                team = TeamTemplates.CRASH_INVESTIGATION_TEAM,
+                connectedProviderIds = uiState.connectedProviderIds,
+                isMutating = uiState.isMutating,
+                onClick = { previewTemplate = TeamTemplates.CRASH_INVESTIGATION_TEAM },
+                onDelete = {},
+                isTemplate = true
+            )
+        }
+        item {
+            TeamCard(
+                team = TeamTemplates.VIBE_DEVELOPMENT_TEAM,
+                connectedProviderIds = uiState.connectedProviderIds,
+                isMutating = uiState.isMutating,
+                onClick = { previewTemplate = TeamTemplates.VIBE_DEVELOPMENT_TEAM },
+                onDelete = {},
+                isTemplate = true
+            )
+        }
+    }
+
+    fun LazyListScope.userTeamsSection() {
+        item {
+            TeamSectionHeader(
+                title = "فرقك الخاصة",
+                badge = "${uiState.teams.size}",
+                isLoading = false
+            )
+        }
+        if (uiState.teams.isEmpty() && !uiState.isLoading) {
+            item {
+                EmptyTeamsRosterCard(onCreateTeam = onStartCreate)
+            }
+        } else {
+            items(uiState.teams, key = { it.id }) { team ->
+                TeamCard(
+                    team = team,
+                    connectedProviderIds = uiState.connectedProviderIds,
+                    isMutating = uiState.isMutating,
+                    onClick = { onTeamClick(team) },
+                    onUsageClick = { onUsageClick(team) },
+                    onDelete = { onDeleteRequest(team) }
+                )
+            }
+        }
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -58,63 +122,92 @@ internal fun TeamsListSection(
             }
         }
 
-        item {
-            TeamSectionHeader(
-                title = "قوالب الفرق الجاهزة",
-                badge = "قالبان",
-                isLoading = uiState.isLoading
-            )
-        }
-
-        item {
-            TeamCard(
-                team = TeamTemplates.CRASH_INVESTIGATION_TEAM,
-                connectedProviderIds = uiState.connectedProviderIds,
-                isMutating = uiState.isMutating,
-                onClick = { onTemplateClick(TeamTemplates.CRASH_INVESTIGATION_TEAM) },
-                onDelete = {},
-                isTemplate = true
-            )
-        }
-
-        item {
-            TeamCard(
-                team = TeamTemplates.VIBE_DEVELOPMENT_TEAM,
-                connectedProviderIds = uiState.connectedProviderIds,
-                isMutating = uiState.isMutating,
-                onClick = { onTemplateClick(TeamTemplates.VIBE_DEVELOPMENT_TEAM) },
-                onDelete = {},
-                isTemplate = true
-            )
-        }
-
-        item {
-            TeamSectionHeader(
-                title = "فرقك الخاصة",
-                badge = "${uiState.teams.size}",
-                isLoading = false
-            )
-        }
-
-        if (uiState.teams.isEmpty() && !uiState.isLoading) {
-            item {
-                EmptyTeamsRosterCard(onCreateTeam = onStartCreate)
-            }
+        // فرق المستخدم أولاً عند وجودها؛ القوالب بعدها. وبلا فرق تتقدم القوالب كنقطة بداية.
+        if (uiState.teams.isNotEmpty()) {
+            userTeamsSection()
+            templatesSection()
         } else {
-            items(uiState.teams, key = { it.id }) { team ->
-                TeamCard(
-                    team = team,
-                    connectedProviderIds = uiState.connectedProviderIds,
-                    isMutating = uiState.isMutating,
-                    onClick = { onTeamClick(team) },
-                    onUsageClick = { onUsageClick(team) },
-                    onDelete = { onDeleteRequest(team) }
-                )
-            }
+            templatesSection()
+            userTeamsSection()
         }
 
         item { Spacer(Modifier.height(96.dp)) }
     }
+
+    previewTemplate?.let { template ->
+        TemplatePreviewDialog(
+            template = template,
+            isMutating = uiState.isMutating,
+            onConfirm = {
+                previewTemplate = null
+                onTemplateClick(template)
+            },
+            onDismiss = { previewTemplate = null }
+        )
+    }
+}
+
+@Composable
+internal fun TemplatePreviewDialog(
+    template: ModelTeam,
+    isMutating: Boolean,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = VibeDesignTokens.Color.SpacePanelRaised,
+        title = {
+            Text(
+                text = template.name,
+                color = VibeDesignTokens.Color.TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (template.description.isNotBlank()) {
+                    Text(template.description, color = VibeDesignTokens.Color.TextMuted)
+                }
+                if (template.goal.isNotBlank()) {
+                    Text("الهدف: ${template.goal}", color = VibeDesignTokens.Color.TextMuted)
+                }
+                Text(
+                    text = "أعضاء هذا القالب وأدوارهم (${template.members.size}):",
+                    fontWeight = FontWeight.Bold,
+                    color = VibeDesignTokens.Color.TextPrimary
+                )
+                template.members.forEach { member ->
+                    Text(
+                        text = "• ${member.name} — ${member.role.labelAr}",
+                        color = VibeDesignTokens.Color.TextMuted
+                    )
+                }
+                Text(
+                    text = "سننشئ نسخة خاصة بك من هذا القالب، ولن يتغير القالب الأصلي.",
+                    color = VibeDesignTokens.Color.TextMuted
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                enabled = !isMutating,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = VibeDesignTokens.Color.Cyan,
+                    contentColor = VibeDesignTokens.Color.OnCyan
+                ),
+                modifier = Modifier.testTag("create_template_copy_button")
+            ) {
+                Text("أنشئ نسخة وافتحها", fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !isMutating) {
+                Text("إلغاء", color = VibeDesignTokens.Color.TextMuted)
+            }
+        }
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -223,7 +316,7 @@ internal fun TeamCard(
                         ),
                         modifier = Modifier.testTag("use_template_${team.id}")
                     ) {
-                        Text("استخدام القالب", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text("معاينة القالب", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -307,7 +400,7 @@ internal fun EmptyTeamsRosterCard(onCreateTeam: () -> Unit) {
                 color = VibeDesignTokens.Color.TextPrimary
             )
             Text(
-                text = "ابدأ بقالب جاهز من الأعلى، أو أنشئ فريقك الخاص.",
+                text = "ابدأ بقالب جاهز، أو أنشئ فريقك الخاص.",
                 style = MaterialTheme.typography.bodySmall,
                 color = VibeDesignTokens.Color.TextMuted,
                 textAlign = TextAlign.Center

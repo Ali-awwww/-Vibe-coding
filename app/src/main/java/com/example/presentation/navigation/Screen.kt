@@ -33,7 +33,7 @@ sealed class Screen {
     @Serializable
     data class Issues(val projectId: String? = null) : Screen()
     @Serializable
-    data object Analytics : Screen()
+    data class Analytics(val projectId: String? = null) : Screen()
     @Serializable
     data object LiveTesting : Screen()
     @Serializable

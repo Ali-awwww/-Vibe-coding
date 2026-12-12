@@ -257,7 +257,11 @@ class DashboardScreenTest {
         composeRule.onNodeWithTag("dashboard_lazy_column")
             .performScrollToNode(hasTestTag("dashboard_issue_i1"))
         composeRule.onNodeWithTag("dashboard_issue_i1").performClick()
-        assertEquals(Screen.Issues(projectId = "p1"), navigatedRoutes.last())
+        // ضغط مشكلة حديثة يفتح أعطالها هي، لا قائمة المشكلات كلها
+        assertEquals(
+            Screen.Crashes(projectId = "p1", exceptionType = "Null pointer", filterTitle = "Null pointer"),
+            navigatedRoutes.last()
+        )
 
         composeRule.onNodeWithTag("dashboard_lazy_column")
             .performScrollToNode(hasTestTag("dashboard_crash_c1"))

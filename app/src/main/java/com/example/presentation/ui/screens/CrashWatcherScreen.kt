@@ -154,15 +154,6 @@ fun CrashWatcherScreen(
                 )
             }
 
-            // 2. Monitoring Status & Control Panel
-            item {
-                MonitoringControlPanel(
-                    uiState = uiState,
-                    onStartMonitoring = { viewModel.startMonitoring(context) },
-                    onStopMonitoring = { viewModel.stopMonitoring(context) }
-                )
-            }
-
             // 3. Last Captured Crash Alert Card (if any crash detected during session)
             uiState.lastCapturedCrash?.let { capturedCrash ->
                 item {
@@ -235,6 +226,14 @@ fun CrashWatcherScreen(
                         onToggle = { viewModel.toggleAppSelection(appItem.packageName) }
                     )
                 }
+            }
+            // أخيراً: بدء المراقبة بعد اختيار التطبيقات
+            item {
+                MonitoringControlPanel(
+                    uiState = uiState,
+                    onStartMonitoring = { viewModel.startMonitoring(context) },
+                    onStopMonitoring = { viewModel.stopMonitoring(context) }
+                )
             }
         }
     }
@@ -681,26 +680,26 @@ private fun LastCapturedCrashBanner(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
-                    onClick = onAnalyze,
+                    onClick = onViewDetail,
                     modifier = Modifier
                         .weight(1f)
-                        .testTag("crash_watcher_captured_analyze_button"),
+                        .testTag("crash_watcher_captured_details_button"),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = VibeDesignTokens.Color.Cyan,
                         contentColor = VibeDesignTokens.Color.OnCyan
                     )
                 ) {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.crash_watcher_analyze_gemini), fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.crash_open_report), fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
-                    onClick = onViewDetail,
-                    modifier = Modifier.testTag("crash_watcher_captured_details_button"),
+                    onClick = onAnalyze,
+                    modifier = Modifier.testTag("crash_watcher_captured_analyze_button"),
                     border = BorderStroke(1.dp, VibeDesignTokens.Color.Cyan.copy(alpha = 0.5f))
                 ) {
-                    Text(stringResource(R.string.crash_watcher_details), color = VibeDesignTokens.Color.Cyan)
+                    Text(stringResource(R.string.crash_watcher_analyze_gemini), color = VibeDesignTokens.Color.Cyan)
                 }
             }
         }

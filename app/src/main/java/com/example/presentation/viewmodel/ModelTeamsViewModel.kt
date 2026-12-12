@@ -32,7 +32,9 @@ data class ModelTeamsUiState(
     val collaborationStyle: CollaborationStyle = CollaborationStyle.ORCHESTRATED,
     val settings: TeamSettings = TeamSettings(),
     val governance: TeamGovernanceSettings = TeamGovernanceSettings(),
-    val pendingDeleteTeam: ModelTeam? = null
+    val pendingDeleteTeam: ModelTeam? = null,
+    // الفريق الذي أُنشئ للتو (يدوياً أو من قالب): تعرض الشاشة حوار الخطوة التالية بدل رسالة عابرة فقط.
+    val createdTeam: ModelTeam? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -104,6 +106,7 @@ class ModelTeamsViewModel(
                             isLoading = false,
                             error = bundle.error ?: current.error,
                             pendingDeleteTeam = if (bundle.isAuthenticated) current.pendingDeleteTeam else null,
+                            createdTeam = if (bundle.isAuthenticated) current.createdTeam else null,
                             isCreating = if (bundle.isAuthenticated) current.isCreating else false
                         )
                     }
@@ -263,7 +266,7 @@ class ModelTeamsViewModel(
                             nameError = null,
                             membersError = null,
                             selectedMembers = emptyList(),
-                            statusMessage = "تم إنشاء الفريق \"$trimmedName\" وحفظه بنجاح."
+                            createdTeam = team
                         )
                     }
                     refresh()
@@ -360,7 +363,7 @@ class ModelTeamsViewModel(
                         it.copy(
                             isLoading = false,
                             isMutating = false,
-                            statusMessage = "تم تجهيز الفريق من القالب: $candidateName"
+                            createdTeam = newTeam
                         )
                     }
                     refresh()
@@ -376,6 +379,10 @@ class ModelTeamsViewModel(
                     }
                 }
         }
+    }
+
+    fun dismissCreatedTeam() {
+        _uiState.update { it.copy(createdTeam = null) }
     }
 
     fun cancelCreate() {

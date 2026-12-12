@@ -243,6 +243,50 @@ fun LiveSessionScreen(
                     )
                     CommandInput(onSendCommand = { cmd -> viewModel.sendCommandToAgent(activeSession.id, cmd) })
                 }
+                if (activeSession != null && (
+                        activeSession.status == TestSessionStatus.COMPLETED ||
+                        activeSession.status == TestSessionStatus.FAILED ||
+                        activeSession.status == TestSessionStatus.CRASH_DETECTED
+                    )
+                ) {
+                    // بعد انتهاء الجلسة: خطوتان تاليتان واضحتان.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = { navController.navigate(Screen.LiveTesting) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("live_session_new_session_button")
+                        ) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.live_session_new_session), fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                navController.navigate(
+                                    Screen.Crashes(
+                                        projectId = activeSession.projectId.takeIf { it.isNotBlank() },
+                                        applicationId = activeSession.applicationId.takeIf { it.isNotBlank() }
+                                    )
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("live_session_open_crashes_button")
+                        ) {
+                            Icon(Icons.Default.BugReport, contentDescription = null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(stringResource(R.string.live_session_open_crashes), fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
             }
         }
     }

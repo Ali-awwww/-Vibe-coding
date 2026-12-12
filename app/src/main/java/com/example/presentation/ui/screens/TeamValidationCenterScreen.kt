@@ -2,10 +2,12 @@ package com.example.presentation.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -13,12 +15,10 @@ import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.StopCircle
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
@@ -119,12 +119,12 @@ fun TeamValidationContent(
                 title = {
                     Column {
                         Text(
-                            text = "فحص الفريق",
+                            text = "فحص قدرات فرق الذكاء",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "تأكد أن فريقك يعمل كما يجب",
+                            text = "فحص داخلي لقدرات فرق الذكاء، لا يفحص فريقاً بعينه",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -138,38 +138,6 @@ fun TeamValidationContent(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            if (uiState.matrixProgress.isRunning) {
-                                onCancel()
-                            } else {
-                                onRunAll()
-                            }
-                        },
-                        modifier = Modifier.testTag("top_bar_run_validation")
-                    ) {
-                        Icon(
-                            imageVector = if (uiState.matrixProgress.isRunning) {
-                                Icons.Default.StopCircle
-                            } else {
-                                Icons.Default.PlayCircle
-                            },
-                            contentDescription = if (uiState.matrixProgress.isRunning) {
-                                "إيقاف الفحص"
-                            } else {
-                                "تشغيل كل الفحوص"
-                            }
-                        )
-                    }
-                    IconButton(
-                        onClick = onExportReport,
-                        enabled = uiState.summaryReport != null && !uiState.isExporting,
-                        modifier = Modifier.testTag("top_bar_export_report")
-                    ) {
-                        Icon(Icons.Default.FileDownload, contentDescription = "حفظ التقرير")
-                    }
-                }
             )
         }
     ) { innerPadding ->
@@ -188,10 +156,28 @@ fun TeamValidationContent(
                         selected = uiState.selectedTab == tab,
                         onClick = { onSelectTab(tab) },
                         text = {
-                            Text(
-                                text = tab.simpleLabel(),
-                                fontWeight = if (uiState.selectedTab == tab) FontWeight.Bold else FontWeight.Normal
-                            )
+                            Column(
+                                horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = tab.simpleLabel(),
+                                    fontWeight = if (uiState.selectedTab == tab) FontWeight.Bold else FontWeight.Normal
+                                )
+                                if (tab == ValidationTab.VIBE_SANDBOX || tab == ValidationTab.CRASH_SANDBOX) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.surfaceVariant,
+                                        shape = RoundedCornerShape(8.dp)
+                                    ) {
+                                        Text(
+                                            text = "غير متاحة بعد",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            }
                         },
                         icon = {
                             when (tab) {
@@ -212,7 +198,8 @@ fun TeamValidationContent(
                     onCancel = onCancel,
                     onFilterCategory = onFilterCategory,
                     onToggleExpandTest = onToggleExpandTest,
-                    onRunSingleTest = onRunSingleTest
+                    onRunSingleTest = onRunSingleTest,
+                    onShowReport = { onSelectTab(ValidationTab.REPORT) }
                 )
                 ValidationTab.VIBE_SANDBOX -> VibeSandboxTab(
                     uiState = uiState,
@@ -224,7 +211,11 @@ fun TeamValidationContent(
                 )
                 ValidationTab.REPORT -> ValidationReportTab(
                     uiState = uiState,
-                    onExportReport = onExportReport
+                    onExportReport = onExportReport,
+                    onStartCheck = {
+                        onSelectTab(ValidationTab.MATRIX_20)
+                        onRunAll()
+                    }
                 )
             }
         }

@@ -35,7 +35,8 @@ fun ValidationMatrixTab(
     onCancel: () -> Unit,
     onFilterCategory: (ValidationCategory?) -> Unit,
     onToggleExpandTest: (Int) -> Unit,
-    onRunSingleTest: (Int) -> Unit
+    onRunSingleTest: (Int) -> Unit,
+    onShowReport: () -> Unit = {}
 ) {
     val progress = uiState.matrixProgress
     val filteredItems = if (uiState.selectedCategory == null) {
@@ -74,7 +75,7 @@ fun ValidationMatrixTab(
                     ) {
                         Column {
                             Text(
-                                text = "فحوص الفريق (20)",
+                                text = "فحوص قدرات فرق الذكاء (20)",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -142,6 +143,22 @@ fun ValidationMatrixTab(
                         }
                         StatPill("المجموع: ${progress.items.size}", MaterialTheme.colorScheme.outline, Icons.Default.FactCheck)
                     }
+                }
+            }
+        }
+
+        // بعد اكتمال الفحص: طريق واضح إلى التقرير.
+        if (!progress.isRunning && uiState.summaryReport != null) {
+            item {
+                Button(
+                    onClick = onShowReport,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("show_validation_report_button")
+                ) {
+                    Icon(Icons.Default.Assessment, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("عرض التقرير")
                 }
             }
         }

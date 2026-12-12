@@ -49,6 +49,7 @@ fun VibeStudioScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val workspaces by viewModel.workspaces.collectAsStateWithLifecycle()
     var showNewProjectDialog by remember { mutableStateOf(false) }
+    var showStudioTools by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialWorkspaceId) {
         val targetId = initialWorkspaceId?.takeIf { it.isNotBlank() }
@@ -59,6 +60,14 @@ fun VibeStudioScreen(
 
     val configuration = LocalConfiguration.current
     val isTablet = configuration.screenWidthDp >= 600
+
+    // على الهاتف تبدأ ملفات المشروع مغلقة حتى يأخذ المحرر الشاشة كاملة،
+    // ويفتحها المستخدم من زر «الملفات». على اللوحي تبقى مفتوحة كما هي.
+    LaunchedEffect(uiState.activeWorkspace?.id) {
+        if (uiState.activeWorkspace != null && !isTablet) {
+            viewModel.setExplorerOpen(false)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -96,7 +105,7 @@ fun VibeStudioScreen(
                             )
                         }
                         IconButton(onClick = { viewModel.toggleResourceModal(true) }) {
-                            Icon(Icons.Default.Memory, "حدود الاستعمال", tint = Color(0xFFD29922))
+                            Icon(Icons.Default.Memory, "حدود عمل المشروع", tint = Color(0xFFD29922))
                         }
                         IconButton(onClick = {
                             navController.navigate(Screen.DevDebugCenter(uiState.activeWorkspace?.id))
@@ -125,6 +134,93 @@ fun VibeStudioScreen(
                         }
                         IconButton(onClick = { viewModel.togglePanel(StudioPanel.CHAT) }) {
                             Icon(Icons.Default.AutoAwesome, "مساعد البرمجة", tint = MaterialTheme.colorScheme.primary)
+                        }
+                        // أدوات الاستوديو: مدخل واحد موسوم لكل حوار كان بلا مدخل،
+                        // ثم خطوتا المسار التاليتان بعد العمل على المشروع.
+                        Box {
+                            IconButton(onClick = { showStudioTools = true }) {
+                                Icon(Icons.Default.MoreVert, "أدوات الاستوديو")
+                            }
+                            DropdownMenu(
+                                expanded = showStudioTools,
+                                onDismissRequest = { showStudioTools = false }
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("نسخ المشروع وفروعه") },
+                                    leadingIcon = { Icon(Icons.Default.AccountTree, null) },
+                                    onClick = {
+                                        showStudioTools = false
+                                        viewModel.toggleVersionControl(true)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("افحص تطبيقي") },
+                                    leadingIcon = { Icon(Icons.Default.FactCheck, null) },
+                                    onClick = {
+                                        showStudioTools = false
+                                        viewModel.toggleTestingPanel(true)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("الأمان والصلاحيات") },
+                                    leadingIcon = { Icon(Icons.Default.Shield, null) },
+                                    onClick = {
+                                        showStudioTools = false
+                                        viewModel.toggleGovernance(true)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            if (uiState.pendingApprovals.isNotEmpty()) {
+                                                "طلبات تحتاج موافقتك (${uiState.pendingApprovals.size})"
+                                            } else {
+                                                "طلبات تحتاج موافقتك"
+                                            }
+                                        )
+                                    },
+                                    leadingIcon = { Icon(Icons.Default.PendingActions, null) },
+                                    onClick = {
+                                        showStudioTools = false
+                                        viewModel.toggleApprovalQueue(true)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("التشغيل على حاسوبك") },
+                                    leadingIcon = { Icon(Icons.Default.Computer, null) },
+                                    onClick = {
+                                        showStudioTools = false
+                                        viewModel.toggleLocalAgentModal(true)
+                                    }
+                                )
+                                if (uiState.activeTaskReview != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("مراجعة مهمة المساعد") },
+                                        leadingIcon = { Icon(Icons.Default.RateReview, null) },
+                                        onClick = {
+                                            showStudioTools = false
+                                            viewModel.reopenTaskReview()
+                                        }
+                                    )
+                                }
+                                Divider()
+                                DropdownMenuItem(
+                                    text = { Text("فحص الفريق") },
+                                    leadingIcon = { Icon(Icons.Default.Groups, null) },
+                                    onClick = {
+                                        showStudioTools = false
+                                        navController.navigate(Screen.TeamValidation)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("جاهزية النشر") },
+                                    leadingIcon = { Icon(Icons.Default.Verified, null) },
+                                    onClick = {
+                                        showStudioTools = false
+                                        navController.navigate(Screen.ProductQualityCenter)
+                                    }
+                                )
+                            }
                         }
                     }
                 }
@@ -431,6 +527,7 @@ fun VibeStudioScreen(
                         selectedMemberId = uiState.selectedMemberId,
                         onSelectTeam = { viewModel.selectTeam(it) },
                         onSelectMember = { viewModel.selectTeamMember(it) },
+                        onClose = { viewModel.togglePanel(StudioPanel.CHAT) },
                         modifier = Modifier
                             .width(if (isTablet) 360.dp else 300.dp)
                             .fillMaxHeight()
@@ -467,6 +564,8 @@ fun VibeStudioScreen(
         )
     }
 
+    // ملاحظة موثقة: حوار نقاط الحفظ مكرر مع تبويب داخل حوار «نسخ المشروع وفروعه»،
+    // فلا مدخل جديد له هنا عمداً؛ حذفه أو إبقاؤه قرار علي.
     if (uiState.isCheckpointsOpen) {
         VibeCheckpointsDialog(
             checkpoints = uiState.checkpoints,

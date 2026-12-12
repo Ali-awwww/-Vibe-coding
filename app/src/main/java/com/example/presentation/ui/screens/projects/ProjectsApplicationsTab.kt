@@ -58,7 +58,7 @@ internal fun ApplicationsTab(
                 )
             }
 
-            if (canManage && uiState.selectedProject != null) {
+            if (canManage && uiState.selectedProject != null && uiState.applications.isNotEmpty()) {
                 Button(
                     onClick = onAddApplication,
                     modifier = Modifier
@@ -71,7 +71,7 @@ internal fun ApplicationsTab(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("ربط تطبيق", fontWeight = FontWeight.Bold)
+                    Text("أضف التطبيق", fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -100,7 +100,7 @@ internal fun ApplicationsTab(
                             tint = VibeDesignTokens.Color.Cyan
                         )
                         Text(
-                            text = if (uiState.selectedProject == null) "لا مشروع مختار" else "لا تطبيقات مرتبطة بعد",
+                            text = if (uiState.selectedProject == null) "لا مشروع مختار" else "لا تطبيقات بعد",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = VibeDesignTokens.Color.TextPrimary,
@@ -108,9 +108,9 @@ internal fun ApplicationsTab(
                         )
                         Text(
                             text = if (uiState.selectedProject == null) {
-                                "أنشئ مشروعًا من تبويب مشاريعي، ثم اربط تطبيقاتك هنا."
+                                "أنشئ مشروعًا من تبويب مشاريعي، ثم أضف تطبيقاتك هنا."
                             } else {
-                                "اربط تطبيقك لمتابعة أعطاله من هنا."
+                                "أضف تطبيقك، ثم أكمل دليل ربطه لمتابعة أعطاله من هنا."
                             },
                             textAlign = TextAlign.Center,
                             style = MaterialTheme.typography.bodySmall,
@@ -127,7 +127,7 @@ internal fun ApplicationsTab(
                                     contentColor = VibeDesignTokens.Color.OnCyan
                                 )
                             ) {
-                                Text("ربط أول تطبيق", fontWeight = FontWeight.Bold)
+                                Text("أضف أول تطبيق", fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -273,10 +273,64 @@ private fun ApplicationCard(
             }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // الزر الأساسي حسب حالة الربط: أكمل الربط أو اعرض الأعطال.
+                Button(
+                    onClick = {
+                        if (sdkConfigured) {
+                            onNavigate(
+                                Screen.Crashes(
+                                    projectId = app.projectId,
+                                    applicationId = app.id
+                                )
+                            )
+                        } else {
+                            onNavigate(Screen.SetupGuide(app.projectId, app.id))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .minimumInteractiveComponentSize()
+                        .testTag("application_primary_action_${app.id}"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VibeDesignTokens.Color.Cyan,
+                        contentColor = VibeDesignTokens.Color.OnCyan
+                    )
+                ) {
+                    Icon(
+                        if (sdkConfigured) Icons.Default.BugReport else Icons.Default.Build,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        if (sdkConfigured) "اعرض الأعطال" else "أكمل الربط",
+                        fontWeight = FontWeight.Bold
+                    )
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    OutlinedButton(
+                        onClick = {
+                            onNavigate(
+                                Screen.Crashes(
+                                    projectId = app.projectId,
+                                    applicationId = app.id
+                                )
+                            )
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .minimumInteractiveComponentSize()
+                            .testTag("application_crashes_${app.id}"),
+                        border = BorderStroke(1.dp, VibeDesignTokens.Color.Cyan.copy(alpha = 0.4f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = VibeDesignTokens.Color.Cyan)
+                    ) {
+                        Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("أعطال هذا التطبيق", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     OutlinedButton(
                         onClick = { onNavigate(Screen.SetupGuide(app.projectId, app.id)) },
                         modifier = Modifier
@@ -316,7 +370,7 @@ private fun ApplicationCard(
                     ) {
                         Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("رموز التتبع", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("ملفات ترجمة الأعطال", maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     FilledTonalButton(
                         onClick = { onNavigate(Screen.LiveTesting) },

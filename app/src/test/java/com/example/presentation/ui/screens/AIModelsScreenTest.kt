@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
 import com.example.R
 import com.example.domain.model.*
 import com.example.presentation.viewmodel.AIModelsUiState
@@ -49,6 +51,8 @@ class AIModelsScreenTest {
         }
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithTag("ai_models_lazy_column")
+            .performScrollToNode(hasTestTag("ai_models_unpriced_usage_warning"))
         composeRule.onNodeWithTag("ai_models_unpriced_usage_warning").assertIsDisplayed()
         composeRule.onNodeWithTag("ai_models_unpriced_usage_warning_message")
             .assertTextContains(

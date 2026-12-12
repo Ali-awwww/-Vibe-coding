@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">فايب كودينغ</string>
-    <string name="crash_details">تفاصيل العطل</string>
+    <string name="crash_details">تقرير العطل</string>
     <string name="crash_detail_plain_unknown">توقف التطبيق فجأة</string>
     <string name="crash_detail_plain_network">انقطع الاتصال فتوقف التطبيق</string>
     <string name="crash_detail_plain_missing">طلب التطبيق شيئاً غير موجود فتوقف</string>
@@ -11,7 +11,7 @@
     <string name="crash_detail_technical_title">التفاصيل التقنية</string>
     <string name="crash_detail_fix_hint">نفحص العطل ونقترح الحل خطوة بخطوة.</string>
     <string name="stack_trace">أين توقف التطبيق؟</string>
-    <string name="ai_diagnosis">إصلاح هذا العطل</string>
+    <string name="ai_diagnosis">افحص سبب العطل</string>
     <string name="analyzing">جارٍ فحص العطل…</string>
     <string name="smart_diagnostic_report">نتيجة الفحص</string>
     <string name="summary">ما حدث؟</string>
@@ -63,7 +63,7 @@
     <string name="dashboard_tool_live_title">اختبار مباشر</string>
     <string name="dashboard_recent_crashes_title">أحدث الأعطال</string>
     <string name="dashboard_no_crashes">لا أعطال حديثة، أحسنت!</string>
-    <string name="dashboard_tool_debug_title">مركز الإصلاح</string>
+    <string name="dashboard_tool_debug_title">مركز إصلاح الأعطال</string>
     <string name="dashboard_tool_debug_desc">اكتشف الخطأ وأصلحه.</string>
     <string name="dashboard_active_project_context">اختر مشروعاً</string>
     <string name="dashboard_scope_all">الكل</string>
@@ -125,8 +125,8 @@
     <string name="dashboard_issue_status_investigating">قيد الحل</string>
     <string name="dashboard_issue_status_resolved">تم حلها</string>
     <string name="dashboard_issue_status_reopened">عادت مجدداً</string>
-    <string name="issues_all_projects">كل تطبيقاتي</string>
-    <string name="issues_filter_content_description">اختيار التطبيق</string>
+    <string name="issues_all_projects">كل المشاريع</string>
+    <string name="issues_filter_content_description">اختيار المشروع</string>
     <string name="issues_filter_severity">أهميتها</string>
     <string name="issues_filter_status">حالها</string>
     <string name="issues_filter_source">جاءت من</string>
@@ -135,22 +135,22 @@
     <string name="issues_filter_clear">إظهار الكل</string>
     <string name="issues_refresh_content_description">تحديث المشكلات</string>
     <string name="issues_empty_description">حين تظهر مشكلة في تطبيقاتك ستجدها هنا لتعالجها.</string>
-    <string name="issues_project_unavailable">هذا التطبيق لم يعد متاحاً، اختر غيره.</string>
-    <string name="issues_choose_project">اختر تطبيقاً</string>
+    <string name="issues_project_unavailable">هذا المشروع لم يعد متاحاً، اختر غيره.</string>
+    <string name="issues_choose_project">اختر مشروعاً</string>
     <string name="issues_load_error">تعذّر تحميل المشكلات، تحقق من اتصالك وحاول مجدداً.</string>
-    <string name="issues_sync_error">تعذّر تحديث بعض التطبيقات، حاول مجدداً.</string>
+    <string name="issues_sync_error">تعذّر تحديث بعض المشاريع، حاول مجدداً.</string>
     <string name="issues_sync_empty_description">تعذّر التحديث ولا مشكلات محفوظة لعرضها، تحقق من اتصالك وحاول مجدداً.</string>
     <string name="issues_change_status">تغيير حال المشكلة</string>
     <string name="issues_updating_status">جارٍ تغيير حال المشكلة</string>
     <string name="issues_status_update_error">تعذّر تأكيد تغيير الحال، حدّث وحاول مجدداً.</string>
     <string name="issues_dismiss">إغلاق</string>
-    <string name="issues_no_projects_description">أضف تطبيقك أولاً لتظهر مشكلاته هنا حين تحدث.</string>
+    <string name="issues_no_projects_description">أنشئ مشروعك أولاً لتظهر مشكلاته هنا حين تحدث.</string>
     <string name="issues_open_projects">الذهاب إلى تطبيقاتي</string>
     <string name="issues_retry">حاول مجدداً</string>
     <string name="issues_last_successful_sync">آخر تحديث: %1$s</string>
     <string name="issues_no_successful_sync">لم تُحدّث بعد</string>
-    <string name="issues_project_label">التطبيق: %1$s</string>
-    <string name="issues_project_unknown">تطبيق غير متاح</string>
+    <string name="issues_project_label">المشروع: %1$s</string>
+    <string name="issues_project_unknown">مشروع غير متاح</string>
     <string name="issues_source_firebase_crashlytics">مراقبة فايربيس</string>
     <string name="issues_source_sentry">سنتري</string>
     <string name="issues_source_bugsnag">باغسناغ</string>
@@ -159,7 +159,7 @@
     <string name="issues_source_internal_qa">فحص داخلي</string>
     <string name="issues_source_on_device_watcher">مراقبة الجهاز</string>
     <string name="issues_source_unknown">غير معروف</string>
-    <string name="issues_change_project">غيّر التطبيق</string>
+    <string name="issues_change_project">غيّر المشروع</string>
     <string name="issues_refresh_now">تحديث الآن</string>
     <string name="issues_scope_label">تعرض مشكلات: %1$s</string>
     <string name="issues_relationship_hint">المشكلة تجمع الأعطال المتشابهة. افتحها لترى أعطالها، ثم افتح عطلاً لإصلاحه.</string>
@@ -249,10 +249,10 @@
     <string name="technical_explanation">التفسير التقني</string>
     <string name="root_cause_analysis">لماذا حدث؟</string>
     <string name="diff_analysis">ما الذي تغيّر؟</string>
-    <string name="action_upload_symbols">ارفع ملف أسماء الكود</string>
+    <string name="action_upload_symbols">ملفات ترجمة الأعطال</string>
     <string name="action_link_github">اربط GitHub</string>
     <string name="ai_fix_assistant">مساعد إصلاح العطل</string>
-    <string name="suggest_fix">إصلاح هذا العطل</string>
+    <string name="suggest_fix">اقترح إصلاحاً</string>
     <string name="review_fix">مراجعة الإصلاح</string>
     <string name="copy_code">نسخ الكود</string>
     <string name="download_patch">تحميل Patch</string>
@@ -286,19 +286,19 @@
     <string name="verification_rules">متى نقول إن الإصلاح نجح؟</string>
     <string name="verification_rules_desc">فقط عندما نعيد تجربة ما كان يسبب العطل ولا يحدث. هدوء التقارير وحده ليس دليلاً.</string>
     <string name="run_verification">بدء جلسة التحقق</string>
-    <string name="re_verify">تحقق مجدداً</string>
+    <string name="re_verify">تأكد مجدداً</string>
     <string name="select_scenario">سيناريو الاختبار المطلوب</string>
     <string name="all_statuses">الكل</string>
     <string name="filter_by_status">تصفية حسب النتيجة</string>
     <string name="no_verifications_found">لا إصلاحات مُتحقق منها بعد</string>
-    <string name="no_verifications_desc">افتح أي عطل، أصلحه، ثم اضغط «تحقق من الإصلاح» وستظهر النتيجة هنا.</string>
+    <string name="no_verifications_desc">افتح أي عطل، أصلحه، ثم اضغط «التأكد من الإصلاح» وستظهر النتيجة هنا.</string>
 
     <!-- AI Vibe Studio -->
     <string name="vibe_studio_title">استوديو البرمجة</string>
     <string name="vibe_studio_desc">ابنِ تطبيقك بكلماتك.</string>
     <string name="new_ai_project">مشروع ذكاء اصطناعي جديد</string>
     <string name="workspace_selection">مساحات العمل (Workspaces)</string>
-    <string name="no_projects_yet">لا تطبيقات بعد</string>
+    <string name="no_projects_yet">لا مشاريع بعد</string>
     <string name="create_and_code">إنشاء وابدأ البرمجة</string>
     <string name="project_name">اسم المشروع</string>
     <string name="project_description">وصف المشروع</string>
@@ -728,9 +728,9 @@
     <string name="github_error_invalid_mapping">تأكد من رقم التطبيق والفرع، ثم حاول مجدداً.</string>
     <string name="github_link_repo_title">اربط هذا المستودع بتطبيقك</string>
     <string name="github_link_repo_project">المشروع: %1$s</string>
-    <string name="github_link_repo_app_id">رقم التطبيق</string>
+    <string name="github_link_repo_app_id">اختر التطبيق</string>
     <string name="github_link_repo_branch">الفرع الرئيسي</string>
-    <string name="github_link_repo_description">اكتب رقم تطبيق من هذا المشروع، وسنتأكد أنه تابع له قبل حفظ الربط.</string>
+    <string name="github_link_repo_description">اختر تطبيقاً من هذا المشروع، وسنربط المستودع به.</string>
     <string name="github_link_repo_confirm">اربط المستودع</string>
     <string name="github_link_repo_cancel">إلغاء</string>
 
@@ -878,7 +878,7 @@
     <string name="crash_detail_occurred_at">حدث في %1$s</string>
     <string name="crash_detail_timestamp_unavailable">لا نعرف وقت الحدوث</string>
     <string name="crashes_not_connected_title">لا أعطال بعد</string>
-    <string name="crashes_not_connected_desc">لم يصلنا أي عطل من تطبيقك بعد. اربط تطبيقك لتصلنا أعطاله، أو راقبها على هاتفك مباشرة.</string>
+    <string name="crashes_not_connected_desc">لا أعطال مسجلة في هذا النطاق بعد. إن ربطت تطبيقك فستظهر أعطاله هنا عند وصولها، أو راقبها على هاتفك مباشرة.</string>
     <string name="crashes_open_setup_guide">اربط تطبيقك</string>
     <string name="fix_assistant_unavailable_error">تعذّر الوصول إلى المساعد الآن، حاول لاحقاً</string>
     <string name="fix_assistant_quota_exhausted_note">بلغت حد الاستخدام اليومي؛ توقفت المحاولات المتكررة، وخطوات الإسعافات الأولى ما زالت تعمل.</string>
@@ -977,7 +977,7 @@
     <string name="fix_verify_dialog_desc">نفحص اختباراتك وأعطال الإصدار الجديد لنتأكد أن العطل لم يعد يظهر.</string>
     <string name="fix_verify_scenario_label">ماذا اختبرت؟</string>
     <string name="fix_verify_run_now">ابدأ التأكد</string>
-    <string name="live_testing_open_crash_watcher">أكمل إعداد الاتصال</string>
+    <string name="live_testing_open_crash_watcher">مراقبة الأعطال</string>
     <string name="live_testing_shizuku_ready">الاتصال المباشر بتطبيقك</string>
     <string name="live_testing_quick_commands">اختر أمراً سريعاً</string>
     <string name="live_testing_steps_title">كيف يعمل الاختبار؟</string>
@@ -1093,7 +1093,7 @@
     <string name="integrations_title">خدمات الربط</string>
     <string name="integrations_back">رجوع</string>
     <string name="integrations_open_github">اربط كود تطبيقك</string>
-    <string name="integrations_open_setup">خطوات ربط تطبيقك</string>
+    <string name="integrations_open_setup">اختر تطبيقك لربطه</string>
     <string name="integrations_sync">حدّث الآن</string>
     <string name="integrations_add">اربط خدمة جديدة</string>
     <string name="integrations_safety_note">مفاتيحك محفوظة بأمان، ولا تظهر كاملة إلا إذا أظهرتها بنفسك.</string>
@@ -1144,4 +1144,36 @@
     <string name="github_forget_confirm_title">حذف المفتاح المحفوظ؟</string>
     <string name="github_forget_confirm_body">سيُحذف مفتاح GitHub المحفوظ من هذا الجهاز نهائياً، وستحتاج مفتاحاً جديداً إن أردت الربط من جديد. مستودعاتك على GitHub لن تُمس.</string>
     <string name="github_forget_confirm_button">نعم، احذف المفتاح</string>
+    <string name="dashboard_send_team_task_title">أرسل مهمة لفريقك</string>
+    <string name="dashboard_send_team_task_description">اكتب مهمتك وسيعمل فريق الذكاء عليها.</string>
+    <string name="dashboard_empty_issues_next">اعرض الأعطال</string>
+    <string name="dashboard_empty_crashes_next">اربط تطبيقك</string>
+    <string name="dashboard_sign_out_confirm_body">هل تريد تسجيل الخروج من حسابك؟</string>
+    <string name="setup_guide_view_app_crashes">اعرض أعطال هذا التطبيق</string>
+    <string name="crashes_scope_all">النطاق: كل المشاريع</string>
+    <string name="crashes_scope_project">النطاق: مشروع واحد</string>
+    <string name="crashes_scope_application">النطاق: تطبيق واحد</string>
+    <string name="crashes_simulated_open_live_testing">افتح الاختبار المباشر</string>
+    <string name="issues_resolve_confirm_title">تعليم المشكلة أُصلحت؟</string>
+    <string name="issues_resolve_confirm_body">ستُعلَّم هذه المشكلة أنها أُصلحت. تأكد أن أعطالها توقفت فعلاً.</string>
+    <string name="issues_resolve_confirm_button">نعم، أُصلحت</string>
+    <string name="crash_detail_resolve_confirm_title">تعليم العطل أُصلح؟</string>
+    <string name="crash_detail_resolve_confirm_body">سيُعلَّم هذا العطل أنه أُصلح. تأكد أنه توقف فعلاً قبل التعليم.</string>
+    <string name="crash_detail_resolve_confirm_button">نعم، أُصلح</string>
+    <string name="crash_detail_no_project_reason">لا مشروع مرتبط بهذا العطل، فلا يمكن فتح ملفات الترجمة أو GitHub.</string>
+    <string name="fix_assistant_open_crash_report_first">افتح تقرير العطل أولاً</string>
+    <string name="fix_assistant_no_diagnosis_title">لم نفحص سبب العطل بعد</string>
+    <string name="fix_assistant_no_diagnosis_desc">افتح تقرير العطل وافحص سببه أولاً، ثم ارجع هنا لاقتراح إصلاح.</string>
+    <string name="fix_assistant_link_github">اربط GitHub</string>
+    <string name="fix_assistant_no_project_github">لا مشروع مرتبط بهذا العطل، فلا يمكن ربط GitHub.</string>
+    <string name="fix_history_scope_all">النطاق: كل المشاريع</string>
+    <string name="fix_history_scope_project">النطاق: %1$s</string>
+    <string name="fix_history_open_crashes">افتح الأعطال</string>
+    <string name="analytics_link_app">اربط تطبيقك</string>
+    <string name="live_testing_add_app">أضف تطبيقاً</string>
+    <string name="live_session_new_session">جلسة جديدة</string>
+    <string name="live_session_open_crashes">افتح الأعطال</string>
+    <string name="github_link_repo_no_apps">لا تطبيقات في هذا المشروع بعد. أضف تطبيقاً أولاً من «تطبيقاتي»، ثم ارجع لربط المستودع.</string>
+    <string name="settings_ai_models_title">نماذج ومفاتيح الذكاء</string>
+    <string name="settings_ai_models_description">اختر نموذجك واربط مفتاحك ليعمل الذكاء معك.</string>
 </resources>

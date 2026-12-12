@@ -26,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.di.DependencyProvider
 import com.example.domain.model.*
+import com.example.presentation.navigation.Screen
 import com.example.presentation.ui.components.TeamGovernanceDialog
 import com.example.presentation.viewmodel.TeamUsagePeriod
 import com.example.presentation.viewmodel.TeamUsageUiState
@@ -56,7 +57,17 @@ fun TeamUsageDashboardScreen(
         onMemberSelect = viewModel::selectMemberFilter,
         onSearchQueryChange = viewModel::updateSearchQuery,
         onSaveGovernance = viewModel::updateTeamGovernance,
-        onErrorShown = viewModel::clearError
+        onErrorShown = viewModel::clearError,
+        onNavigateToLogin = {
+            if (!navController.popBackStack(Screen.Login, false)) {
+                navController.navigate(Screen.Login)
+            }
+        },
+        onOpenChat = {
+            if (!navController.popBackStack(Screen.TeamChat(teamId), false)) {
+                navController.navigate(Screen.TeamChat(teamId))
+            }
+        }
     )
 }
 
@@ -70,7 +81,9 @@ fun TeamUsageContent(
     onMemberSelect: (String?) -> Unit,
     onSearchQueryChange: (String) -> Unit,
     onSaveGovernance: (TeamGovernanceSettings, () -> Unit) -> Unit,
-    onErrorShown: () -> Unit
+    onErrorShown: () -> Unit,
+    onNavigateToLogin: () -> Unit = {},
+    onOpenChat: () -> Unit = {}
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
     var showGovernanceDialog by remember { mutableStateOf(false) }
@@ -111,12 +124,6 @@ fun TeamUsageContent(
                     ) {
                         Icon(Icons.Default.Refresh, contentDescription = "تحديث")
                     }
-                    IconButton(
-                        enabled = uiState.team != null && uiState.isAuthenticated && !uiState.isMutating,
-                        onClick = { showGovernanceDialog = true }
-                    ) {
-                        Icon(Icons.Default.Tune, contentDescription = "حدود الاستعمال")
-                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = com.example.ui.theme.VibeDesignTokens.Color.SpaceBackground,
@@ -144,7 +151,9 @@ fun TeamUsageContent(
                 !uiState.isAuthenticated -> TeamUsageStatePanel(
                     title = "سجّل الدخول أولاً",
                     message = "سجّل الدخول لترى استعمال فريقك.",
-                    onRetry = null
+                    onRetry = null,
+                    actionLabel = "تسجيل الدخول",
+                    onAction = onNavigateToLogin
                 )
 
                 uiState.team == null -> TeamUsageStatePanel(
@@ -190,13 +199,6 @@ fun TeamUsageContent(
                     }
 
                     if (uiState.memberSummaries.isNotEmpty()) {
-                        item {
-                            MemberFilterChips(
-                                members = uiState.memberSummaries,
-                                selectedId = uiState.selectedMemberId,
-                                onSelect = onMemberSelect
-                            )
-                        }
                         items(uiState.memberSummaries, key = { it.memberId.ifBlank { it.modelId + it.providerId } }) { summary ->
                             MemberUsageCard(summary)
                         }
@@ -229,6 +231,17 @@ fun TeamUsageContent(
                         }
                     }
 
+                    // رقائق الأعضاء تصفّي «آخر العمليات» فقط، فمكانها تحت عنوانها مباشرة.
+                    if (uiState.memberSummaries.isNotEmpty()) {
+                        item {
+                            MemberFilterChips(
+                                members = uiState.memberSummaries,
+                                selectedId = uiState.selectedMemberId,
+                                onSelect = onMemberSelect
+                            )
+                        }
+                    }
+
                     item {
                         OutlinedTextField(
                             value = uiState.searchQuery,
@@ -241,7 +254,7 @@ fun TeamUsageContent(
                     }
 
                     if (uiState.filteredRecords.isEmpty()) {
-                        item { EmptyUsageRecords() }
+                        item { EmptyUsageRecords(onSendTask = onOpenChat) }
                     } else {
                         items(uiState.filteredRecords, key = { it.id }) { record ->
                             UsageRecordItem(record)
@@ -270,7 +283,9 @@ fun TeamUsageContent(
 internal fun TeamUsageStatePanel(
     title: String,
     message: String,
-    onRetry: (() -> Unit)?
+    onRetry: (() -> Unit)?,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
 ) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("team_usage_unavailable"),
@@ -285,6 +300,14 @@ internal fun TeamUsageStatePanel(
             Icon(Icons.Default.QueryStats, contentDescription = null, tint = com.example.ui.theme.VibeDesignTokens.Color.Cyan)
             Text(title, style = MaterialTheme.typography.titleMedium, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
             Text(message, style = MaterialTheme.typography.bodyMedium, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
+            if (actionLabel != null && onAction != null) {
+                Button(
+                    onClick = onAction,
+                    modifier = Modifier.testTag("team_usage_state_action_button")
+                ) {
+                    Text(actionLabel)
+                }
+            }
             if (onRetry != null) {
                 Button(onClick = onRetry) {
                     Icon(Icons.Default.Refresh, contentDescription = null)
@@ -449,15 +472,19 @@ private fun GovernanceStatusCard(
                             warning -> "تنبيه: استعمال مدفوع رغم «المجاني فقط»"
                             gov.freeOnly && hasMeasuredUsage -> "لا استعمال مدفوع في هذه الفترة"
                             gov.freeOnly -> "«المجاني فقط» مفعّل، ولا استعمال مسجّل بعد"
-                            else -> "حدود الاستعمال مفعّلة"
+                            else -> "حدود عمل الفريق مفعّلة"
                         },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = statusColor
                     )
                 }
-                IconButton(onClick = onEditPolicy, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.Edit, contentDescription = "تعديل حدود الاستعمال", modifier = Modifier.size(18.dp))
+                TextButton(
+                    onClick = onEditPolicy,
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                    modifier = Modifier.testTag("team_usage_governance_button")
+                ) {
+                    Text("حدود عمل الفريق", style = MaterialTheme.typography.labelSmall)
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -699,7 +726,7 @@ private fun UsageRecordItem(record: TeamUsageRecord) {
 }
 
 @Composable
-private fun EmptyUsageRecords() {
+private fun EmptyUsageRecords(onSendTask: () -> Unit = {}) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -708,5 +735,14 @@ private fun EmptyUsageRecords() {
         Spacer(Modifier.height(8.dp))
         Text("لا عمليات في هذه الفترة", style = MaterialTheme.typography.bodyMedium)
         Text("غياب العمليات هنا لا يعني أن الاستعمال صفر.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = onSendTask,
+            modifier = Modifier.testTag("team_usage_send_task_button")
+        ) {
+            Icon(Icons.Default.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(6.dp))
+            Text("أرسل مهمة للفريق")
+        }
     }
 }

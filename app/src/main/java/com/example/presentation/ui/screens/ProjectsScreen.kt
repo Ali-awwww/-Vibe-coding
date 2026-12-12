@@ -2,7 +2,6 @@ package com.example.presentation.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -105,8 +104,15 @@ internal fun ProjectsScreenContent(
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.message, uiState.error) {
-        uiState.message?.let {
-            snackbarHostState.showSnackbar(it)
+        uiState.message?.let { message ->
+            // إضافة التطبيق ليست ربطه بعد: الخطوة التالية دليل الربط.
+            snackbarHostState.showSnackbar(
+                if (message.startsWith("تم ربط التطبيق")) {
+                    "أُضيف التطبيق، أكمل دليل الربط"
+                } else {
+                    message
+                }
+            )
             onClearNotifications()
         } ?: uiState.error?.let {
             snackbarHostState.showSnackbar("خطأ: $it")
@@ -155,16 +161,7 @@ internal fun ProjectsScreenContent(
                             }
                         }
                     },
-                    navigationIcon = {
-                        IconButton(
-                            onClick = onNavigateBack,
-                            modifier = Modifier
-                                .minimumInteractiveComponentSize()
-                                .testTag("projects_back_button")
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
-                        }
-                    },
+                    // شاشة رئيسية بشريط سفلي: لا سهم رجوع.
                     actions = {
                         IconButton(
                             onClick = onRefresh,
@@ -302,7 +299,10 @@ internal fun ProjectsScreenContent(
                         when (selectedTab) {
                             0 -> ProjectsListTab(
                                 uiState = uiState,
-                                onSelectProject = { onSelectProject(it.id) },
+                                onSelectProject = {
+                                    onSelectProject(it.id)
+                                    selectedTab = 1
+                                },
                                 onOpenIntegrations = { onNavigate(Screen.Integrations(it.id)) },
                                 onOpenCrashes = { onNavigate(Screen.Crashes(projectId = it.id)) },
                                 onCreateProject = { showAddProjectDialog = true }
@@ -347,6 +347,7 @@ internal fun ProjectsScreenContent(
                     onConfirm = { name, desc, retentionDays, piiScrubbing ->
                         onAddProject(name, desc, retentionDays, piiScrubbing)
                         showAddProjectDialog = false
+                        selectedTab = 1
                     }
                 )
             }

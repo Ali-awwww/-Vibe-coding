@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.domain.model.SandboxRuntimeState
 
@@ -122,14 +121,6 @@ fun VibeResourceLimitsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("عنوان المعاينة على هذا الجهاز:", style = MaterialTheme.typography.labelSmall)
-                            Text("127.0.0.1:${runtimeState?.port ?: 3000}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                        }
-                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("رقم العملية الجارية:", style = MaterialTheme.typography.labelSmall)
-                            Text(runtimeState?.activeProcessId ?: "لا شيء — متوقفة", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                        }
                         FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("أقصى وقت لكل أمر:", style = MaterialTheme.typography.labelSmall)
                             Text("30 ثانية، ويتوقف وحده عند الخمول", style = MaterialTheme.typography.labelSmall)

@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -85,19 +84,26 @@ fun CrashesScreen(
         onApplyFilters = viewModel::applyFilters,
         onOpenSetupGuide = {
             val pid = projectId?.takeIf { it.isNotBlank() }
-            if (pid == null) {
-                // No project chosen yet: linking needs a real project first,
-                // never a made-up "default" project.
-                navController.navigate(Screen.Projects)
-            } else {
-                navController.navigate(
-                    Screen.SetupGuide(
-                        projectId = pid,
-                        applicationId = applicationId?.takeIf { it.isNotBlank() } ?: "default"
-                    )
+            val appId = applicationId?.takeIf { it.isNotBlank() }
+            when {
+                pid == null -> {
+                    // لا مشروع مختار بعد: الربط يحتاج مشروعاً حقيقياً أولاً.
+                    navController.navigate(Screen.Projects)
+                }
+                appId == null -> {
+                    // بلا تطبيق محدد نذهب لتطبيقات المشروع ليختار تطبيقاً،
+                    // لا معرّف تطبيق وهمي.
+                    navController.navigate(Screen.Applications(pid))
+                }
+                else -> navController.navigate(
+                    Screen.SetupGuide(projectId = pid, applicationId = appId)
                 )
             }
         },
+        onOpenFixHistory = {
+            navController.navigate(Screen.FixHistory(uiState.filter.projectId))
+        },
+        onOpenLiveTesting = { navController.navigate(Screen.LiveTesting) },
         onCrashClick = { crashId -> navController.navigate(Screen.CrashDetail(crashId)) },
         onAnalyzeClick = { crashId -> navController.navigate(Screen.FixAssistant(crashId)) },
         onNavigateToSection = { section ->
@@ -121,7 +127,9 @@ internal fun CrashesContent(
     onOpenSetupGuide: () -> Unit,
     onCrashClick: (String) -> Unit,
     onAnalyzeClick: (String) -> Unit,
-    onNavigateToSection: (MainSection) -> Unit = {}
+    onNavigateToSection: (MainSection) -> Unit = {},
+    onOpenFixHistory: () -> Unit = {},
+    onOpenLiveTesting: () -> Unit = {}
 ) {
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
@@ -163,11 +171,7 @@ internal fun CrashesContent(
                         }
                     }
                 },
-                navigationIcon = {
-                    IconButton(onClick = { onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.crashes_back))
-                    }
-                },
+                // شاشة رئيسية بشريط سفلي: لا سهم رجوع.
                 actions = {
                     IconButton(
                         onClick = { onOpenWatcher() },
@@ -206,6 +210,38 @@ internal fun CrashesContent(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(
+                        when {
+                            uiState.filter.applicationId != null -> R.string.crashes_scope_application
+                            uiState.filter.projectId != null -> R.string.crashes_scope_project
+                            else -> R.string.crashes_scope_all
+                        }
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.testTag("crashes_scope_label")
+                )
+                TextButton(
+                    onClick = onOpenFixHistory,
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("crashes_open_fix_history_button")
+                ) {
+                    Icon(Icons.Default.History, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.fix_history), fontWeight = FontWeight.Bold)
+                }
+            }
+
             // Active filter chips
             val hasActiveFilter = uiState.filter.exceptionType != null ||
                     uiState.filter.appVersion != null ||
@@ -333,7 +369,8 @@ internal fun CrashesContent(
                 SimulatedQaReportsSection(
                     reports = uiState.simulatedQaReports,
                     onCrashClick = onCrashClick,
-                    onAnalyzeClick = onAnalyzeClick
+                    onAnalyzeClick = onAnalyzeClick,
+                    onOpenLiveTesting = onOpenLiveTesting
                 )
             } else {
             // Results count
@@ -657,7 +694,8 @@ internal fun CrashesContent(
 private fun SimulatedQaReportsSection(
     reports: List<CrashReport>,
     onCrashClick: (String) -> Unit,
-    onAnalyzeClick: (String) -> Unit
+    onAnalyzeClick: (String) -> Unit,
+    onOpenLiveTesting: () -> Unit = {}
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(
@@ -727,6 +765,23 @@ private fun SimulatedQaReportsSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
+                    Button(
+                        onClick = onOpenLiveTesting,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("crashes_simulated_open_live_testing_button"),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = VibeDesignTokens.Color.Cyan,
+                            contentColor = VibeDesignTokens.Color.OnCyan
+                        )
+                    ) {
+                        Icon(Icons.Default.PlayCircle, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.crashes_simulated_open_live_testing),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         } else {
@@ -956,7 +1011,7 @@ fun DetailedCrashCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                Button(
+                if (!crash.isResolved) Button(
                     onClick = onAnalyzeClick ?: onClick,
                     modifier = Modifier
                         .weight(1f)

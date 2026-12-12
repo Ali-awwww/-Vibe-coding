@@ -73,7 +73,10 @@ fun DevDebugCenterScreen(
                     IconButton(
                         onClick = {
                             if (!navController.popBackStack()) {
-                                navController.navigate(Screen.VibeStudio())
+                                // لا شاشة سابقة: إلى الرئيسية، لا استوديو جديد يدور بالمستخدم.
+                                navController.navigate(Screen.Dashboard) {
+                                    launchSingleTop = true
+                                }
                             }
                         },
                         modifier = Modifier.testTag("dev_debug_back_btn")
