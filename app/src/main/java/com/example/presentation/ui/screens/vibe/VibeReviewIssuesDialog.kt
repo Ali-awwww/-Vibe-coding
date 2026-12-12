@@ -22,6 +22,7 @@ import androidx.compose.ui.window.Dialog
 import com.example.domain.model.CodeIssue
 import com.example.domain.model.IssueSeverity
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeReviewIssuesDialog(
     issues: List<CodeIssue>,
@@ -43,17 +44,17 @@ fun VibeReviewIssuesDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.AutoMirrored.Filled.FactCheck, null, tint = MaterialTheme.colorScheme.primary)
-                        Text("ملاحظات مراجعة الكود (Code Review)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("ملاحظات على المشروع", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, null)
+                        Icon(Icons.Default.Close, "إغلاق")
                     }
                 }
 
                 Text(
-                    "فحص تحليلي ذكي للمشروع يكتشف الثغرات الأمنية، الأخطاء المحتملة أثناء التشغيل، ونقاط ضعف الأداء.",
+                    "فحص يبحث عن مشاكل الأمان والأخطاء وبطء الأداء.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -66,7 +67,7 @@ fun VibeReviewIssuesDialog(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Default.Security, null, modifier = Modifier.size(48.dp), tint = Color(0xFF4CAF50))
                             Spacer(Modifier.height(8.dp))
-                            Text("الكود نظيف تماماً! لم يتم العثور على أية مشاكل أو ثغرات أمنية حرجة.", color = MaterialTheme.colorScheme.outline)
+                            Text("كل شيء سليم. لم نجد مشاكل تحتاج إصلاحاً.", color = MaterialTheme.colorScheme.outline)
                         }
                     }
                 } else {
@@ -87,17 +88,22 @@ fun VibeReviewIssuesDialog(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Column(modifier = Modifier.padding(12.dp)) {
-                                    Row(
+                                    FlowRow(
                                         modifier = Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(4.dp),
                                             color = severityColor.copy(alpha = 0.15f)
                                         ) {
                                             Text(
-                                                issue.severity.name,
+                                                when (issue.severity) {
+                                                    IssueSeverity.SECURITY -> "مشكلة أمان"
+                                                    IssueSeverity.ERROR -> "خطأ"
+                                                    IssueSeverity.WARNING -> "تنبيه"
+                                                    IssueSeverity.INFO -> "معلومة"
+                                                },
                                                 color = severityColor,
                                                 fontWeight = FontWeight.Bold,
                                                 style = MaterialTheme.typography.labelSmall,
@@ -106,7 +112,7 @@ fun VibeReviewIssuesDialog(
                                         }
 
                                         Text(
-                                            "${issue.filePath} : ${issue.line}",
+                                            "${issue.filePath} — السطر ${issue.line}",
                                             fontFamily = FontFamily.Monospace,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.outline,

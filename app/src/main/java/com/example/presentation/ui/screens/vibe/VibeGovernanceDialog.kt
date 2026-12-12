@@ -17,6 +17,7 @@ import com.example.domain.model.*
 import java.text.SimpleDateFormat
 import java.util.*
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeGovernanceDialog(
     workspace: Workspace?,
@@ -47,7 +48,8 @@ fun VibeGovernanceDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "الأمان والحوكمة (Security & Governance)",
+                        modifier = Modifier.weight(1f),
+                        text = "الأمان والصلاحيات",
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -65,12 +67,12 @@ fun VibeGovernanceDialog(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            text = "عزل مساحة العمل (Workspace Isolation)",
+                            text = "مشروعك منفصل ومحمي",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "المشروع '${workspace.name}' معزول تماماً ومقيد بالمعرف: ${workspace.ownerId}",
+                            text = "مشروع «${workspace.name}» منفصل عن بقية المشاريع، ولا يصل إليه إلا صاحبه.",
                             style = MaterialTheme.typography.bodyMedium
                         )
                     }
@@ -80,30 +82,30 @@ fun VibeGovernanceDialog(
 
                 // Permission Levels
                 Text(
-                    text = "مستوى صلاحيات الوكيل (Agent Permission Level)",
+                    text = "ماذا يستطيع المساعد أن يفعل؟",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     PermissionButton(
                         level = AgentPermissionLevel.READ,
                         currentLevel = workspace.permissionLevel,
                         onClick = { onPermissionChange(AgentPermissionLevel.READ) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
                     )
                     PermissionButton(
                         level = AgentPermissionLevel.EDIT,
                         currentLevel = workspace.permissionLevel,
                         onClick = { onPermissionChange(AgentPermissionLevel.EDIT) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
                     )
                     PermissionButton(
                         level = AgentPermissionLevel.EXECUTE,
                         currentLevel = workspace.permissionLevel,
                         onClick = { onPermissionChange(AgentPermissionLevel.EXECUTE) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
                     )
                 }
 
@@ -111,12 +113,19 @@ fun VibeGovernanceDialog(
 
                 // Activity Log
                 Text(
-                    text = "سجل نشاط الوكيل (Agent Activity Log)",
+                    text = "ما فعله المساعد",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Spacer(modifier = Modifier.height(8.dp))
 
+                if (logs.isEmpty()) {
+                    Text(
+                        text = "لا نشاط مسجل بعد.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier
                         .weight(1f)
@@ -157,9 +166,22 @@ fun PermissionButton(
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = level.name,
+                text = when (level) {
+                    AgentPermissionLevel.READ -> "قراءة فقط"
+                    AgentPermissionLevel.EDIT -> "تعديل الملفات"
+                    AgentPermissionLevel.EXECUTE -> "تشغيل الأعمال"
+                },
                 color = if (isSelected) color else MaterialTheme.colorScheme.onSurface,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+            )
+            Text(
+                text = when (level) {
+                    AgentPermissionLevel.READ -> "يرى ولا يغيّر شيئاً"
+                    AgentPermissionLevel.EDIT -> "ينشئ ويعدّل داخل المشروع"
+                    AgentPermissionLevel.EXECUTE -> "يبني ويختبر ويشغّل"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

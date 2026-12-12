@@ -5,11 +5,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -79,7 +77,7 @@ fun VibeAppBuilderDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -97,12 +95,12 @@ fun VibeAppBuilderDialog(
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                "Build with AI – من الفكرة إلى تطبيق يعمل",
+                                "ابنِ تطبيقك بالذكاء الاصطناعي",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                "تحليل المتطلبات، بناء الواجهات الحديثة، وهيكلة قاعدة البيانات تلقائيًا",
+                                "من فكرتك إلى تطبيق يعمل: الشاشات والبيانات تُبنى عنك",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline
                             )
@@ -113,7 +111,7 @@ fun VibeAppBuilderDialog(
                         onClick = onDismiss,
                         enabled = buildProgress == null || buildProgress.stage == AppBuildStage.COMPLETED || buildProgress.stage == AppBuildStage.FAILED
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق")
                     }
                 }
 
@@ -155,6 +153,7 @@ fun VibeAppBuilderDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PromptInputView(
     prompt: String,
@@ -172,12 +171,13 @@ private fun PromptInputView(
         "Backend API"
     )
 
+    // النص الظاهر بالعربية، والقيمة المرسلة كما هي دون تغيير
     val ideaChips = listOf(
-        "🛒 متجر إلكتروني لعرض المنتجات وإدارة الطلبات وحساب المستخدمين",
-        "📋 تطبيق لإدارة المهام والمشاريع مع Flutter وتخزين محلي",
-        "📊 لوحة تحكم SaaS تفاعلية مع رسوم بيانية ومصادقة مستخدمين",
-        "🍕 تطبيق طلب وجبات ومأكولات مع تتبع الطلبات المباشر",
-        "📝 منصة تدوين ومقالات تقنية تدعم Markdown والوضع الليلي"
+        "متجر إلكتروني: منتجات وطلبات وحسابات" to "🛒 متجر إلكتروني لعرض المنتجات وإدارة الطلبات وحساب المستخدمين",
+        "تطبيق مهام ومشاريع يُحفظ على الجهاز" to "📋 تطبيق لإدارة المهام والمشاريع مع Flutter وتخزين محلي",
+        "لوحة متابعة برسوم بيانية وحسابات" to "📊 لوحة تحكم SaaS تفاعلية مع رسوم بيانية ومصادقة مستخدمين",
+        "تطبيق طلب طعام مع تتبع الطلب" to "🍕 تطبيق طلب وجبات ومأكولات مع تتبع الطلبات المباشر",
+        "موقع مقالات بوضع ليلي" to "📝 منصة تدوين ومقالات تقنية تدعم Markdown والوضع الليلي"
     )
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -196,8 +196,8 @@ private fun PromptInputView(
                 .weight(1f),
             placeholder = {
                 Text(
-                    "اكتب وصفًا كاملًا لوظائف التطبيق والشاشات المطلوبة وقاعدة البيانات...\n\n" +
-                    "مثال: أنشئ متجرًا إلكترونيًا لعرض المنتجات وإدارة الطلبات وحساب المستخدمين وسلة مشتريات مع لوحة تحكم إدارية.",
+                    "اكتب ما سيفعله التطبيق وشاشاته وبياناته...\n\n" +
+                    "مثال: متجر يعرض المنتجات، وفيه سلة شراء وحساب لكل مستخدم وصفحة لإدارة الطلبات.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -209,22 +209,33 @@ private fun PromptInputView(
 
         // Target Platform Selection
         Text(
-            "المنصة المستهدفة المفضلة:",
+            "أين سيعمل؟",
             style = MaterialTheme.typography.labelMedium,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(6.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             platforms.forEach { platform ->
                 FilterChip(
                     selected = preferredPlatform == platform,
                     onClick = { onPlatformChange(platform) },
-                    label = { Text(platform, fontSize = 12.sp) }
+                    label = {
+                        Text(
+                            when (platform) {
+                                "Web Full-Stack" -> "موقع كامل"
+                                "Mobile Multiplatform" -> "تطبيق لكل الهواتف"
+                                "Single Page App" -> "صفحة ويب واحدة"
+                                "Android Native" -> "تطبيق أندرويد"
+                                "Backend API" -> "خادم وبيانات فقط"
+                                else -> platform
+                            },
+                            fontSize = 12.sp
+                        )
+                    }
                 )
             }
         }
@@ -233,25 +244,24 @@ private fun PromptInputView(
 
         // Quick Idea Chips
         Text(
-            "أفكار سريعة ومقترحة:",
+            "أفكار جاهزة للبدء:",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.outline
         )
         Spacer(Modifier.height(6.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            ideaChips.forEach { chipText ->
+            ideaChips.forEach { (chipLabel, chipText) ->
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
                     modifier = Modifier.clickable { onPromptChange(chipText) }
                 ) {
                     Text(
-                        chipText,
+                        chipLabel,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelSmall
                     )
@@ -277,11 +287,11 @@ private fun PromptInputView(
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("جاري استخراج المتطلبات وتصميم الهيكل المعماري...")
+                Text("نقرأ فكرتك ونجهّز خطة التطبيق...")
             } else {
                 Icon(Icons.Default.Psychology, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("تحليل المتطلبات وصياغة الهيكل الهندسي (Analyze Blueprint)")
+                Text("جهّز خطة التطبيق")
             }
         }
     }
@@ -312,8 +322,8 @@ private fun BlueprintReviewView(
                 Icon(Icons.Default.CheckCircle, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(10.dp))
                 Column {
-                    Text("تم استخراج المخطط الهندسي للمشروع بنجاح", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
-                    Text("راجع التفاصيل والشاشات وقواعد البيانات أدناه، ويمكنك تعديلها قبل البدء في إنشاء الملفات.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                    Text("خطة تطبيقك جاهزة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    Text("راجع الشاشات والبيانات، وعدّل ما تريد قبل أن نبني الملفات.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                 }
             }
         }
@@ -326,7 +336,7 @@ private fun BlueprintReviewView(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("بيانات المشروع والتقنية", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("عن المشروع", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 
                         OutlinedTextField(
                             value = projectName,
@@ -355,7 +365,7 @@ private fun BlueprintReviewView(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(Modifier.padding(10.dp)) {
-                                    Text("حزمة التقنيات المقترحة", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                    Text("طريقة البناء المقترحة", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                                     Text(blueprint.suggestedTechStack, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -368,7 +378,7 @@ private fun BlueprintReviewView(
                                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                             ) {
                                 Text(
-                                    "💡 مبرر التقنية: ${blueprint.techStackJustification}",
+                                    "لماذا اخترنا هذه الطريقة؟ ${blueprint.techStackJustification}",
                                     modifier = Modifier.padding(10.dp),
                                     style = MaterialTheme.typography.labelSmall
                                 )
@@ -382,7 +392,7 @@ private fun BlueprintReviewView(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("الوظائف الرئيسية (Core Features)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("الوظائف الرئيسية", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         blueprint.coreFeatures.forEach { feature ->
                             val isChecked = selectedFeatures.contains(feature)
@@ -420,12 +430,12 @@ private fun BlueprintReviewView(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("الشاشات ومسارات التنقل (${blueprint.screens.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("الشاشات (${blueprint.screens.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Surface(
                                 shape = RoundedCornerShape(4.dp),
                                 color = Color(0x204CAF50)
                             ) {
-                                Text("RTL / LTR متوافق", color = Color(0xFF4CAF50), fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), fontWeight = FontWeight.Bold)
+                                Text("يدعم العربية والإنجليزية", color = Color(0xFF4CAF50), fontSize = 10.sp, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), fontWeight = FontWeight.Bold)
                             }
                         }
                         Spacer(Modifier.height(8.dp))
@@ -467,7 +477,7 @@ private fun BlueprintReviewView(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("قاعدة البيانات والنماذج (Database Schema)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("البيانات المحفوظة", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         blueprint.databaseSchema.forEach { entity ->
                             Surface(
@@ -476,7 +486,7 @@ private fun BlueprintReviewView(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                             ) {
                                 Column(modifier = Modifier.padding(10.dp)) {
-                                    Text("جدول / Entity: ${entity.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                                    Text("بيانات: ${entity.name}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.height(4.dp))
                                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                         Text(
@@ -496,7 +506,7 @@ private fun BlueprintReviewView(
             item {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("معايير الأمان والتكاملات المضمنة", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("الأمان ومتابعة الأعطال", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 
                         Surface(
                             shape = RoundedCornerShape(6.dp),
@@ -507,8 +517,8 @@ private fun BlueprintReviewView(
                                 Icon(Icons.Default.Shield, null, tint = Color(0xFF10B981), modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Column {
-                                    Text("تكامل مسبق مع Crash Intelligence SDK", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF10B981))
-                                    Text("سيتم تضمين محرك رصد الأخطاء التلقائي فور تشغيل المشروع.", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
+                                    Text("متابعة الأعطال مفعّلة من البداية", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF10B981))
+                                    Text("إذا تعطّل التطبيق سنعرف السبب فوراً.", fontSize = 11.sp, color = MaterialTheme.colorScheme.outline)
                                 }
                             }
                         }
@@ -549,7 +559,7 @@ private fun BlueprintReviewView(
             ) {
                 Icon(Icons.Default.RocketLaunch, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("تأكيد وبناء التطبيق الفعلي")
+                Text("ابدأ بناء التطبيق")
             }
         }
     }
@@ -558,11 +568,11 @@ private fun BlueprintReviewView(
 @Composable
 private fun BuildPipelineView(progress: AppBuildProgress) {
     val stages = listOf(
-        AppBuildStage.SCAFFOLDING_FILES to "إنشاء مساحة العمل وهيكلة المجلدات الأساسية",
-        AppBuildStage.CREATING_UI_COMPONENTS to "توليد الشاشات والمكونات ونظام التصميم المتجاوب",
-        AppBuildStage.WIRING_DATA_SERVICES to "ربط طبقة البيانات والتخزين المحلي ومسارات التنقل",
-        AppBuildStage.CONFIGURING_CRASH_INTELLIGENCE to "تفعيل حزمة Crash Intelligence SDK لرصد الأعطال",
-        AppBuildStage.STARTING_PREVIEW to "تشغيل خادم التطوير والمعاينة الحية المباشرة"
+        AppBuildStage.SCAFFOLDING_FILES to "إنشاء مجلدات المشروع",
+        AppBuildStage.CREATING_UI_COMPONENTS to "بناء الشاشات",
+        AppBuildStage.WIRING_DATA_SERVICES to "ربط البيانات والتنقل بين الشاشات",
+        AppBuildStage.CONFIGURING_CRASH_INTELLIGENCE to "تفعيل متابعة الأعطال",
+        AppBuildStage.STARTING_PREVIEW to "تجهيز المعاينة"
     )
 
     Column(
@@ -592,7 +602,7 @@ private fun BuildPipelineView(progress: AppBuildProgress) {
 
         Spacer(Modifier.height(16.dp))
         Text(
-            "جاري بناء تطبيقك الفعلي...",
+            "نبني تطبيقك الآن...",
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )

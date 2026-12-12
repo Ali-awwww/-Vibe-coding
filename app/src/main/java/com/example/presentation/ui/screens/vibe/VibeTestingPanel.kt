@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -123,6 +124,7 @@ fun VibeTestingPanelDialog(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TestingPanelHeader(
     uiState: StudioUiState,
@@ -131,14 +133,18 @@ private fun TestingPanelHeader(
     onRunTests: () -> Unit,
     onStartAutoDebug: () -> Unit
 ) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
             Icon(
                 Icons.AutoMirrored.Filled.FactCheck,
                 contentDescription = null,
@@ -146,21 +152,30 @@ private fun TestingPanelHeader(
                 modifier = Modifier.size(28.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "محرك الفحوصات الساكنة وضمان الجودة",
+                    text = "فحص المشروع",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "بيئة الفحص والتصحيح الآلي • ${uiState.activeWorkspace?.techStack ?: "التقنية التلقائية"}",
+                    text = "افحص مشروعك وأصلح الأخطاء قبل النشر",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Default.Close, contentDescription = "إغلاق")
+            }
+        }
+
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             // Readiness Status Badge
             val readiness = report?.readiness ?: ProductionReadiness.UNTESTED
             val (badgeBg, badgeText, badgeIcon) = when (readiness) {
@@ -172,8 +187,7 @@ private fun TestingPanelHeader(
 
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = badgeBg,
-                modifier = Modifier.padding(end = 12.dp)
+                color = badgeBg
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -199,15 +213,13 @@ private fun TestingPanelHeader(
                 if (uiState.isAuditRunning) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = Color.White)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("جاري الفحص...")
+                    Text("جارٍ الفحص…")
                 } else {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("تشغيل الفحوصات")
+                    Text("ابدأ الفحص")
                 }
             }
-
-            Spacer(modifier = Modifier.width(8.dp))
 
             OutlinedButton(
                 onClick = onStartAutoDebug,
@@ -217,14 +229,9 @@ private fun TestingPanelHeader(
             ) {
                 Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Debug with AI")
+                Text("إصلاح تلقائي")
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            IconButton(onClick = onDismiss) {
-                Icon(Icons.Default.Close, contentDescription = "إغلاق")
-            }
         }
     }
 }
@@ -256,14 +263,14 @@ private fun OverviewTabContent(
                     }
                 )
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(20.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = report.summaryMessage,
                             style = MaterialTheme.typography.titleMedium,
@@ -272,7 +279,7 @@ private fun OverviewTabContent(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "استغرق الفحص ${report.durationMs}ms • تم فحص كافة وحدات الشفرة المصدرية وملفات التكوين الحقيقية.",
+                            text = "استغرق الفحص ${report.durationMs} مللي ثانية، وشمل ملفات المشروع.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -286,7 +293,7 @@ private fun OverviewTabContent(
                         ) {
                             Icon(Icons.Default.AutoAwesome, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("بدء التصحيح الذاتي")
+                            Text("إصلاح الأخطاء تلقائياً")
                         }
                     }
                 }
@@ -295,44 +302,45 @@ private fun OverviewTabContent(
 
         item {
             // Metrics Row
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MetricCard(
-                    title = "إجمالي الفحوصات",
+                    title = "كل الفحوصات",
                     value = report.totalTests.toString(),
                     icon = Icons.Default.Assessment,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(150.dp)
                 )
                 MetricCard(
-                    title = "فحوصات ناجحة",
+                    title = "نجح",
                     value = report.passedTests.toString(),
                     icon = Icons.Default.CheckCircle,
                     color = Color(0xFF2E7D32),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(150.dp)
                 )
                 MetricCard(
-                    title = "فحوصات فاشلة",
+                    title = "لم ينجح",
                     value = report.failedTests.toString(),
                     icon = Icons.Default.Cancel,
                     color = if (report.failedTests > 0) Color(0xFFC62828) else Color.Gray,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(150.dp)
                 )
                 MetricCard(
-                    title = "أخطاء برمجية مؤكدة",
+                    title = "أخطاء مؤكدة",
                     value = report.confirmedErrorsCount.toString(),
                     icon = Icons.Default.BugReport,
                     color = if (report.confirmedErrorsCount > 0) Color(0xFFD32F2F) else Color.Gray,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(150.dp)
                 )
                 MetricCard(
-                    title = "تحذيرات أمنية وأداء",
+                    title = "تنبيهات",
                     value = report.warningsCount.toString(),
                     icon = Icons.Default.Warning,
                     color = if (report.warningsCount > 0) Color(0xFFF57C00) else Color.Gray,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.width(150.dp)
                 )
             }
         }
@@ -346,7 +354,7 @@ private fun OverviewTabContent(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "الأجنحة المطبقة استناداً لتقنية المشروع (${report.techStack})",
+                        text = "أنواع الفحص",
                         fontWeight = FontWeight.Bold,
                         style = MaterialTheme.typography.titleSmall
                     )
@@ -400,7 +408,7 @@ private fun TestsTabContent(
 ) {
     if (report == null || report.testResults.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("لا توجد نتائج فحص ساكن مسجلة بعد. اضغط 'تشغيل الفحوصات' للبدء.")
+            Text("لا نتائج بعد. اضغط «ابدأ الفحص» للبدء.", textAlign = TextAlign.Center)
         }
         return
     }
@@ -408,7 +416,7 @@ private fun TestsTabContent(
     LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text(
-                text = "تنبيه: النتائج أدناه فحوصات ساكنة لملفات المشروع. لم يُشغّل مترجم أو مشغّل اختبارات فعلي؛ حالات PASS لا تثبت نجاح البناء أو التشغيل.",
+                text = "تنبيه: هذا فحص سريع لملفات المشروع فقط، ولا يثبت أن التطبيق يعمل فعلاً. جرّبه بنفسك للتأكد.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
@@ -424,6 +432,7 @@ private fun TestsTabContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TestCaseItemCard(
     test: TestCaseResult,
@@ -469,14 +478,14 @@ private fun TestCaseItemCard(
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = test.name,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp
                         )
                         Text(
-                            text = "${test.suiteName} • ${test.durationMs}ms" + (test.targetFile?.let { " • $it" } ?: ""),
+                            text = "${test.suiteName} • ${test.durationMs} مللي ثانية" + (test.targetFile?.let { " • $it" } ?: ""),
                             fontSize = 12.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -525,7 +534,7 @@ private fun TestCaseItemCard(
                             Icon(Icons.Default.Lightbulb, contentDescription = null, tint = Color(0xFFF57C00), modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "اقتراح المعالجة: $fix",
+                                text = "الحل المقترح: $fix",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -534,7 +543,7 @@ private fun TestCaseItemCard(
 
                     if (test.status == TestStatus.FAILED) {
                         Spacer(modifier = Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = onDebugWithAi,
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF7F52FF)),
@@ -542,7 +551,7 @@ private fun TestCaseItemCard(
                             ) {
                                 Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("تصحيح بالذكاء الاصطناعي", fontSize = 12.sp)
+                                Text("إصلاح تلقائي", fontSize = 12.sp)
                             }
 
                             OutlinedButton(
@@ -551,7 +560,7 @@ private fun TestCaseItemCard(
                             ) {
                                 Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(14.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("إرسال إلى Crash Intelligence", fontSize = 12.sp)
+                                Text("إرسال للتشخيص", fontSize = 12.sp)
                             }
                         }
                     }
@@ -568,7 +577,7 @@ private fun FindingsTabContent(report: QualityAuditReport?) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(48.dp))
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("لم يتم العثور على ثغرات أمنية أو مشاكل جودة في الكود المصدر.", fontWeight = FontWeight.Bold)
+                Text("لا مشاكل ظاهرة في المشروع.", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         }
         return
@@ -581,6 +590,7 @@ private fun FindingsTabContent(report: QualityAuditReport?) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FindingItemCard(finding: QualityFinding) {
     val (severityColor, severityBg) = when (finding.severity) {
@@ -597,12 +607,11 @@ private fun FindingItemCard(finding: QualityFinding) {
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Surface(shape = RoundedCornerShape(6.dp), color = severityBg) {
                         Text(
                             text = finding.category.titleAr,
@@ -612,7 +621,6 @@ private fun FindingItemCard(finding: QualityFinding) {
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = finding.title,
                         fontWeight = FontWeight.Bold,
@@ -657,7 +665,7 @@ private fun FindingItemCard(finding: QualityFinding) {
                 Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "التوصية: ${finding.recommendation}",
+                    text = "ما يُنصح به: ${finding.recommendation}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -666,6 +674,7 @@ private fun FindingItemCard(finding: QualityFinding) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CrashIntelligenceTabContent(
     report: QualityAuditReport?,
@@ -689,14 +698,14 @@ private fun CrashIntelligenceTabContent(
                         modifier = Modifier.size(32.dp)
                     )
                     Spacer(modifier = Modifier.width(14.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "تكامل Crash Intelligence التلقائي",
+                            text = "تشخيص الأعطال",
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleSmall
                         )
                         Text(
-                            text = "يربط محرك الاختبارات أخطاء التشغيل وفشل البناء بنظام المراقبة والتشخيص الذكي لتحديد السبب الجذري فوراً.",
+                            text = "يساعدك على معرفة سبب توقف التطبيق أو فشل بنائه، وإصلاحه.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -722,11 +731,11 @@ private fun CrashIntelligenceTabContent(
                         Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF2E7D32), modifier = Modifier.size(48.dp))
                         Spacer(modifier = Modifier.height(10.dp))
                         Text(
-                            text = "لا توجد أعطال أو استثناءات مسجلة في هذا المشروع",
+                            text = "لا أعطال مسجلة في هذا المشروع",
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "جميع الاختبارات تعمل بصورة طبيعية ومستقرة.",
+                            text = "كل الفحوصات سليمة حتى الآن.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -742,13 +751,13 @@ private fun CrashIntelligenceTabContent(
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFCDD2))
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = "تقرير عطل متولد: ${failedTest.name}",
+                                text = "عطل في: ${failedTest.name}",
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFC62828)
                             )
@@ -765,7 +774,7 @@ private fun CrashIntelligenceTabContent(
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "الملف المتأثر: ${failedTest.targetFile ?: "غير محدد"}:${failedTest.lineNumber ?: 1}",
+                            text = "المكان: ${failedTest.targetFile ?: "غير محدد"}:${failedTest.lineNumber ?: 1}",
                             fontFamily = FontFamily.Monospace,
                             fontSize = 12.sp
                         )
@@ -778,7 +787,7 @@ private fun CrashIntelligenceTabContent(
                             color = Color(0xFF212121)
                         ) {
                             Text(
-                                text = failedTest.stackTrace ?: failedTest.errorMessage ?: "Stack trace unavailable",
+                                text = failedTest.stackTrace ?: failedTest.errorMessage ?: "لا تفاصيل إضافية",
                                 color = Color(0xFFFFCC80),
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 11.sp,
@@ -796,7 +805,7 @@ private fun CrashIntelligenceTabContent(
                             ) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("إعادة الاختبار بعد الإصلاح")
+                                Text("إعادة الفحص بعد الإصلاح")
                             }
                         }
                     }
@@ -806,6 +815,7 @@ private fun CrashIntelligenceTabContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AutoDebugTabContent(
     autoDebug: AutoDebugState,
@@ -824,14 +834,14 @@ private fun AutoDebugTabContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "AI Auto Debug Engine (التصحيح الذاتي المحدود)",
+                            text = "الإصلاح التلقائي",
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleSmall
                         )
                         Text(
-                            text = "محاولة ${autoDebug.attemptCount} من أصل ${autoDebug.maxAttempts} • مزود بحماية صارمة ضد الحلقات اللانهائية.",
+                            text = "المحاولة ${autoDebug.attemptCount} من ${autoDebug.maxAttempts}، ويتوقف وحده إن لم ينجح.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -885,7 +895,7 @@ private fun AutoDebugTabContent(
 
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "معاينة الفروقات البرمجية (Proposed Diff):",
+                            text = "التغيير المقترح:",
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -929,21 +939,21 @@ private fun AutoDebugTabContent(
                         }
 
                         Spacer(modifier = Modifier.height(14.dp))
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             OutlinedButton(onClick = { viewModel.cancelAutoDebug() }) {
                                 Text("إلغاء")
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
                             Button(
                                 onClick = { viewModel.applyAutoDebugFix() },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32))
                             ) {
                                 Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("تطبيق الإصلاح وإعادة الفحص")
+                                Text("طبّق الإصلاح وأعد الفحص")
                             }
                         }
                     }
@@ -990,7 +1000,7 @@ private fun MetricCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(text = title, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text = title, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
                 Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
             }
             Spacer(modifier = Modifier.height(6.dp))
@@ -1011,13 +1021,14 @@ private fun EmptyTestingState(onRunTests: () -> Unit) {
             )
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "محرك الفحوصات الساكنة وضمان الجودة جاهز للفحص",
+                text = "فحص المشروع جاهز",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "قم بتشغيل الفحص التلقائي لاختبار بناء الجمل، الأنواع، الثغرات الأمنية، وجاهزية الإنتاج.",
+                text = "ابدأ الفحص لمعرفة الأخطاء والمخاطر، وهل مشروعك جاهز للنشر.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1025,7 +1036,7 @@ private fun EmptyTestingState(onRunTests: () -> Unit) {
             Button(onClick = onRunTests) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("بدء الفحص الشامل الآن")
+                Text("ابدأ الفحص الآن")
             }
         }
     }

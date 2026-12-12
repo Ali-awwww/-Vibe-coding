@@ -44,17 +44,17 @@ fun VibeLocalAgentDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.Computer, null, tint = MaterialTheme.colorScheme.primary)
-                        Text("جسر التشغيل المحلي (Local Agent)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("التشغيل على حاسوبك", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, null)
+                        Icon(Icons.Default.Close, "إغلاق")
                     }
                 }
 
                 Text(
-                    "يتيح لك تشغيل وبناء المشروع على جهاز الكمبيوتر الخاص بك مباشرةً عبر وكيل محلي معزول، بدلاً من البيئة السحابية.",
+                    "شغّل مشروعك وابنِه على حاسوبك مباشرة، بدلاً من السحابة.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -74,9 +74,9 @@ fun VibeLocalAgentDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("حالة الاتصال بالوكيل المحلي:", style = MaterialTheme.typography.labelSmall)
+                            Text("حالة الاتصال:", style = MaterialTheme.typography.labelSmall)
                             Text(
-                                if (config.isEnabled) "متصل (Connected)" else "غير متصل — لا توجد بيئة تشغيل موثقة",
+                                if (config.isEnabled) "متصل" else "غير متصل",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (config.isEnabled) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant
@@ -95,7 +95,7 @@ fun VibeLocalAgentDialog(
                 OutlinedTextField(
                     value = endpoint,
                     onValueChange = { endpoint = it },
-                    label = { Text("عنوان خادم الوكيل المحلي (Endpoint)") },
+                    label = { Text("عنوان الاتصال بالحاسوب") },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !config.isEnabled
                 )
@@ -105,7 +105,7 @@ fun VibeLocalAgentDialog(
                 OutlinedTextField(
                     value = token,
                     onValueChange = { token = it },
-                    label = { Text("رمز المصادقة الآمن (Auth Token)") },
+                    label = { Text("رمز الدخول السري") },
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !config.isEnabled
                 )
@@ -119,7 +119,7 @@ fun VibeLocalAgentDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        "لا يُعلن الاتصال أو عزل مجلد المشروع قبل تنفيذ بروتوكول مصادقة ونقل موثّق واختباره.",
+                        "لن نعتبر الاتصال جاهزاً حتى يثبت أنه آمن ومجرّب.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(8.dp)
@@ -154,7 +154,7 @@ fun VibeLocalAgentDialog(
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("فصل الاتصال والعودة للتشغيل السحابي")
+                        Text("فصل الاتصال والعودة للسحابة")
                     }
                 } else {
                     Button(
@@ -168,7 +168,7 @@ fun VibeLocalAgentDialog(
                     ) {
                         Icon(Icons.Default.Link, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("ربط وتفعيل الوكيل المحلي")
+                        Text("ربط الحاسوب وتفعيله")
                     }
                 }
             }

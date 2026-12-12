@@ -60,10 +60,10 @@ fun VibeDiffViewerDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.Difference, null, tint = MaterialTheme.colorScheme.primary)
                             Text(
-                                "مراجعة الـ Diff والتغييرات البرمجية",
+                                "ما تغيّر في الملفات",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
@@ -72,7 +72,7 @@ fun VibeDiffViewerDialog(
                                 color = MaterialTheme.colorScheme.primaryContainer
                             ) {
                                 Text(
-                                    "${diffs.size} ملفات معدلة",
+                                    "${diffs.size} ملف تغيّر",
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                     style = MaterialTheme.typography.labelSmall
                                 )
@@ -80,14 +80,14 @@ fun VibeDiffViewerDialog(
                         }
 
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, "Close")
+                            Icon(Icons.Default.Close, "إغلاق")
                         }
                     }
                 }
 
                 if (diffs.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("لا توجد تغييرات معلقة في الـ Diff حالياً.", color = MaterialTheme.colorScheme.outline)
+                        Text("لا تغييرات بانتظار المراجعة.", color = MaterialTheme.colorScheme.outline)
                     }
                 } else {
                     Row(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -123,17 +123,16 @@ fun VibeDiffViewerDialog(
                                                 color = MaterialTheme.colorScheme.outline,
                                                 fontSize = 9.sp,
                                                 fontFamily = FontFamily.Monospace,
-                                                maxLines = 1
                                             )
                                             Row(
                                                 modifier = Modifier.padding(top = 4.dp),
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 if (item.additions > 0) {
-                                                    Text("+${item.additions}", color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                                    Text("+${item.additions} سطر", color = Color(0xFF2E7D32), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                                 }
                                                 if (item.deletions > 0) {
-                                                    Text("-${item.deletions}", color = Color(0xFFC62828), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                                    Text("-${item.deletions} سطر", color = Color(0xFFC62828), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                                                 }
                                             }
                                         }
@@ -156,13 +155,13 @@ fun VibeDiffViewerDialog(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Column {
+                                        Column(modifier = Modifier.weight(1f)) {
                                             Text(currentDiff.path, style = MaterialTheme.typography.titleSmall, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                                             Text(
                                                 when (currentDiff.changeType) {
-                                                    DiffChangeType.CREATED -> "ملف جديد (Created)"
-                                                    DiffChangeType.MODIFIED -> "ملف معدل (Modified)"
-                                                    DiffChangeType.DELETED -> "ملف محذوف (Deleted)"
+                                                    DiffChangeType.CREATED -> "ملف جديد"
+                                                    DiffChangeType.MODIFIED -> "ملف معدَّل"
+                                                    DiffChangeType.DELETED -> "ملف محذوف"
                                                 },
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = when (currentDiff.changeType) {
@@ -175,10 +174,10 @@ fun VibeDiffViewerDialog(
 
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             Surface(color = Color(0x204CAF50), shape = RoundedCornerShape(4.dp)) {
-                                                Text("+${currentDiff.additions}", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                                Text("+${currentDiff.additions} سطر", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                             }
                                             Surface(color = Color(0x20F44336), shape = RoundedCornerShape(4.dp)) {
-                                                Text("-${currentDiff.deletions}", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), color = Color(0xFFC62828), fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                                                Text("-${currentDiff.deletions} سطر", modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), color = Color(0xFFC62828), fontWeight = FontWeight.Bold, fontSize = 11.sp)
                                             }
                                         }
                                     }
@@ -247,7 +246,7 @@ fun VibeDiffViewerDialog(
                     horizontalArrangement = Arrangement.End
                 ) {
                     Button(onClick = onDismiss) {
-                        Text("تم الإغلاق")
+                        Text("إغلاق")
                     }
                 }
             }

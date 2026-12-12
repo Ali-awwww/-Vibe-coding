@@ -23,6 +23,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeCheckpointsDialog(
     checkpoints: List<WorkspaceCheckpoint>,
@@ -54,17 +55,17 @@ fun VibeCheckpointsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.Bookmark, null, tint = MaterialTheme.colorScheme.primary)
-                        Text("نقاط الاستعادة (Checkpoints)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("نقاط الاستعادة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, null)
+                        Icon(Icons.Default.Close, "إغلاق")
                     }
                 }
 
                 Text(
-                    "يحتفظ النظام تلقائياً بنسخة احتياطية قبل كل تعديل برمجي. يمكنك استعادة أي حالة سابقة بضغطة زر.",
+                    "قبل كل تعديل نحفظ نسخة من مشروعك. ارجع لأي نسخة سابقة بضغطة واحدة.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -78,20 +79,20 @@ fun VibeCheckpointsDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("إنشاء نقطة استعادة يدوية", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text("حفظ نسخة جديدة بنفسك", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             OutlinedTextField(
                                 value = newTitle,
                                 onValueChange = { newTitle = it },
-                                label = { Text("عنوان النقطة") },
+                                label = { Text("اسم النسخة") },
                                 modifier = Modifier.fillMaxWidth()
                             )
                             OutlinedTextField(
                                 value = newDescription,
                                 onValueChange = { newDescription = it },
-                                label = { Text("الوصف") },
+                                label = { Text("وصف قصير (اختياري)") },
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(
                                     onClick = {
                                         if (newTitle.isNotBlank()) {
@@ -103,7 +104,7 @@ fun VibeCheckpointsDialog(
                                     },
                                     enabled = newTitle.isNotBlank()
                                 ) {
-                                    Text("حفظ النقطة")
+                                    Text("حفظ النسخة")
                                 }
                                 TextButton(onClick = { showCreateForm = false }) {
                                     Text("إلغاء")
@@ -119,7 +120,7 @@ fun VibeCheckpointsDialog(
                     ) {
                         Icon(Icons.Default.Add, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("إنشاء نقطة استعادة جديدة يدوياً")
+                        Text("حفظ نسخة الآن بنفسي")
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -127,7 +128,7 @@ fun VibeCheckpointsDialog(
                 // Checkpoints List
                 if (checkpoints.isEmpty()) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("لا توجد نقاط استعادة مسجلة بعد لهذا المشروع.", color = MaterialTheme.colorScheme.outline)
+                        Text("لا نسخ محفوظة لهذا المشروع بعد.", color = MaterialTheme.colorScheme.outline)
                     }
                 } else {
                     LazyColumn(
@@ -166,10 +167,10 @@ fun VibeCheckpointsDialog(
                                         )
                                     }
 
-                                    Row(
+                                    FlowRow(
                                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                                         horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(4.dp),
@@ -187,7 +188,7 @@ fun VibeCheckpointsDialog(
                                                 onClick = { onDeleteCheckpoint(checkpoint.id) },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
-                                                Icon(Icons.Default.Delete, "Delete", tint = Color.Gray, modifier = Modifier.size(18.dp))
+                                                Icon(Icons.Default.Delete, "حذف النسخة", tint = Color.Gray, modifier = Modifier.size(18.dp))
                                             }
 
                                             Button(
@@ -197,7 +198,7 @@ fun VibeCheckpointsDialog(
                                             ) {
                                                 Icon(Icons.Default.Restore, null, modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(4.dp))
-                                                Text("استعادة هذه الحالة")
+                                                Text("استعادة هذه النسخة")
                                             }
                                         }
                                     }
@@ -214,8 +215,8 @@ fun VibeCheckpointsDialog(
     if (confirmRevertId != null) {
         AlertDialog(
             onDismissRequest = { confirmRevertId = null },
-            title = { Text("تأكيد استعادة نقطة سابقة") },
-            text = { Text("هل أنت متأكد من استعادة هذه النقطة؟ سيتم إرجاع جميع ملفات المشروع إلى حالتها الدقيقة عند التقاط هذه النسخة.") },
+            title = { Text("الرجوع لنسخة سابقة؟") },
+            text = { Text("ستعود كل ملفات المشروع إلى حالتها وقت حفظ هذه النسخة.") },
             confirmButton = {
                 Button(
                     onClick = {
@@ -227,7 +228,7 @@ fun VibeCheckpointsDialog(
                         }
                     }
                 ) {
-                    Text("نعم، استعد الكود")
+                    Text("نعم، ارجع إليها")
                 }
             },
             dismissButton = {

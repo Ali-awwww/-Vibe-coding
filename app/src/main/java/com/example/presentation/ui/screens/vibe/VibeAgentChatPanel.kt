@@ -2,12 +2,10 @@ package com.example.presentation.ui.screens.vibe
 
 import androidx.compose.animation.*
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -26,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.domain.model.*
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeAgentChatPanel(
     mode: AgentExecutionMode,
@@ -69,10 +68,10 @@ fun VibeAgentChatPanel(
                 tonalElevation = 1.dp
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Box(
@@ -82,14 +81,14 @@ fun VibeAgentChatPanel(
                                     .background(Color(0xFF4CAF50))
                             )
                             Text(
-                                "AI Autonomous Agent",
+                                "مساعد البرمجة",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
 
                         // Free AI & Governance Badges
-                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 color = if (agentIsFree) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
@@ -144,7 +143,11 @@ fun VibeAgentChatPanel(
                                         }
                                     )
                                     Text(
-                                        text = permissionLevel.name,
+                                        text = when (permissionLevel) {
+                                            AgentPermissionLevel.READ -> "قراءة فقط"
+                                            AgentPermissionLevel.EDIT -> "تعديل"
+                                            AgentPermissionLevel.EXECUTE -> "تنفيذ"
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
                                         fontSize = 10.sp,
                                         color = when (permissionLevel) {
@@ -172,7 +175,7 @@ fun VibeAgentChatPanel(
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Icon(Icons.Default.FormatListNumbered, null, modifier = Modifier.size(14.dp))
-                                    Text("تخطيط (Plan)", fontSize = 11.sp, fontWeight = if (mode == AgentExecutionMode.PLAN) FontWeight.Bold else FontWeight.Normal)
+                                    Text("تخطيط", fontSize = 11.sp, fontWeight = if (mode == AgentExecutionMode.PLAN) FontWeight.Bold else FontWeight.Normal)
                                 }
                             }
                         )
@@ -182,7 +185,7 @@ fun VibeAgentChatPanel(
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(14.dp))
-                                    Text("تنفيذ (Agent)", fontSize = 11.sp, fontWeight = if (mode == AgentExecutionMode.AGENT) FontWeight.Bold else FontWeight.Normal)
+                                    Text("تنفيذ", fontSize = 11.sp, fontWeight = if (mode == AgentExecutionMode.AGENT) FontWeight.Bold else FontWeight.Normal)
                                 }
                             }
                         )
@@ -192,7 +195,7 @@ fun VibeAgentChatPanel(
                             text = {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Icon(Icons.AutoMirrored.Filled.FactCheck, null, modifier = Modifier.size(14.dp))
-                                    Text("مراجعة (Review)", fontSize = 11.sp, fontWeight = if (mode == AgentExecutionMode.REVIEW) FontWeight.Bold else FontWeight.Normal)
+                                    Text("مراجعة", fontSize = 11.sp, fontWeight = if (mode == AgentExecutionMode.REVIEW) FontWeight.Bold else FontWeight.Normal)
                                 }
                             }
                         )
@@ -201,9 +204,9 @@ fun VibeAgentChatPanel(
                     // Mode explanatory helper
                     Text(
                         text = when (mode) {
-                            AgentExecutionMode.PLAN -> "يخطط للتنفيذ ويعرض الخطوات المنظمة دون تعديل الملفات."
-                            AgentExecutionMode.AGENT -> "ينفذ التعديلات داخل المشروع مع حفظ نقاط استعادة وطلب إذن العمليات الحساسة."
-                            AgentExecutionMode.REVIEW -> "يفحص الكود ويكتشف الثغرات والأخطاء المحتملة دون تعديل الكود."
+                            AgentExecutionMode.PLAN -> "يضع خطة واضحة خطوة بخطوة، دون تغيير أي ملف."
+                            AgentExecutionMode.AGENT -> "ينفّذ التعديلات في مشروعك، ويحفظ نسخة للرجوع إليها، ويطلب إذنك قبل الأمور الحساسة."
+                            AgentExecutionMode.REVIEW -> "يفحص مشروعك ويبيّن الأخطاء والمخاطر، دون تغيير أي شيء."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         fontSize = 10.sp,
@@ -225,7 +228,7 @@ fun VibeAgentChatPanel(
                             Icon(Icons.Default.Groups, null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = activeTeam?.name ?: "اختر فريق عمل (Select Team)",
+                                text = activeTeam?.name ?: "اختر فريقاً",
                                 style = MaterialTheme.typography.labelSmall,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -235,7 +238,7 @@ fun VibeAgentChatPanel(
                         }
                         DropdownMenu(expanded = showTeamMenu, onDismissRequest = { showTeamMenu = false }) {
                             DropdownMenuItem(
-                                text = { Text("بدون فريق (Single Agent)") },
+                                text = { Text("بدون فريق") },
                                 onClick = { onSelectTeam(null); showTeamMenu = false }
                             )
                             availableTeams.forEach { team ->
@@ -249,19 +252,19 @@ fun VibeAgentChatPanel(
 
                     if (activeTeam != null) {
                         Spacer(Modifier.height(8.dp))
-                        Text("التحدث إلى (Talk to):", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Row(
+                        Text("تحدّث مع:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        FlowRow(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
                                 .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             // Leader option
                             FilterChip(
                                 selected = selectedMemberId == null,
                                 onClick = { onSelectMember(null) },
-                                label = { Text("قائد الفريق (Leader)", fontSize = 10.sp) },
+                                label = { Text("قائد الفريق", fontSize = 10.sp) },
                                 leadingIcon = { Icon(Icons.Default.Star, null, modifier = Modifier.size(14.dp)) }
                             )
                             
@@ -280,12 +283,12 @@ fun VibeAgentChatPanel(
             }
 
             // Quick Sequential Command Suggestions
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 12.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val suggestions = listOf(
                     "غيّر لون الزر إلى الأزرق",
@@ -337,7 +340,7 @@ fun VibeAgentChatPanel(
                             ) {
                                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 Text(
-                                    "الوكيل يحلل سياق المشروع وينفذ الخطوات...",
+                                    "جارٍ العمل على طلبك…",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -361,9 +364,9 @@ fun VibeAgentChatPanel(
                         placeholder = {
                             Text(
                                 when (mode) {
-                                    AgentExecutionMode.PLAN -> "اطلب خطة تنفيذ لميزة جديدة..."
-                                    AgentExecutionMode.AGENT -> "اطلب كتابة كود أو تعديل شاشة..."
-                                    AgentExecutionMode.REVIEW -> "اطلب مراجعة الأمان أو جودة الكود..."
+                                    AgentExecutionMode.PLAN -> "اطلب خطة لميزة جديدة…"
+                                    AgentExecutionMode.AGENT -> "اطلب تعديلاً أو إضافة جديدة…"
+                                    AgentExecutionMode.REVIEW -> "اطلب فحص مشروعك…"
                                 },
                                 fontSize = 12.sp
                             )
@@ -382,7 +385,7 @@ fun VibeAgentChatPanel(
                             ) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.Send,
-                                    "Send",
+                                    "إرسال",
                                     tint = if (textInput.isNotBlank() && !isLoading) MaterialTheme.colorScheme.primary else Color.Gray
                                 )
                             }
@@ -422,7 +425,7 @@ fun ChatMessageItem(
                 tint = if (isUser) MaterialTheme.colorScheme.primary else Color(0xFF7F52FF)
             )
             Text(
-                text = message.senderName ?: if (isUser) "المطور" else "AI Coding Agent",
+                text = message.senderName ?: if (isUser) "أنت" else "مساعد البرمجة",
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.outline
@@ -503,7 +506,7 @@ fun PlanCard(
 
             if (plan.detectedTech.isNotBlank()) {
                 Text(
-                    "التقنية: ${plan.detectedTech}",
+                    "نوع المشروع: ${plan.detectedTech}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.secondary,
                     modifier = Modifier.padding(vertical = 2.dp)
@@ -555,12 +558,13 @@ fun PlanCard(
             ) {
                 Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("تنفيذ الخطة الآن (Execute Plan)")
+                Text("تنفيذ الخطة الآن")
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ExecutionSummaryCard(
     summary: ExecutionSummary,
@@ -574,7 +578,7 @@ fun ExecutionSummaryCard(
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Text(
-                "ملخص التغييرات البرمجية",
+                "ما تغيّر",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -582,15 +586,15 @@ fun ExecutionSummaryCard(
 
             Spacer(Modifier.height(4.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (summary.createdCount > 0) {
-                    Text("+${summary.createdCount} تم إنشاؤه", color = Color(0xFF4CAF50), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("أُنشئ ${summary.createdCount}", color = Color(0xFF4CAF50), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
                 if (summary.modifiedCount > 0) {
-                    Text("~${summary.modifiedCount} تم تعديله", color = Color(0xFF2196F3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("عُدّل ${summary.modifiedCount}", color = Color(0xFF2196F3), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
                 if (summary.deletedCount > 0) {
-                    Text("-${summary.deletedCount} تم حذفه", color = Color(0xFFF44336), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text("حُذف ${summary.deletedCount}", color = Color(0xFFF44336), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -603,7 +607,7 @@ fun ExecutionSummaryCard(
             ) {
                 Icon(Icons.Default.Difference, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("مراجعة الـ Diff ومقارنة الأكواد (${summary.changedFiles.size} ملف)")
+                Text("عرض التغييرات (عدد الملفات: ${summary.changedFiles.size})")
             }
         }
     }
@@ -627,7 +631,7 @@ fun ReviewSummaryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "نتائج فحص الكود (Review)",
+                    "نتائج الفحص",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -649,7 +653,7 @@ fun ReviewSummaryCard(
             ) {
                 Icon(Icons.Default.BugReport, null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("عرض تفاصيل الملاحظات والثغرات")
+                Text("عرض الملاحظات")
             }
         }
     }

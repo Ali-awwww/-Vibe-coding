@@ -27,6 +27,7 @@ import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeTaskReviewDialog(
     review: WorkspaceTaskReview,
@@ -73,17 +74,17 @@ fun VibeTaskReviewDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.RateReview, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             Column {
                                 Text(
-                                    "مراجعة تغييرات المهمة (Task Review)",
+                                    "مراجعة ما تغيّر",
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    "الفرع المستهدف: ${review.branchName}",
+                                    "على الفرع: ${review.branchName} (نسخة عمل مستقلة)",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                                 )
@@ -91,7 +92,7 @@ fun VibeTaskReviewDialog(
                         }
 
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Default.Close, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+                            Icon(Icons.Default.Close, "إغلاق", tint = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                     }
                 }
@@ -107,10 +108,10 @@ fun VibeTaskReviewDialog(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("طلب المطور:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text("ما طلبته:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                                 Text(review.taskPrompt, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                 Spacer(Modifier.height(4.dp))
-                                Text("سبب وطبيعة التغيير:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline)
+                                Text("لماذا تغيّر:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.outline)
                                 Text(review.explanation, style = MaterialTheme.typography.bodySmall)
                             }
                         }
@@ -164,7 +165,7 @@ fun VibeTaskReviewDialog(
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Icon(Icons.Default.FactCheck, null, tint = Color(0xFF2E7D32), modifier = Modifier.size(18.dp))
-                                        Text("الاختبارات المتأثرة بالتعديلات (${affectedTests.size}):", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = Color(0xFF2E7D32))
+                                        Text("اختبارات قد تتأثر (${affectedTests.size}):", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, color = Color(0xFF2E7D32))
                                     }
                                     affectedTests.forEach { testPath ->
                                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -178,7 +179,7 @@ fun VibeTaskReviewDialog(
 
                     // Diff Viewer
                     item {
-                        Text("تفاصيل التغييرات (Diffs):", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("التغييرات ملفاً ملفاً:", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     }
 
                     items(diffs) { fileDiff ->
@@ -263,14 +264,14 @@ fun VibeTaskReviewDialog(
                             ) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text("إنشاء فرع مستقل للمهمة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                                    Text("سيتم تحويل هذه التغييرات إلى فرع جديد للحفاظ على نظافة واستقرار الفرع الرئيسي.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                                    Text("سننقل هذه التغييرات إلى فرع جديد، ويبقى الفرع الرئيسي كما هو.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                                     OutlinedTextField(
                                         value = featureBranchName,
                                         onValueChange = { featureBranchName = it },
-                                        label = { Text("اسم الفرع الجديد") },
+                                        label = { Text("اسم الفرع الجديد (بالإنجليزية)") },
                                         modifier = Modifier.fillMaxWidth()
                                     )
-                                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         TextButton(onClick = { showBranchInput = false }) { Text("إلغاء") }
                                         Button(
                                             onClick = { onBranch(review.id, featureBranchName) },
@@ -291,22 +292,22 @@ fun VibeTaskReviewDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             // Approve Button
                             Button(
                                 onClick = { onApprove(review.id, customCommitMsg.ifBlank { null }) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
                             ) {
                                 Icon(Icons.Default.Check, null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("اعتماد (Commit)")
+                                Text("اعتماد وحفظ")
                             }
 
                             // Branch Button
                             OutlinedButton(
                                 onClick = { showBranchInput = !showBranchInput },
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
                             ) {
                                 Icon(Icons.Default.CallSplit, null)
                                 Spacer(Modifier.width(6.dp))
@@ -317,11 +318,11 @@ fun VibeTaskReviewDialog(
                             Button(
                                 onClick = { onRevert(review.id) },
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F)),
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier
                             ) {
                                 Icon(Icons.Default.Restore, null)
                                 Spacer(Modifier.width(6.dp))
-                                Text("تراجع (Revert)")
+                                Text("التراجع عن الكل")
                             }
                         }
                     }

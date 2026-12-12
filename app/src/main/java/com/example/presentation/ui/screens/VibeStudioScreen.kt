@@ -64,8 +64,8 @@ fun VibeStudioScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Default.AutoAwesome, "Vibe", tint = MaterialTheme.colorScheme.primary)
-                        Text("AI Vibe Studio", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary)
+                        Text("استوديو البرمجة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         if (uiState.activeWorkspace != null) {
                             Text(" / ${uiState.activeWorkspace?.name}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
@@ -79,51 +79,51 @@ fun VibeStudioScreen(
                             navController.popBackStack()
                         }
                     }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "رجوع")
                     }
                 },
                 actions = {
                     if (uiState.activeWorkspace != null) {
                         IconButton(onClick = { viewModel.toggleSearch(true) }) {
-                            Icon(Icons.Default.Search, "Search Files")
+                            Icon(Icons.Default.Search, "ابحث في الملفات")
                         }
                         IconButton(onClick = { viewModel.togglePanel(StudioPanel.TERMINAL) }) {
                             Icon(
                                 Icons.Default.Terminal,
-                                "Terminal",
+                                "سجل التشغيل",
                                 tint = if (uiState.isTerminalOpen) Color(0xFF3FB950) else MaterialTheme.colorScheme.onSurface
                             )
                         }
                         IconButton(onClick = { viewModel.toggleResourceModal(true) }) {
-                            Icon(Icons.Default.Memory, "Resource Quotas", tint = Color(0xFFD29922))
+                            Icon(Icons.Default.Memory, "حدود الاستعمال", tint = Color(0xFFD29922))
                         }
                         IconButton(onClick = {
                             navController.navigate(Screen.DevDebugCenter(uiState.activeWorkspace?.id))
                         }) {
                             Icon(
                                 Icons.Default.Healing,
-                                "Dev & Debug Center",
+                                "مركز إصلاح الأعطال",
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }
                         if (uiState.runtimeState?.status == ServerStatus.RUNNING) {
                             IconButton(onClick = { viewModel.stopDevServer() }) {
-                                Icon(Icons.Default.Stop, "Stop Server", tint = Color(0xFFF85149))
+                                Icon(Icons.Default.Stop, "أوقف التشغيل", tint = Color(0xFFF85149))
                             }
                         } else {
                             IconButton(onClick = { viewModel.startDevServer() }) {
-                                Icon(Icons.Default.PlayArrow, "Start Server", tint = Color(0xFF3FB950))
+                                Icon(Icons.Default.PlayArrow, "شغّل التطبيق", tint = Color(0xFF3FB950))
                             }
                         }
                         IconButton(onClick = { viewModel.togglePanel(StudioPanel.PREVIEW) }) {
                             Icon(
                                 Icons.Default.Visibility,
-                                "Preview",
+                                "معاينة التطبيق",
                                 tint = if (uiState.isPreviewOpen) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
                             )
                         }
                         IconButton(onClick = { viewModel.togglePanel(StudioPanel.CHAT) }) {
-                            Icon(Icons.Default.AutoAwesome, "AI Agent", tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Default.AutoAwesome, "مساعد البرمجة", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -248,7 +248,7 @@ fun VibeStudioScreen(
                                 ) {
                                     Icon(
                                         Icons.Default.Terminal,
-                                        "Terminal",
+                                        "سجل التشغيل",
                                         tint = if (uiState.isTerminalOpen) Color(0xFF3FB950) else MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(16.dp)
                                     )
@@ -343,7 +343,7 @@ fun VibeStudioScreen(
                     // Bottom Panel (Terminal / Logs)
                     if (uiState.isTerminalOpen) {
                         TerminalPanel(
-                            title = "VIBE_TERMINAL",
+                            title = "سجل التشغيل",
                             logs = uiState.logs.map { it.message },
                             modifier = Modifier.height(if (isTablet) 200.dp else 150.dp)
                         )
@@ -374,7 +374,7 @@ fun VibeStudioScreen(
                                 )
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    if (isRunning) "SERVER: RUNNING ON :${uiState.runtimeState?.port ?: 3000}" else "SERVER: STOPPED",
+                                    if (isRunning) "التطبيق يعمل الآن" else "التطبيق متوقف",
                                     color = if (isRunning) Color(0xFF3FB950) else Color.Gray,
                                     style = MaterialTheme.typography.labelSmall,
                                     fontFamily = JetBrainsMono,
@@ -401,7 +401,7 @@ fun VibeStudioScreen(
 
                             Spacer(Modifier.weight(1f))
                             Text(
-                                "RAM: ${uiState.runtimeState?.memoryUsageMb ?: 128}MB | STACK: ${uiState.activeWorkspace?.techStack?.uppercase() ?: "UTF-8"}",
+                                "الذاكرة المستعملة: ${uiState.runtimeState?.memoryUsageMb ?: 128} ميغابايت",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = JetBrainsMono,
                                 fontSize = 10.sp
@@ -592,14 +592,14 @@ fun WorkspaceSelectionView(
                     Icon(Icons.Default.AutoAwesome, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        "AI App Builder",
+                        "ابنِ تطبيقك بكلماتك",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "حوّل فكرتك بنص طبيعي إلى مشروع كامل: استخراج المتطلبات، بناء الشاشات ونظام التصميم، وهيكلة قاعدة البيانات، مع تكامل فوري لـ Crash Intelligence.",
+                    "اكتب فكرة تطبيقك بكلماتك، وسيبنيه الذكاء الاصطناعي لك: الشاشات والبيانات وكل ما يحتاجه، مع متابعة أعطاله بعد النشر.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.secondary
                 )
@@ -614,7 +614,7 @@ fun WorkspaceSelectionView(
                     ) {
                         Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Build with AI")
+                        Text("ابنِ بالذكاء الاصطناعي")
                     }
 
                     OutlinedButton(
@@ -624,21 +624,29 @@ fun WorkspaceSelectionView(
                     ) {
                         Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("مشروع يدوي")
+                        Text("مشروع فارغ")
                     }
                 }
             }
         }
 
-        SectionHeader(title = "المساحات المتاحة (Workspaces)")
+        SectionHeader(title = "مشاريعك")
         Spacer(Modifier.height(12.dp))
 
         if (workspaces.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(64.dp), tint = EngGridLine)
-                    Spacer(Modifier.height(8.dp))
-                    Text("لا توجد مشاريع حالية. ابدأ واحداً الآن!", color = MaterialTheme.colorScheme.outline)
+            Column(modifier = Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Spacer(Modifier.height(24.dp))
+                Icon(Icons.Default.FolderOpen, null, modifier = Modifier.size(64.dp), tint = EngGridLine)
+                Spacer(Modifier.height(8.dp))
+                Text("لا مشاريع بعد. ابنِ أول تطبيق لك بالزر في الأعلى.", color = MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.height(24.dp))
+                EngCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("كيف يعمل الاستوديو؟", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("١. اكتب فكرة تطبيقك بكلماتك.", style = MaterialTheme.typography.bodyMedium)
+                        Text("٢. يبنيه المساعد وترى النتيجة مباشرة.", style = MaterialTheme.typography.bodyMedium)
+                        Text("٣. عدّل بطلبات بسيطة حتى يرضيك، ثم انشره.", style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
         } else {
@@ -655,7 +663,7 @@ fun WorkspaceSelectionView(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(workspace.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                 Text(workspace.description, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(workspace.techStack.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontFamily = JetBrainsMono)
+                                Text(workspace.techStack, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, fontFamily = JetBrainsMono)
                             }
                             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.outline)
                         }
@@ -679,9 +687,9 @@ fun FileExplorer(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("EXPLORER", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary, fontFamily = JetBrainsMono)
+            Text("ملفات المشروع", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.secondary, fontFamily = JetBrainsMono)
             IconButton(onClick = onSearchClick, modifier = Modifier.size(24.dp)) {
-                Icon(Icons.Default.Search, "Search", modifier = Modifier.size(14.dp))
+                Icon(Icons.Default.Search, "ابحث في الملفات", modifier = Modifier.size(14.dp))
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -789,15 +797,15 @@ fun PreviewPanel(workspace: Workspace, onClose: () -> Unit) {
     Surface(modifier = Modifier.fillMaxSize(), tonalElevation = 4.dp) {
         Column {
             Row(modifier = Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Live Preview", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text("معاينة التطبيق", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, null) }
             }
 
             Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Web, null, modifier = Modifier.size(48.dp), tint = Color.Gray)
-                    Text("Preview for ${workspace.type}", color = Color.Gray)
-                    Text("Local Server Running: http://localhost:3000", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                    Text("معاينة مشروعك هنا", color = Color.Gray)
+                    Text("شغّل التطبيق لترى معاينته هنا", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                 }
             }
         }
@@ -822,25 +830,26 @@ fun WelcomeToVibe(
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
             Icon(Icons.Default.Terminal, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f))
             Spacer(Modifier.height(16.dp))
-            Text(workspace.name.uppercase(), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMono)
-            Text(workspace.techStack.uppercase(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, fontFamily = JetBrainsMono)
+            Text(workspace.name, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMono)
+            Text("اختر ملفاً من القائمة أو اطلب من المساعد أن يبني لك", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 EngButton(onClick = onOpenChat) {
                     Icon(Icons.Default.AutoAwesome, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("START VIBE SESSION")
+                    Text("اطلب من المساعد")
                 }
                 OutlinedButton(onClick = onRunBuild, shape = RoundedCornerShape(4.dp), modifier = Modifier.height(48.dp)) {
                     Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("BUILD & DEPLOY")
+                    Text("شغّل التطبيق")
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun NewProjectDialog(
     onDismiss: () -> Unit,
@@ -853,29 +862,29 @@ fun NewProjectDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("إنشاء مشروع Vibe جديد") },
+        title = { Text("مشروع جديد") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("اسم المشروع") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = desc, onValueChange = { desc = it }, label = { Text("وصف المشروع") }, modifier = Modifier.fillMaxWidth())
 
                 Text("نوع المشروع", style = MaterialTheme.typography.labelMedium)
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     WorkspaceType.entries.take(4).forEach { t ->
                         FilterChip(
                             selected = type == t,
                             onClick = { type = t },
-                            label = { Text(t.name.lowercase(), fontSize = 10.sp) }
+                            label = { Text(workspaceTypeArabicName(t), fontSize = 12.sp) }
                         )
                     }
                 }
 
-                OutlinedTextField(value = stack, onValueChange = { stack = it }, label = { Text("التقنيات (Tech Stack)") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = stack, onValueChange = { stack = it }, label = { Text("بماذا سيُبنى؟") }, modifier = Modifier.fillMaxWidth())
             }
         },
         confirmButton = {
             Button(onClick = { onConfirm(name, desc, type, stack) }, enabled = name.isNotBlank()) {
-                Text("إنشاء وابدأ البرمجة")
+                Text("أنشئ المشروع")
             }
         },
         dismissButton = {
@@ -910,4 +919,15 @@ fun getFileIconColor(ext: String): Color = when (ext) {
     "html" -> Color(0xFFE34F26)
     "css" -> Color(0xFF1572B6)
     else -> Color.Gray
+}
+
+fun workspaceTypeArabicName(type: WorkspaceType): String = when (type) {
+    WorkspaceType.WEB_SITE -> "موقع"
+    WorkspaceType.WEB_APP -> "موقع تفاعلي"
+    WorkspaceType.ANDROID -> "تطبيق أندرويد"
+    WorkspaceType.IOS -> "تطبيق آيفون"
+    WorkspaceType.FLUTTER -> "تطبيق للجوالين"
+    WorkspaceType.REACT_NATIVE -> "تطبيق للجوالين"
+    WorkspaceType.BACKEND_API -> "خدمة خلفية"
+    WorkspaceType.DESKTOP -> "برنامج حاسوب"
 }

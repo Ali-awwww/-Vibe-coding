@@ -39,7 +39,8 @@ fun VibeApprovalQueueDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "طلبات الموافقة (Approval Queue)",
+                        modifier = Modifier.weight(1f),
+                        text = "طلبات تحتاج موافقتك",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -57,7 +58,7 @@ fun VibeApprovalQueueDialog(
                             .height(200.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("لا توجد طلبات معلقة حالياً.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("لا طلبات بانتظارك الآن.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 } else {
                     LazyColumn(
@@ -79,13 +80,14 @@ fun VibeApprovalQueueDialog(
                     onClick = onClose,
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("تم")
+                    Text("إغلاق")
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ApprovalItem(
     approval: PendingApproval,
@@ -97,13 +99,13 @@ fun ApprovalItem(
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                text = approval.actionType,
+                text = "المطلوب: ${approval.actionType}",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             Text(
-                text = "الهدف: ${approval.target}",
+                text = "المقصود: ${approval.target}",
                 style = MaterialTheme.typography.bodyMedium
             )
             Text(
@@ -114,6 +116,11 @@ fun ApprovalItem(
 
             if (!approval.command.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "الأمر الذي سيُنفَّذ:",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surface,
@@ -130,10 +137,10 @@ fun ApprovalItem(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
                     onClick = { onAction(approval.id, ApprovalStatus.REJECTED) },
@@ -143,7 +150,6 @@ fun ApprovalItem(
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("رفض")
                 }
-                Spacer(modifier = Modifier.width(8.dp))
                 Button(
                     onClick = { onAction(approval.id, ApprovalStatus.APPROVED) },
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)

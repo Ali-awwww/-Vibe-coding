@@ -26,7 +26,7 @@ fun VibeSensitiveActionDialog(
             Icon(Icons.Default.Warning, null, tint = Color(0xFFD32F2F), modifier = Modifier.size(36.dp))
         },
         title = {
-            Text("طلب موافقة على عملية حساسة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("موافقتك مطلوبة قبل الحذف", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -41,7 +41,7 @@ fun VibeSensitiveActionDialog(
                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                 ) {
                     Column(modifier = Modifier.padding(10.dp)) {
-                        Text("الملف المستهدف:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text("الملف الذي سيُحذف:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                         Text(action.targetPath, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
                         Text("السبب: ${action.reason}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -49,7 +49,7 @@ fun VibeSensitiveActionDialog(
                 }
 
                 Text(
-                    "تنبيه: يتطلب النظام موافقتك الصريحة قبل حذف أي ملفات لمنع فقدان العمل البرمجي عن طريق الخطأ.",
+                    "لن يُحذف أي ملف دون موافقتك، حتى لا يضيع عملك بالخطأ.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                     fontSize = 10.sp
@@ -61,12 +61,12 @@ fun VibeSensitiveActionDialog(
                 onClick = { onConfirm(true) },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
             ) {
-                Text("موافق وتأكيد الحذف")
+                Text("نعم، احذف")
             }
         },
         dismissButton = {
             OutlinedButton(onClick = { onConfirm(false) }) {
-                Text("إلغاء العملية")
+                Text("إلغاء")
             }
         }
     )

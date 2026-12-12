@@ -28,6 +28,7 @@ import com.example.domain.model.*
 import java.text.SimpleDateFormat
 import java.util.*
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeVersionControlDialog(
     uiState: StudioUiState,
@@ -75,22 +76,22 @@ fun VibeVersionControlDialog(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(Icons.Default.AccountTree, null, tint = MaterialTheme.colorScheme.primary)
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        "إدارة الإصدارات وGit (Version Control)",
+                                        "نسخ المشروع وفروعه",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold
                                     )
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Surface(
                                             shape = RoundedCornerShape(4.dp),
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                                         ) {
                                             Text(
-                                                "⎇ ${uiState.currentBranchName}",
+                                                "الفرع الحالي: ${uiState.currentBranchName}",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 fontWeight = FontWeight.Bold,
                                                 color = MaterialTheme.colorScheme.primary,
@@ -104,7 +105,7 @@ fun VibeVersionControlDialog(
                                                 color = Color(0xFFF57C00).copy(alpha = 0.15f)
                                             ) {
                                                 Text(
-                                                    "تعديلات غير مثبتة: ${uiState.uncommittedDiffs.size}",
+                                                    "تغييرات لم تُحفظ بعد: ${uiState.uncommittedDiffs.size}",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = Color(0xFFE65100),
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -116,7 +117,7 @@ fun VibeVersionControlDialog(
                                                 color = Color(0xFF2E7D32).copy(alpha = 0.15f)
                                             ) {
                                                 Text(
-                                                    "المستودع نظيف (Clean)",
+                                                    "كل شيء محفوظ",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = Color(0xFF2E7D32),
                                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -128,7 +129,7 @@ fun VibeVersionControlDialog(
                             }
 
                             IconButton(onClick = onDismiss) {
-                                Icon(Icons.Default.Close, null)
+                                Icon(Icons.Default.Close, "إغلاق")
                             }
                         }
 
@@ -172,7 +173,13 @@ fun VibeVersionControlDialog(
                             onClick = { onTabSelected(tab) },
                             text = {
                                 Text(
-                                    tab.titleAr,
+                                    when (tab) {
+                                        GitVersionControlTab.HISTORY -> "سجل النسخ"
+                                        GitVersionControlTab.BRANCHES -> "الفروع"
+                                        GitVersionControlTab.WORKING_TREE -> "تغييرات لم تُحفظ"
+                                        GitVersionControlTab.GITHUB -> "الرفع إلى GitHub"
+                                        GitVersionControlTab.CHECKPOINTS -> "نقاط الاستعادة"
+                                    },
                                     fontWeight = if (uiState.activeGitTab == tab) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
@@ -228,6 +235,7 @@ fun VibeVersionControlDialog(
 // Sub-tabs
 // -------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HistoryTab(
     isInitialized: Boolean,
@@ -244,10 +252,10 @@ private fun HistoryTab(
         ) {
             Icon(Icons.Default.AccountTree, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(12.dp))
-            Text("مستودع Git غير مهيأ بعد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("لم يبدأ حفظ نسخ المشروع بعد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(4.dp))
             Text(
-                "قم بتهيئة مستودع Git لحفظ تاريخ المشروع والتنقل بين النسخ البرمجية.",
+                "ابدأ الحفظ لتستطيع الرجوع لأي نسخة سابقة من مشروعك متى أردت.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.outline
             )
@@ -255,7 +263,7 @@ private fun HistoryTab(
             Button(onClick = onInitRepo) {
                 Icon(Icons.Default.Add, null)
                 Spacer(Modifier.width(8.dp))
-                Text("تهيئة مستودع Git الآن")
+                Text("ابدأ حفظ النسخ الآن")
             }
         }
     } else if (commits.isEmpty()) {
@@ -264,7 +272,7 @@ private fun HistoryTab(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text("لا توجد التزامات (Commits) سابقة مسجلة في هذا الفرع.", color = MaterialTheme.colorScheme.outline)
+            Text("لا نسخ محفوظة على هذا الفرع بعد.", color = MaterialTheme.colorScheme.outline)
         }
     } else {
         LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -274,12 +282,12 @@ private fun HistoryTab(
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Surface(
                                     shape = RoundedCornerShape(4.dp),
                                     color = MaterialTheme.colorScheme.primaryContainer
@@ -308,7 +316,7 @@ private fun HistoryTab(
 
                                 if (commit.isPushedToRemote) {
                                     Surface(shape = RoundedCornerShape(4.dp), color = Color(0x302E7D32)) {
-                                        Text("مرفوع لـ Remote", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                                        Text("مرفوعة على الإنترنت", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
                                     }
                                 }
                             }
@@ -324,25 +332,24 @@ private fun HistoryTab(
                         Text(commit.message, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
 
                         Spacer(Modifier.height(6.dp))
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("بواسطة: ${commit.author}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                                Text("+${commit.additions} / -${commit.deletions}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
-                                Text("(${commit.changedFilesCount} ملف)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("حفظها: ${commit.author}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                                Text("+${commit.additions} سطر / -${commit.deletions} سطر", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                                Text("في ${commit.changedFilesCount} ملف", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                             }
 
                             OutlinedButton(
                                 onClick = { onRestoreCommit(commit.id) },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                modifier = Modifier.height(32.dp)
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Icon(Icons.Default.Restore, null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("استعادة", style = MaterialTheme.typography.labelSmall)
+                                Text("الرجوع لهذه النسخة", style = MaterialTheme.typography.labelSmall)
                             }
                         }
 
@@ -351,7 +358,7 @@ private fun HistoryTab(
                             Spacer(Modifier.height(4.dp))
                             Surface(shape = RoundedCornerShape(4.dp), color = Color(0x20F44336)) {
                                 Text(
-                                    "مرتبط بعطل: ${commit.associatedCrashId.take(12)}...",
+                                    "مرتبطة بعطل رقمه: ${commit.associatedCrashId.take(12)}...",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = Color(0xFFD32F2F),
                                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -365,6 +372,7 @@ private fun HistoryTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BranchesTab(
     branches: List<WorkspaceGitBranch>,
@@ -383,7 +391,7 @@ private fun BranchesTab(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("فروع المشروع (Branches)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("فروع المشروع", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Button(onClick = { showCreateForm = !showCreateForm }) {
                 Icon(if (showCreateForm) Icons.Default.Close else Icons.Default.Add, null)
                 Spacer(Modifier.width(6.dp))
@@ -398,17 +406,17 @@ private fun BranchesTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("إنشاء فرع جديد لحماية العمل الرئيسي", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("فرع جديد: نسخة عمل مستقلة تحمي العمل الرئيسي", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = newBranchName,
                         onValueChange = { newBranchName = it },
-                        label = { Text("اسم الفرع (مثل feature-auth)") },
+                        label = { Text("اسم الفرع الجديد (بالإنجليزية، مثال: feature-auth)") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(checked = checkoutImmediately, onCheckedChange = { checkoutImmediately = it })
-                        Text("التبديل إلى هذا الفرع فور إنشائه", style = MaterialTheme.typography.bodySmall)
+                        Text("الانتقال إليه فور إنشائه", style = MaterialTheme.typography.bodySmall)
                     }
                     Button(
                         onClick = {
@@ -443,8 +451,8 @@ private fun BranchesTab(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(branch.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                                 if (branch.isDefault) {
                                     Surface(shape = RoundedCornerShape(4.dp), color = Color(0x302196F3)) {
@@ -453,30 +461,26 @@ private fun BranchesTab(
                                 }
                                 if (isCurrent) {
                                     Surface(shape = RoundedCornerShape(4.dp), color = Color(0x304CAF50)) {
-                                        Text("الفرع النشط", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                                        Text("الفرع الحالي", style = MaterialTheme.typography.labelSmall, color = Color(0xFF2E7D32), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
                                     }
                                 }
                             }
                             if (branch.headCommitSha.isNotBlank()) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    Text(
-                                        "HEAD: ${branch.headCommitSha.take(8)}",
-                                        fontFamily = FontFamily.Monospace,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.outline
-                                    )
-                                }
+                                Text(
+                                    "آخر نسخة محفوظة: ${branch.headCommitSha.take(8)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.outline
+                                )
                             }
                         }
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (!isCurrent) {
                                 Button(
                                     onClick = { onCheckoutBranch(branch.name) },
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(32.dp)
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
-                                    Text("تبديل", style = MaterialTheme.typography.labelSmall)
+                                    Text("الانتقال إليه", style = MaterialTheme.typography.labelSmall)
                                 }
                             }
 
@@ -485,7 +489,7 @@ private fun BranchesTab(
                                     onClick = { onDeleteBranch(branch.name) },
                                     modifier = Modifier.size(32.dp)
                                 ) {
-                                    Icon(Icons.Default.Delete, null, tint = Color(0xFFD32F2F), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.Delete, "حذف الفرع", tint = Color(0xFFD32F2F), modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -496,6 +500,7 @@ private fun BranchesTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun WorkingTreeTab(
     diffs: List<FileDiff>,
@@ -503,7 +508,7 @@ private fun WorkingTreeTab(
     onCommit: (String, String, Boolean) -> Unit
 ) {
     var commitMessage by remember { mutableStateOf("") }
-    var authorName by remember { mutableStateOf("Developer") }
+    var authorName by remember { mutableStateOf("المطوّر") }
     var overrideSecrets by remember { mutableStateOf(false) }
 
     LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -517,22 +522,22 @@ private fun WorkingTreeTab(
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Default.Warning, null, tint = Color(0xFFC62828))
-                            Text("تنبيه أمني: حماية بيانات المشروع", fontWeight = FontWeight.Bold, color = Color(0xFFC62828))
+                            Text("تنبيه: بيانات سرية في المشروع", fontWeight = FontWeight.Bold, color = Color(0xFFC62828))
                         }
                         Text(
-                            "تم اكتشاف ${secrets.size} أسرار أو ملفات بيئة حساسة داخل مساحة العمل. لا يُنصح بتثبيت هذه الملفات لحماية حساباتك وبيانات اعتمادك.",
+                            "وجدنا ${secrets.size} ملفاً فيه بيانات سرية. حفظها قد يعرّض حساباتك للخطر، فلا تحفظها.",
                             style = MaterialTheme.typography.bodySmall,
                             color = Color(0xFFB71C1C)
                         )
                         secrets.forEach { warn ->
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text("• ${warn.filePath}:", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
                                 Text(warn.secretType, style = MaterialTheme.typography.labelSmall, color = Color(0xFFC62828))
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = overrideSecrets, onCheckedChange = { overrideSecrets = it })
-                            Text("أنا أدرك المخاطر وأريد تأكيد الالتزام رغم التنبيه الأمني", style = MaterialTheme.typography.bodySmall, color = Color(0xFFC62828))
+                            Text("أفهم الخطر، احفظ رغم التنبيه", style = MaterialTheme.typography.bodySmall, color = Color(0xFFC62828))
                         }
                     }
                 }
@@ -546,18 +551,18 @@ private fun WorkingTreeTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("تثبيت التغييرات (Commit Changes)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("حفظ التغييرات", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     OutlinedTextField(
                         value = commitMessage,
                         onValueChange = { commitMessage = it },
-                        label = { Text("رسالة الالتزام (Commit message)") },
+                        label = { Text("ماذا غيّرت؟ (وصف قصير)") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
                     OutlinedTextField(
                         value = authorName,
                         onValueChange = { authorName = it },
-                        label = { Text("اسم الكاتب (Author)") },
+                        label = { Text("اسم من حفظ التغييرات") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -573,7 +578,7 @@ private fun WorkingTreeTab(
                     ) {
                         Icon(Icons.Default.Check, null)
                         Spacer(Modifier.width(8.dp))
-                        Text("تثبيت التغييرات (${diffs.size} ملف)")
+                        Text("حفظ التغييرات (${diffs.size} ملف)")
                     }
                 }
             }
@@ -581,12 +586,12 @@ private fun WorkingTreeTab(
 
         // Changed Files List
         item {
-            Text("الملفات المتغيرة (${diffs.size}):", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("الملفات التي تغيّرت (${diffs.size}):", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
 
         if (diffs.isEmpty()) {
             item {
-                Text("لا توجد ملفات متغيرة. مساحة العمل مطابقة لآخر التزام.", color = MaterialTheme.colorScheme.outline)
+                Text("لا ملفات متغيرة. كل شيء محفوظ.", color = MaterialTheme.colorScheme.outline)
             }
         } else {
             items(diffs) { diff ->
@@ -604,8 +609,8 @@ private fun WorkingTreeTab(
                                 Text(diff.path, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text("+${diff.additions}", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
-                                Text("-${diff.deletions}", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                                Text("+${diff.additions} سطر", color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
+                                Text("-${diff.deletions} سطر", color = Color(0xFFD32F2F), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -615,6 +620,7 @@ private fun WorkingTreeTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GitHubSyncTab(
     commits: List<WorkspaceGitCommit>,
@@ -639,12 +645,13 @@ private fun GitHubSyncTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("إعدادات مستودع GitHub المستهدف", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("المستودع على GitHub", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("GitHub منصة لحفظ مشروعك على الإنترنت ومشاركته. اكتب اسم حسابك واسم المستودع كما هما هناك.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(
                             value = owner,
                             onValueChange = { owner = it },
-                            label = { Text("المستخدم / المنظمة") },
+                            label = { Text("الحساب أو المنظمة") },
                             modifier = Modifier.weight(1f)
                         )
                         OutlinedTextField(
@@ -664,31 +671,31 @@ private fun GitHubSyncTab(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("عمليات المزامنة السحابية بموافقة المستخدم", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    Text("الرفع والتنزيل بموافقتك", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "الالتزامات غير المرفوعة: ${unpushed.size} التزام في الفرع '$currentBranch'",
+                        "نسخ لم تُرفع بعد: ${unpushed.size} على الفرع «$currentBranch»",
                         style = MaterialTheme.typography.bodySmall
                     )
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { onPush(owner, repo) },
                             enabled = !isPushPulling,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
                         ) {
                             Icon(Icons.Default.CloudUpload, null)
                             Spacer(Modifier.width(6.dp))
-                            Text("رفع التغييرات (Push)")
+                            Text("رفع إلى GitHub")
                         }
 
                         OutlinedButton(
                             onClick = { onPull(owner, repo) },
                             enabled = !isPushPulling,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
                         ) {
                             Icon(Icons.Default.CloudDownload, null)
                             Spacer(Modifier.width(6.dp))
-                            Text("سحب التغييرات (Pull)")
+                            Text("تنزيل من GitHub")
                         }
                     }
 
@@ -699,7 +706,7 @@ private fun GitHubSyncTab(
                     ) {
                         Icon(Icons.Default.CallMerge, null)
                         Spacer(Modifier.width(6.dp))
-                        Text("إنشاء Pull Request على GitHub")
+                        Text("طلب دمج على GitHub")
                     }
                 }
             }
@@ -712,8 +719,8 @@ private fun GitHubSyncTab(
                     modifier = Modifier.fillMaxWidth().border(1.dp, Color(0xFF7F52FF), RoundedCornerShape(12.dp))
                 ) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("طلب سحب جديد (Pull Request)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text("دمج الفرع '$currentBranch' في الفرع الرئيسي 'main'", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+                        Text("طلب دمج جديد", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text("دمج الفرع «$currentBranch» في الفرع الرئيسي «main» على GitHub", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
 
                         OutlinedTextField(
                             value = prTitle,
@@ -724,12 +731,12 @@ private fun GitHubSyncTab(
                         OutlinedTextField(
                             value = prBody,
                             onValueChange = { prBody = it },
-                            label = { Text("وصف التغييرات والاختبارات") },
+                            label = { Text("وصف التغييرات") },
                             modifier = Modifier.fillMaxWidth(),
                             minLines = 3
                         )
 
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = { showPrDialog = false }) { Text("إلغاء") }
                             Button(
                                 onClick = {
@@ -740,7 +747,7 @@ private fun GitHubSyncTab(
                                 },
                                 enabled = prTitle.isNotBlank()
                             ) {
-                                Text("إرسال طلب السحب")
+                                Text("إرسال طلب الدمج")
                             }
                         }
                     }
@@ -750,6 +757,7 @@ private fun GitHubSyncTab(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CheckpointsTab(
     checkpoints: List<WorkspaceCheckpoint>,
@@ -768,7 +776,7 @@ private fun CheckpointsTab(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("نقاط الاستعادة السريعة (Checkpoints)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text("نقاط الاستعادة", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             Button(onClick = { showCreateForm = !showCreateForm }) {
                 Icon(if (showCreateForm) Icons.Default.Close else Icons.Default.Add, null)
                 Spacer(Modifier.width(6.dp))
@@ -786,13 +794,13 @@ private fun CheckpointsTab(
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text("عنوان النقطة") },
+                        label = { Text("اسم النسخة") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = description,
                         onValueChange = { description = it },
-                        label = { Text("الوصف") },
+                        label = { Text("وصف قصير (اختياري)") },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Button(
@@ -833,10 +841,10 @@ private fun CheckpointsTab(
                             Text(cp.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
                         }
                         Spacer(Modifier.height(6.dp))
-                        Row(
+                        FlowRow(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text("${cp.totalFiles} ملف محفوظ", style = MaterialTheme.typography.labelSmall)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -850,7 +858,7 @@ private fun CheckpointsTab(
                                     Text("استعادة", style = MaterialTheme.typography.labelSmall)
                                 }
                                 IconButton(onClick = { onDelete(cp.id) }, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Default.Delete, null, tint = Color(0xFFD32F2F), modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Delete, "حذف النسخة", tint = Color(0xFFD32F2F), modifier = Modifier.size(16.dp))
                                 }
                             }
                         }

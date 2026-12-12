@@ -2,12 +2,10 @@ package com.example.presentation.ui.screens.vibe
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -27,6 +25,7 @@ import com.example.domain.model.BuildLog
 import com.example.domain.model.LogType
 import com.example.domain.model.TerminalCommandResult
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeTerminalPanel(
     logs: List<BuildLog>,
@@ -65,7 +64,7 @@ fun VibeTerminalPanel(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.Terminal, null, tint = Color(0xFF4CAF50), modifier = Modifier.size(16.dp))
                         Text(
-                            "Terminal (Isolated Sandbox)",
+                            "مكان الأوامر",
                             style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
                             color = Color(0xFFE0E0E0),
                             fontWeight = FontWeight.Bold
@@ -75,7 +74,7 @@ fun VibeTerminalPanel(
                             color = Color(0xFF2E7D32).copy(alpha = 0.3f)
                         ) {
                             Text(
-                                "FILE OPS ONLY",
+                                "لملفات المشروع فقط",
                                 color = Color(0xFF81C784),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontSize = 9.sp,
@@ -86,33 +85,40 @@ fun VibeTerminalPanel(
 
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         IconButton(onClick = onClearLogs, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.DeleteSweep, "Clear", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.DeleteSweep, "مسح", tint = Color.Gray, modifier = Modifier.size(16.dp))
                         }
                         IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, "Close", tint = Color.Gray, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Close, "إغلاق", tint = Color.Gray, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
             }
 
             // Quick development commands chips
-            Row(
+            FlowRow(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color(0xFF181818))
-                    .horizontalScroll(rememberScrollState())
                     .padding(horizontal = 8.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                val quickCommands = listOf("ls", "cat package.json", "touch src/Main.kt", "grep TODO", "pwd", "help")
-                quickCommands.forEach { cmd ->
+                val quickCommands = listOf(
+                    "ls" to "عرض الملفات",
+                    "cat package.json" to "عرض بيانات المشروع",
+                    "touch src/Main.kt" to "إنشاء ملف جديد",
+                    "grep TODO" to "البحث عن مهام متبقية",
+                    "pwd" to "أين أنا الآن؟",
+                    "help" to "مساعدة"
+                )
+                quickCommands.forEach { (cmd, label) ->
                     Surface(
                         shape = RoundedCornerShape(4.dp),
                         color = Color(0xFF2A2A2A),
                         modifier = Modifier.clickable { onSendCommand(cmd) }
                     ) {
                         Text(
-                            cmd,
+                            label,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                             style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                             color = Color(0xFFB0BEC5),
@@ -133,11 +139,11 @@ fun VibeTerminalPanel(
                     items(logs) { log ->
                         val (textColor, prefix) = when (log.type) {
                             LogType.TERMINAL_INPUT -> Color(0xFF64B5F6) to "$ "
-                            LogType.ERROR -> Color(0xFFE57373) to "[ERR] "
-                            LogType.WARNING -> Color(0xFFFFB74D) to "[WARN] "
-                            LogType.SUCCESS -> Color(0xFF81C784) to "[OK] "
+                            LogType.ERROR -> Color(0xFFE57373) to "✖ "
+                            LogType.WARNING -> Color(0xFFFFB74D) to "⚠ "
+                            LogType.SUCCESS -> Color(0xFF81C784) to "✓ "
                             LogType.TERMINAL_OUTPUT -> Color(0xFFE0E0E0) to ""
-                            else -> Color(0xFFB0BEC5) to "[INFO] "
+                            else -> Color(0xFFB0BEC5) to "ℹ "
                         }
 
                         Text(
@@ -156,7 +162,8 @@ fun VibeTerminalPanel(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "> [Process: ${res.command}] completed in ${res.durationMs}ms",
+                                "انتهى الأمر «${res.command}» في ${res.durationMs} مللي ثانية",
+                                modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                 color = Color.Gray,
                                 fontSize = 10.sp
@@ -166,7 +173,7 @@ fun VibeTerminalPanel(
                                 color = if (res.isSuccess) Color(0x304CAF50) else Color(0x30F44336)
                             ) {
                                 Text(
-                                    "exit: ${res.exitCode}",
+                                    if (res.isSuccess) "نجح" else "لم ينجح",
                                     style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
                                     color = if (res.isSuccess) Color(0xFF81C784) else Color(0xFFE57373),
                                     fontSize = 9.sp,
@@ -190,7 +197,7 @@ fun VibeTerminalPanel(
                     TextField(
                         value = commandInput,
                         onValueChange = { commandInput = it },
-                        placeholder = { Text("Enter workspace command (e.g. ls, cat package.json, touch src/Main.kt, help)...", color = Color.Gray, fontSize = 11.sp) },
+                        placeholder = { Text("اكتب أمرك هنا ثم اضغط إرسال…", color = Color.Gray, fontSize = 11.sp) },
                         modifier = Modifier.weight(1f),
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, color = Color.White, fontSize = 12.sp),
@@ -211,7 +218,7 @@ fun VibeTerminalPanel(
                         enabled = commandInput.isNotBlank(),
                         modifier = Modifier.size(28.dp)
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Send, "Execute", tint = if (commandInput.isNotBlank()) Color(0xFF4CAF50) else Color.Gray, modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.Send, "تنفيذ", tint = if (commandInput.isNotBlank()) Color(0xFF4CAF50) else Color.Gray, modifier = Modifier.size(16.dp))
                     }
                 }
             }

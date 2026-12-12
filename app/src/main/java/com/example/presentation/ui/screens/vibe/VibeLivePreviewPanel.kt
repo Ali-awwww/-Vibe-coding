@@ -38,6 +38,7 @@ import com.example.domain.model.*
 import com.example.util.PreviewHtmlSecurityPolicy
 import com.example.util.WorkspaceSandboxEngine
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeLivePreviewPanel(
     workspace: Workspace,
@@ -80,17 +81,21 @@ fun VibeLivePreviewPanel(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
                             // Status indicator light
                             val (dotColor, statusText) = when (runtimeState?.status) {
-                                ServerStatus.RUNNING -> Color(0xFF4CAF50) to "RUNNING"
-                                ServerStatus.STARTING -> Color(0xFFFFB300) to "STARTING"
-                                ServerStatus.ERROR -> Color(0xFFF44336) to "ERROR"
-                                else -> Color.Gray to "STOPPED"
+                                ServerStatus.RUNNING -> Color(0xFF4CAF50) to "يعمل الآن"
+                                ServerStatus.STARTING -> Color(0xFFFFB300) to "يبدأ الآن"
+                                ServerStatus.ERROR -> Color(0xFFF44336) to "حدث خطأ"
+                                else -> Color.Gray to "متوقف"
                             }
                             Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(dotColor))
                             Text(
-                                "Workspace Preview: $statusText",
+                                "المعاينة: $statusText",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -99,7 +104,7 @@ fun VibeLivePreviewPanel(
                                 color = MaterialTheme.colorScheme.tertiaryContainer
                             ) {
                                 Text(
-                                    "NETWORK ISOLATED",
+                                    "بلا إنترنت",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 9.sp,
                                     modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
@@ -110,7 +115,7 @@ fun VibeLivePreviewPanel(
 
                         // Close Button
                         IconButton(onClick = onClose, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Close, "إغلاق", modifier = Modifier.size(16.dp))
                         }
                     }
 
@@ -130,7 +135,7 @@ fun VibeLivePreviewPanel(
                             ) {
                                 Icon(
                                     Icons.Default.Smartphone,
-                                    "Mobile",
+                                    "هاتف",
                                     tint = if (previewViewport == PreviewViewport.MOBILE) MaterialTheme.colorScheme.primary else Color.Gray,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -141,7 +146,7 @@ fun VibeLivePreviewPanel(
                             ) {
                                 Icon(
                                     Icons.Default.Tablet,
-                                    "Tablet",
+                                    "جهاز لوحي",
                                     tint = if (previewViewport == PreviewViewport.TABLET) MaterialTheme.colorScheme.primary else Color.Gray,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -152,7 +157,7 @@ fun VibeLivePreviewPanel(
                             ) {
                                 Icon(
                                     Icons.Default.Laptop,
-                                    "Desktop",
+                                    "حاسوب",
                                     tint = if (previewViewport == PreviewViewport.DESKTOP) MaterialTheme.colorScheme.primary else Color.Gray,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -167,7 +172,7 @@ fun VibeLivePreviewPanel(
                             ) {
                                 Icon(
                                     Icons.Default.ScreenRotation,
-                                    "Rotate",
+                                    "تدوير الشاشة",
                                     tint = if (previewOrientation == PreviewOrientation.LANDSCAPE) MaterialTheme.colorScheme.primary else Color.Gray,
                                     modifier = Modifier.size(16.dp)
                                 )
@@ -178,18 +183,18 @@ fun VibeLivePreviewPanel(
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             if (runtimeState?.status == ServerStatus.RUNNING) {
                                 IconButton(onClick = onRestartServer, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Default.RestartAlt, "Restart Server", tint = Color(0xFF2196F3), modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.RestartAlt, "إعادة التشغيل", tint = Color(0xFF2196F3), modifier = Modifier.size(16.dp))
                                 }
                                 IconButton(onClick = onStopServer, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Default.Stop, "Stop Server", tint = Color(0xFFF44336), modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Stop, "إيقاف", tint = Color(0xFFF44336), modifier = Modifier.size(16.dp))
                                 }
                             } else {
                                 IconButton(onClick = onStartServer, modifier = Modifier.size(28.dp)) {
-                                    Icon(Icons.Default.PlayArrow, "Start Server", tint = Color(0xFF4CAF50), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Default.PlayArrow, "تشغيل", tint = Color(0xFF4CAF50), modifier = Modifier.size(18.dp))
                                 }
                             }
                             IconButton(onClick = onReload, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Default.Refresh, "Reload Preview", modifier = Modifier.size(16.dp))
+                                Icon(Icons.Default.Refresh, "تحديث المعاينة", modifier = Modifier.size(16.dp))
                             }
                         }
                     }
@@ -205,14 +210,14 @@ fun VibeLivePreviewPanel(
                 Tab(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
-                    text = { Text("معاينة التطبيق", fontSize = 11.sp) }
+                    text = { Text("المعاينة", fontSize = 11.sp) }
                 )
                 Tab(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
                     text = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("سجلات المتصفح", fontSize = 11.sp)
+                            Text("رسائل المعاينة", fontSize = 11.sp)
                             if (browserLogs.isNotEmpty()) {
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
@@ -400,22 +405,22 @@ private fun NativePreviewUnavailableView(
             ) {
                 Icon(
                     Icons.Default.PhoneAndroid,
-                    contentDescription = "Native preview unavailable",
+                    contentDescription = "المعاينة غير متاحة هنا",
                     modifier = Modifier.size(44.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Native preview unavailable", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text("المعاينة غير متاحة هنا", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Android and iOS projects are not simulated inside a WebView. Connect a real Android Emulator or Apple Simulator through a verified execution agent.",
+                    "مشاريع الهاتف لا تعمل داخل هذه المعاينة. جرّب تطبيقك على هاتف حقيقي أو على محاكي.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Workspace: " + workspace.name, style = MaterialTheme.typography.labelMedium)
+                Text("المشروع: " + workspace.name, style = MaterialTheme.typography.labelMedium)
                 Text(
-                    "Files: " + files.size + " • not compiled or installed",
+                    "عدد الملفات: " + files.size + " • لم يُبنَ التطبيق ولم يُثبَّت بعد",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -435,9 +440,9 @@ fun BrowserConsoleLogsView(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Console Output (${logs.size})", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+            Text("رسائل المعاينة (${logs.size})", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
             TextButton(onClick = onClear) {
-                Text("Clear Console", fontSize = 11.sp)
+                Text("مسح الرسائل", fontSize = 11.sp)
             }
         }
 
@@ -445,7 +450,7 @@ fun BrowserConsoleLogsView(
 
         if (logs.isEmpty()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("No console logs captured yet.", color = Color.Gray, fontSize = 11.sp)
+                Text("لا رسائل بعد.", color = Color.Gray, fontSize = 11.sp)
             }
         } else {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {

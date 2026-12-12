@@ -46,12 +46,12 @@ fun VibeSearchDialog(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = onQueryChange,
-                        placeholder = { Text("ابحث في أسماء ومحتوى ملفات المشروع...") },
+                        placeholder = { Text("ابحث في ملفات المشروع") },
                         leadingIcon = { Icon(Icons.Default.Search, null) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { onQueryChange("") }) {
-                                    Icon(Icons.Default.Close, null)
+                                    Icon(Icons.Default.Close, "مسح البحث")
                                 }
                             }
                         },
@@ -59,7 +59,7 @@ fun VibeSearchDialog(
                         singleLine = true
                     )
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, null)
+                        Icon(Icons.Default.Close, "إغلاق")
                     }
                 }
 
@@ -67,15 +67,15 @@ fun VibeSearchDialog(
 
                 if (searchQuery.isBlank()) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("اكتب كلمة مفتاحية للبحث داخل جميع ملفات المشروع البرمجي.", color = MaterialTheme.colorScheme.outline)
+                        Text("اكتب كلمة للبحث في كل ملفات المشروع.", color = MaterialTheme.colorScheme.outline)
                     }
                 } else if (searchResults.isEmpty()) {
                     Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text("لم يتم العثور على نتائج تطابق '$searchQuery'", color = MaterialTheme.colorScheme.outline)
+                        Text("لا نتائج عن «$searchQuery»", color = MaterialTheme.colorScheme.outline)
                     }
                 } else {
                     Text(
-                        "${searchResults.size} نتائج بحث",
+                        "عدد النتائج: ${searchResults.size}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,

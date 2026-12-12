@@ -278,8 +278,8 @@
     <string name="no_verifications_desc">افتح أي عطل، أصلحه، ثم اضغط «تحقق من الإصلاح» وستظهر النتيجة هنا.</string>
     
     <!-- AI Vibe Studio -->
-    <string name="vibe_studio_title">AI Vibe Studio</string>
-    <string name="vibe_studio_desc">Intelligent development environment for Vibe Coding</string>
+    <string name="vibe_studio_title">استوديو البرمجة</string>
+    <string name="vibe_studio_desc">ابنِ تطبيقك بكلماتك.</string>
     <string name="new_ai_project">New AI Project</string>
     <string name="workspace_selection">Workspaces</string>
     <string name="no_projects_yet">لا تطبيقات بعد</string>

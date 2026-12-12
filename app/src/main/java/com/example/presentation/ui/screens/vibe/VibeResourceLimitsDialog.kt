@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.domain.model.SandboxRuntimeState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VibeResourceLimitsDialog(
     runtimeState: SandboxRuntimeState?,
@@ -48,17 +49,17 @@ fun VibeResourceLimitsDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.Memory, null, tint = MaterialTheme.colorScheme.primary)
-                        Text("إدارة موارد البيئة المعزولة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text("حدود عمل المشروع", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, null)
+                        Icon(Icons.Default.Close, "إغلاق")
                     }
                 }
 
                 Text(
-                    "حدود استهلاك الموارد المخصصة لمساحة العمل لحماية أداء النظام واستقراره.",
+                    "حتى لا يبطئ المشروع جهازك، هذه حدوده القصوى.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(vertical = 4.dp)
@@ -68,9 +69,9 @@ fun VibeResourceLimitsDialog(
 
                 // CPU Meter
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("المعالج (CPU)", style = MaterialTheme.typography.labelMedium)
-                        Text("$cpuUsage% / 100% (2 vCPU)", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("المعالج", style = MaterialTheme.typography.labelMedium)
+                        Text("$cpuUsage% من الحد الكامل (معالجان)", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                     }
                     Spacer(Modifier.height(4.dp))
                     LinearProgressIndicator(
@@ -84,9 +85,9 @@ fun VibeResourceLimitsDialog(
 
                 // Memory Meter
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("الذاكرة العشوائية (RAM)", style = MaterialTheme.typography.labelMedium)
-                        Text("$memoryUsage MB / $memoryLimit MB", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("الذاكرة", style = MaterialTheme.typography.labelMedium)
+                        Text("$memoryUsage من $memoryLimit ميغابايت", style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                     }
                     Spacer(Modifier.height(4.dp))
                     LinearProgressIndicator(
@@ -100,9 +101,9 @@ fun VibeResourceLimitsDialog(
 
                 // Storage Meter
                 Column(modifier = Modifier.fillMaxWidth()) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("التخزين المستقل (Workspace Storage)", style = MaterialTheme.typography.labelMedium)
-                        Text(String.format("%.1f MB / %.0f MB", storageUsage, storageLimit), style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                    FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("مساحة التخزين", style = MaterialTheme.typography.labelMedium)
+                        Text(String.format("%.1f من %.0f ميغابايت", storageUsage, storageLimit), style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
                     }
                     Spacer(Modifier.height(4.dp))
                     LinearProgressIndicator(
@@ -121,17 +122,17 @@ fun VibeResourceLimitsDialog(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("المنفذ النشط:", style = MaterialTheme.typography.labelSmall)
+                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("عنوان المعاينة على هذا الجهاز:", style = MaterialTheme.typography.labelSmall)
                             Text("127.0.0.1:${runtimeState?.port ?: 3000}", fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp)
                         }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("المعرف البرمجي للعملية (PID):", style = MaterialTheme.typography.labelSmall)
-                            Text(runtimeState?.activeProcessId ?: "None (Stopped)", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("رقم العملية الجارية:", style = MaterialTheme.typography.labelSmall)
+                            Text(runtimeState?.activeProcessId ?: "لا شيء — متوقفة", fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                         }
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("المهلة القصوى للتنفيذ (Timeout):", style = MaterialTheme.typography.labelSmall)
-                            Text("30 ثانية لكل أمر • إيقاف تلقائي عند الخمول", style = MaterialTheme.typography.labelSmall)
+                        FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("أقصى وقت لكل أمر:", style = MaterialTheme.typography.labelSmall)
+                            Text("30 ثانية، ويتوقف وحده عند الخمول", style = MaterialTheme.typography.labelSmall)
                         }
                     }
                 }
@@ -149,7 +150,7 @@ fun VibeResourceLimitsDialog(
                 ) {
                     Icon(Icons.Default.Warning, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("إنهاء العمليات العالقة وتحرير الموارد")
+                    Text("إيقاف الأعمال العالقة")
                 }
             }
         }
