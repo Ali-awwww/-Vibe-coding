@@ -22,4 +22,9 @@ interface GitHubRepository {
     suspend fun createBranch(userId: String, owner: String, repo: String, branchName: String, fromRef: String): Result<String> // returns sha
     suspend fun commitChanges(userId: String, owner: String, repo: String, branchName: String, path: String, content: String, message: String): Result<Unit>
     suspend fun createPullRequest(userId: String, owner: String, repo: String, title: String, head: String, base: String, body: String): Result<String> // returns PR URL
+
+    /** حالة فحص بناء طلب الدمج من GitHub نفسه؛ الافتراضي غير معروف بصدق. */
+    suspend fun fetchPullRequestBuildState(
+        userId: String, owner: String, repo: String, prNumber: Int
+    ): Result<PrBuildState> = Result.success(PrBuildState.UNKNOWN)
 }

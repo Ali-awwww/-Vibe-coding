@@ -51,6 +51,31 @@ data class GitHubBranch(
     val isProtected: Boolean
 )
 
+/** حالة فحص بناء طلب الدمج كما يبلغها GitHub، دون أي تخمين. */
+enum class PrBuildState { RUNNING, PASSED, FAILED, UNKNOWN }
+
+/** معاينة ما سيُرفع فعلاً، تُعرض للمستخدم قبل التأكيد. */
+data class FixUploadPreview(
+    val repoFullName: String,
+    val baseBranch: String,
+    val branchName: String,
+    val filePath: String,
+    val summary: String
+)
+
+/**
+ * اشتقاق حالة البناء من فحوصات GitHub: لا فحوصات = غير معروف،
+ * أي فحص لم يكتمل = جارٍ، أي فشل/إلغاء/انتهاء مهلة = فشل،
+ * والباقي (نجاح/محايد/تخطٍّ) = نجح.
+ */
+fun derivePrBuildState(checks: List<Pair<String, String?>>): PrBuildState {
+    if (checks.isEmpty()) return PrBuildState.UNKNOWN
+    if (checks.any { it.first != "completed" }) return PrBuildState.RUNNING
+    val failed = setOf("failure", "cancelled", "timed_out", "action_required", "startup_failure")
+    if (checks.any { it.second in failed }) return PrBuildState.FAILED
+    return PrBuildState.PASSED
+}
+
 @Serializable
 data class GitHubFileContent(
     val path: String,

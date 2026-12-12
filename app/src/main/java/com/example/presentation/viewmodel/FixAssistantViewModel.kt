@@ -25,7 +25,12 @@ data class FixAssistantUiState(
     val verificationsLoadError: String? = null,
     val error: String? = null,
     val prUrl: String? = null,
-    val isDailyQuotaExhausted: Boolean = false
+    val isDailyQuotaExhausted: Boolean = false,
+    val uploadPreview: FixUploadPreview? = null,
+    val previewFixId: String? = null,
+    val isLoadingPreview: Boolean = false,
+    val prBuildState: PrBuildState? = null,
+    val isLoadingBuildState: Boolean = false
 )
 
 class FixAssistantViewModel(
@@ -61,7 +66,12 @@ class FixAssistantViewModel(
                     verificationsLoadError = null,
                     error = null,
                     prUrl = null,
-                    isDailyQuotaExhausted = false
+                    isDailyQuotaExhausted = false,
+                    uploadPreview = null,
+                    previewFixId = null,
+                    isLoadingPreview = false,
+                    prBuildState = null,
+                    isLoadingBuildState = false
                 )
             }
 
@@ -176,10 +186,62 @@ class FixAssistantViewModel(
         }
     }
 
+    /** خطوة التأكيد: معاينة ما سيُرفع، دون رفع أي شيء بعد. */
+    fun requestUploadPreview(fixId: String, userId: String) {
+        if (userId.isBlank()) {
+            _uiState.update {
+                it.copy(error = "سجّل الدخول أولاً لرفع هذا الإصلاح.")
+            }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingPreview = true, error = null) }
+            val result = executeRepositoryResult {
+                repository.previewFixUpload(fixId, userId)
+            }
+            _uiState.update {
+                it.copy(
+                    isLoadingPreview = false,
+                    uploadPreview = result.getOrNull(),
+                    previewFixId = if (result.isSuccess) fixId else null,
+                    error = result.exceptionOrNull()?.let(::mapFixUploadError)
+                )
+            }
+        }
+    }
+
+    /** إلغاء آمن: لا رفع ولا تغيير. */
+    fun dismissUploadPreview() {
+        _uiState.update { it.copy(uploadPreview = null, previewFixId = null) }
+    }
+
+    fun confirmUpload(userId: String) {
+        val fixId = _uiState.value.previewFixId ?: return
+        _uiState.update { it.copy(uploadPreview = null, previewFixId = null) }
+        applyFixAndCreatePr(fixId, userId)
+    }
+
+    fun refreshPrBuildState(fixId: String, userId: String) {
+        if (userId.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingBuildState = true) }
+            val result = executeRepositoryResult {
+                repository.fetchFixPrBuildState(fixId, userId)
+            }
+            _uiState.update {
+                it.copy(
+                    isLoadingBuildState = false,
+                    // عند تعذر الجلب نقول «غير معروف» بصدق، لا نخترع حالة.
+                    prBuildState = result.getOrNull() ?: PrBuildState.UNKNOWN
+                )
+            }
+        }
+    }
+
     fun applyFixAndCreatePr(fixId: String, userId: String) {
         if (userId.isBlank()) {
             _uiState.update {
-                it.copy(error = "يلزم تسجيل الدخول بحساب صالح قبل إنشاء Pull Request.")
+                it.copy(error = "سجّل الدخول أولاً لرفع هذا الإصلاح.")
             }
             return
         }
@@ -191,10 +253,11 @@ class FixAssistantViewModel(
             _uiState.update {
                 it.copy(
                     isCreatingPr = false,
-                    prUrl = result.getOrNull(),
-                    error = result.exceptionOrNull()?.message
+                    prUrl = result.getOrNull() ?: it.prUrl,
+                    error = result.exceptionOrNull()?.let(::mapFixUploadError)
                 )
             }
+            if (result.isSuccess) refreshPrBuildState(fixId, userId)
         }
     }
 

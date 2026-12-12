@@ -1765,6 +1765,65 @@ class CrashRepositoryImpl(
 
         fixSuggestion
     }
+    override suspend fun previewFixUpload(fixId: String, userId: String): Result<FixUploadPreview> =
+        runCatchingCancellable {
+            val uid = requireProjectUserId(userId)
+            val fix = crashDao.getFixSuggestionById(fixId)
+                ?: throw IllegalArgumentException("لم يتم العثور على مقترح الإصلاح المعني.")
+            if (fix.status == FixStatus.PR_CREATED) {
+                throw IllegalStateException("A pull request has already been created for this fix.")
+            }
+            val crash = getCrashDetails(fix.crashId).first()
+                ?: throw SecurityException("The crash is not available to the active account.")
+            requireOwnedProject(crash.projectId, uid)
+            if (fix.status != FixStatus.PROPOSED) {
+                throw IllegalStateException("لا يمكن نشر اقتراح مرفوض أو منشور مسبقاً.")
+            }
+            if (fix.originalCode.isBlank() || fix.suggestedCode.isBlank()) {
+                throw IllegalStateException("اقتراح الإصلاح لا يحتوي على ملف أصلي ومحتوى كامل صالح.")
+            }
+            val mapping = crashDao.getRepositoryMapping(crash.applicationId)
+                ?.takeIf { it.projectId == crash.projectId }
+                ?: throw IllegalStateException("المستودع غير مرتبط بهذا التطبيق.")
+            require(mapping.repoOwner.isNotBlank() && mapping.repoName.isNotBlank() && mapping.defaultBranch.isNotBlank()) {
+                "بيانات ربط مستودع GitHub غير مكتملة."
+            }
+            // لا معاينة واعدة بلا ربط GitHub فعلي بمفتاح صالح الشكل.
+            val connection = githubRepository.getGitHubConnection(uid).getOrThrow()
+                ?: throw IllegalStateException("GitHub account not linked.")
+            require(connection.accessToken.isNotBlank()) {
+                "GitHub access token is missing or could not be decrypted — relink the GitHub account."
+            }
+            FixUploadPreview(
+                repoFullName = "${mapping.repoOwner}/${mapping.repoName}",
+                baseBranch = mapping.defaultBranch,
+                branchName = fix.branchName,
+                filePath = fix.filePath.replace('\\', '/'),
+                summary = fix.explanation
+            )
+        }
+
+    override suspend fun fetchFixPrBuildState(fixId: String, userId: String): Result<PrBuildState> =
+        runCatchingCancellable {
+            val uid = requireProjectUserId(userId)
+            val fix = crashDao.getFixSuggestionById(fixId)
+                ?: throw IllegalArgumentException("لم يتم العثور على مقترح الإصلاح المعني.")
+            val prNumber = fix.githubPrUrl
+                ?.substringAfterLast("/pull/", "")
+                ?.takeWhile { it.isDigit() }
+                ?.toIntOrNull()
+                ?: return@runCatchingCancellable PrBuildState.UNKNOWN
+            val crash = getCrashDetails(fix.crashId).first()
+                ?: throw SecurityException("The crash is not available to the active account.")
+            requireOwnedProject(crash.projectId, uid)
+            val mapping = crashDao.getRepositoryMapping(crash.applicationId)
+                ?.takeIf { it.projectId == crash.projectId }
+                ?: return@runCatchingCancellable PrBuildState.UNKNOWN
+            githubRepository.fetchPullRequestBuildState(
+                uid, mapping.repoOwner, mapping.repoName, prNumber
+            ).getOrThrow()
+        }
+
     override suspend fun applyFixAndCreatePR(fixId: String, userId: String): Result<String> =
         runCatchingCancellable {
             val uid = requireProjectUserId(userId)
@@ -1811,21 +1870,24 @@ class CrashRepositoryImpl(
 
             githubRepository.commitChanges(
                 uid, mapping.repoOwner, mapping.repoName, fix.branchName, normalizedPath, fix.suggestedCode,
-                "Fix: ${crash.exceptionType} in ${normalizedPath}"
+                "إصلاح عطل ${crash.exceptionType} في ${normalizedPath}"
             ).getOrThrow()
             val body = """
-                ## Crash Diagnosis
+                ## ما العطل؟
                 ${crash.exceptionType}: ${crash.message}
 
-                ## Root Cause
+                ## ماذا يفعل هذا الإصلاح؟
                 ${fix.explanation}
 
-                ## Potential Side Effects
-                ${fix.potentialSideEffects}
+                ## ما قد يتأثر
+                ${fix.potentialSideEffects.ifBlank { "لم تُحدد آثار جانبية في هذا المقترح." }}
+
+                ---
+                رُفع هذا الإصلاح من تطبيق «فايب كودينغ» للمراجعة قبل الاعتماد، في فرع منفصل لا يمس الفرع الأساسي.
             """.trimIndent()
             val prUrl = githubRepository.createPullRequest(
                 uid, mapping.repoOwner, mapping.repoName,
-                "Fix: ${crash.exceptionType} in ${normalizedPath}", fix.branchName, mapping.defaultBranch, body
+                "إصلاح: ${crash.exceptionType} في ${normalizedPath}", fix.branchName, mapping.defaultBranch, body
             ).getOrThrow().takeIf { it.isNotBlank() }
                 ?: throw IllegalStateException("لم يُرجع GitHub رابط Pull Request صالحاً؛ لم يتم تسجيل نجاح النشر.")
             crashDao.updateFixStatus(fixId, FixStatus.PR_CREATED, prUrl)

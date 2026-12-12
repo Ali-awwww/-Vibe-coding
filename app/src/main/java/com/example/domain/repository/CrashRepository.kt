@@ -85,6 +85,14 @@ interface CrashRepository {
     suspend fun generateFixSuggestion(crashReport: CrashReport, diagnosis: AIDiagnosis): Result<FixSuggestion>
     suspend fun applyFixAndCreatePR(fixId: String, userId: String): Result<String> // Returns PR URL
 
+    /** معاينة الرفع قبل التأكيد: المستودع والملف والملخص، دون أي رفع. */
+    suspend fun previewFixUpload(fixId: String, userId: String): Result<FixUploadPreview> =
+        Result.failure(UnsupportedOperationException("previewFixUpload"))
+
+    /** حالة فحص بناء طلب دمج هذا الإصلاح من GitHub. */
+    suspend fun fetchFixPrBuildState(fixId: String, userId: String): Result<PrBuildState> =
+        Result.success(PrBuildState.UNKNOWN)
+
     // Crash Fix Verification & Comparison
     fun getAllVerifications(): Flow<List<CrashVerificationRecord>>
     fun getVerificationsByProject(projectId: String): Flow<List<CrashVerificationRecord>>

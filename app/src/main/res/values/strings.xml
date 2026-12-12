@@ -267,6 +267,23 @@
     <string name="test_unit_tests">Unit Tests</string>
     <string name="pr_created_success">Pull Request created successfully!</string>
     <string name="pr_disclaimer">سيُرفع الإصلاح في فرع منفصل لتراجعه قبل اعتماده.</string>
+    <string name="fix_upload_confirm_title">ارفع الإصلاح للمراجعة؟</string>
+    <string name="fix_upload_repo">المستودع: %1$s</string>
+    <string name="fix_upload_file">الملف المتغير: %1$s</string>
+    <string name="fix_upload_summary">ملخص التعديل: %1$s</string>
+    <string name="fix_upload_branch_note">سيُرفع في فرع منفصل (%1$s) لتراجعه وتدمجه بنفسك، ولن يمس فرعك الأساسي (%2$s).</string>
+    <string name="fix_upload_confirm">نعم، ارفع للمراجعة</string>
+    <string name="fix_upload_cancel">إلغاء</string>
+    <string name="fix_upload_preparing">جارٍ تجهيز معاينة الرفع…</string>
+    <string name="fix_pr_open">افتح طلب الدمج</string>
+    <string name="fix_pr_copy_link">انسخ رابط طلب الدمج</string>
+    <string name="fix_pr_link_copied">تم نسخ رابط طلب الدمج</string>
+    <string name="fix_pr_build_running">فحص البناء: جارٍ الآن…</string>
+    <string name="fix_pr_build_passed">فحص البناء: نجح ✅</string>
+    <string name="fix_pr_build_failed">فحص البناء: فشل، افتح طلب الدمج لترى السبب</string>
+    <string name="fix_pr_build_unknown">فحص البناء: غير معروف بعد</string>
+    <string name="fix_pr_build_refresh">حدّث حالة فحص البناء</string>
+
     <string name="fix_history">سجل الإصلاحات</string>
     <string name="fix_history_desc">هل نجح كل إصلاح فعلاً؟</string>
     <string name="verify_fix">التأكد من الإصلاح</string>

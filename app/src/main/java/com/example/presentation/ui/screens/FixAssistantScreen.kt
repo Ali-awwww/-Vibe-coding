@@ -218,11 +218,37 @@ fun FixAssistantScreen(
                             },
                             onCreatePr = { fix ->
                                 userId?.takeIf { it.isNotBlank() }?.let {
-                                    viewModel.applyFixAndCreatePr(fix.id, it)
+                                    viewModel.requestUploadPreview(fix.id, it)
+                                }
+                            },
+                            onCopyPrUrl = { url ->
+                                clipboardManager.setText(AnnotatedString(url))
+                                coroutineScope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        "تم نسخ رابط طلب الدمج"
+                                    )
+                                }
+                            },
+                            onRefreshBuildState = { fix ->
+                                userId?.takeIf { it.isNotBlank() }?.let {
+                                    viewModel.refreshPrBuildState(fix.id, it)
                                 }
                             },
                             onOpenVerifyDialog = { showVerifyDialog = true }
                         )
+
+                        uiState.uploadPreview?.let { preview ->
+                            FixUploadConfirmDialog(
+                                preview = preview,
+                                isUploading = uiState.isCreatingPr,
+                                onDismiss = { viewModel.dismissUploadPreview() },
+                                onConfirm = {
+                                    userId?.takeIf { it.isNotBlank() }?.let {
+                                        viewModel.confirmUpload(it)
+                                    }
+                                }
+                            )
+                        }
 
                         if (showVerifyDialog) {
                             FixVerificationInputDialog(
@@ -272,6 +298,8 @@ private fun FixAssistantContent(
     onGenerate: () -> Unit,
     onCopy: (FixSuggestion) -> Unit,
     onCreatePr: (FixSuggestion) -> Unit,
+    onCopyPrUrl: (String) -> Unit = {},
+    onRefreshBuildState: (FixSuggestion) -> Unit = {},
     onOpenVerifyDialog: () -> Unit
 ) {
     val latestVerification = uiState.verificationResult ?: uiState.verifications.firstOrNull()
@@ -347,6 +375,11 @@ private fun FixAssistantContent(
                         onOpenGitHubConnect = onOpenGitHubConnect,
                         onCopy = { onCopy(fix) },
                         onCreatePr = { onCreatePr(fix) },
+                        prBuildState = uiState.prBuildState,
+                        isLoadingBuildState = uiState.isLoadingBuildState,
+                        isLoadingPreview = uiState.isLoadingPreview,
+                        onCopyPrUrl = onCopyPrUrl,
+                        onRefreshBuildState = { onRefreshBuildState(fix) },
                         onVerify = onOpenVerifyDialog
                     )
                 }
@@ -970,6 +1003,11 @@ fun FixSuggestionCard(
     onOpenGitHubConnect: () -> Unit = {},
     onCopy: () -> Unit,
     onCreatePr: () -> Unit,
+    prBuildState: PrBuildState? = null,
+    isLoadingBuildState: Boolean = false,
+    isLoadingPreview: Boolean = false,
+    onCopyPrUrl: (String) -> Unit = {},
+    onRefreshBuildState: () -> Unit = {},
     onVerify: () -> Unit = {}
 ) {
     var expanded by remember(fix.id) { mutableStateOf(false) }
@@ -1057,13 +1095,71 @@ fun FixSuggestionCard(
             val hasRepoContext = fix.originalCode.isNotBlank() && fix.branchName.isNotBlank()
             when {
                 candidatePrUrl != null && fix.status == FixStatus.PR_CREATED -> {
-                    EngButton(
-                        onClick = { uriHandler.openUri(candidatePrUrl) },
-                        modifier = Modifier.fillMaxWidth()
+                    Text(
+                        candidatePrUrl,
+                        color = VibeDesignTokens.Color.TextMuted,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = JetBrainsMono,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(VibeDesignTokens.Spacing.Small)
                     ) {
-                        Icon(Icons.Default.OpenInNew, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text("مشاهدة طلب التعديل")
+                        EngButton(
+                            onClick = { uriHandler.openUri(candidatePrUrl) },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Default.OpenInNew, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.fix_pr_open))
+                        }
+                        OutlinedButton(
+                            onClick = { onCopyPrUrl(candidatePrUrl) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("fix_pr_copy_link_button")
+                        ) {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.fix_pr_copy_link))
+                        }
+                    }
+                    Text(
+                        stringResource(
+                            when (prBuildState) {
+                                PrBuildState.RUNNING -> R.string.fix_pr_build_running
+                                PrBuildState.PASSED -> R.string.fix_pr_build_passed
+                                PrBuildState.FAILED -> R.string.fix_pr_build_failed
+                                PrBuildState.UNKNOWN, null -> R.string.fix_pr_build_unknown
+                            }
+                        ),
+                        color = when (prBuildState) {
+                            PrBuildState.PASSED -> VibeDesignTokens.Color.Cyan
+                            PrBuildState.FAILED -> VibeDesignTokens.Color.Error
+                            else -> VibeDesignTokens.Color.TextMuted
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    OutlinedButton(
+                        onClick = onRefreshBuildState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("fix_pr_build_refresh_button"),
+                        enabled = !isLoadingBuildState
+                    ) {
+                        if (isLoadingBuildState) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                        } else {
+                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                        }
+                        Text(stringResource(R.string.fix_pr_build_refresh))
                     }
                 }
 
@@ -1101,10 +1197,12 @@ fun FixSuggestionCard(
                         }
                     } else EngButton(
                         onClick = onCreatePr,
-                        modifier = Modifier.fillMaxWidth(),
-                        enabled = !isCreatingPr && canCreatePr && hasRepoContext
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("fix_upload_button"),
+                        enabled = !isCreatingPr && !isLoadingPreview && canCreatePr && hasRepoContext
                     ) {
-                        if (isCreatingPr) {
+                        if (isCreatingPr || isLoadingPreview) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 color = VibeDesignTokens.Color.SpaceBackground,
@@ -1115,7 +1213,10 @@ fun FixSuggestionCard(
                             Icon(Icons.Default.Merge, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                         }
-                        Text(stringResource(R.string.create_github_pr))
+                        Text(
+                            if (isLoadingPreview) stringResource(R.string.fix_upload_preparing)
+                            else stringResource(R.string.create_github_pr)
+                        )
                     }
                 }
             }
@@ -1140,6 +1241,61 @@ fun FixSuggestionCard(
             }
         }
     }
+}
+
+@Composable
+private fun FixUploadConfirmDialog(
+    preview: FixUploadPreview,
+    isUploading: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!isUploading) onDismiss() },
+        title = { Text(stringResource(R.string.fix_upload_confirm_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.fix_upload_repo, preview.repoFullName))
+                Text(
+                    stringResource(R.string.fix_upload_file, preview.filePath),
+                    fontFamily = JetBrainsMono
+                )
+                Text(
+                    stringResource(
+                        R.string.fix_upload_summary,
+                        preview.summary.ifBlank { "—" }
+                    ),
+                    maxLines = 6,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    stringResource(
+                        R.string.fix_upload_branch_note,
+                        preview.branchName,
+                        preview.baseBranch
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = onConfirm,
+                enabled = !isUploading,
+                modifier = Modifier.testTag("fix_upload_confirm_button")
+            ) {
+                Text(stringResource(R.string.fix_upload_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                enabled = !isUploading,
+                modifier = Modifier.testTag("fix_upload_cancel_button")
+            ) {
+                Text(stringResource(R.string.fix_upload_cancel))
+            }
+        }
+    )
 }
 
 @Composable

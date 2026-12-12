@@ -266,7 +266,16 @@ class FakeCrashRepository : CrashRepository {
     override suspend fun saveGitHubConnection(connection: GitHubConnection) {}
     override fun getFixSuggestions(crashId: String): Flow<List<FixSuggestion>> = flowOf(emptyList())
     override suspend fun generateFixSuggestion(crashReport: CrashReport, diagnosis: AIDiagnosis): Result<FixSuggestion> = Result.failure(UnsupportedOperationException())
-    override suspend fun applyFixAndCreatePR(fixId: String, userId: String): Result<String> = Result.failure(UnsupportedOperationException())
+    var fixUploadPreview: Result<FixUploadPreview> = Result.failure(UnsupportedOperationException())
+    var applyFixResult: Result<String> = Result.failure(UnsupportedOperationException())
+    var fixPrBuildState: Result<PrBuildState> = Result.success(PrBuildState.UNKNOWN)
+    var applyFixCalls = 0
+    override suspend fun previewFixUpload(fixId: String, userId: String): Result<FixUploadPreview> = fixUploadPreview
+    override suspend fun fetchFixPrBuildState(fixId: String, userId: String): Result<PrBuildState> = fixPrBuildState
+    override suspend fun applyFixAndCreatePR(fixId: String, userId: String): Result<String> {
+        applyFixCalls++
+        return applyFixResult
+    }
     override fun getAllVerifications(): Flow<List<CrashVerificationRecord>> = flowOf(emptyList())
     override fun getVerificationsByProject(projectId: String): Flow<List<CrashVerificationRecord>> = flowOf(emptyList())
     override fun getVerificationsByCrash(crashId: String): Flow<List<CrashVerificationRecord>> = flowOf(emptyList())

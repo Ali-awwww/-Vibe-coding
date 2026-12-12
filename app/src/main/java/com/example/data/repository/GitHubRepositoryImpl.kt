@@ -194,6 +194,15 @@ class GitHubRepositoryImpl(
         response.html_url
     }
 
+    override suspend fun fetchPullRequestBuildState(
+        userId: String, owner: String, repo: String, prNumber: Int
+    ): Result<PrBuildState> = runCatching {
+        val authHeader = getAuthHeader(userId)
+        val pr = githubApi.getPullRequest(authHeader, owner, repo, prNumber)
+        val checks = githubApi.getCheckRuns(authHeader, owner, repo, pr.head.sha)
+        derivePrBuildState(checks.check_runs.map { it.status to it.conclusion })
+    }
+
     private suspend fun getAuthHeader(userId: String): String {
         require(userId.isNotBlank()) { "A signed-in Vibe Coding user is required." }
         val connection = crashDao.getGitHubConnection(userId)

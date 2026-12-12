@@ -110,6 +110,22 @@ class GitHubRepositoryImplTest {
         assertEquals(listOf("Bearer ghp_test-token"), recordedHeaders)
     }
 
+    @Test
+    fun pullRequestBuildStateComesFromCheckRuns() = runBlocking {
+        val api = RecordingGitHubApi(mutableListOf())
+        database.crashDao().insertGitHubConnection(
+            com.example.domain.model.GitHubConnection(
+                userId = "user-1",
+                accessToken = com.example.util.SecurityUtils.encryptSecret("ghp_test-token"),
+                username = "octocat"
+            )
+        )
+        val repo = GitHubRepositoryImpl(database.crashDao(), api)
+        val result = repo.fetchPullRequestBuildState("user-1", "ali", "app", 7)
+        assertTrue(result.isSuccess)
+        assertEquals(com.example.domain.model.PrBuildState.FAILED, result.getOrNull())
+    }
+
     private fun repository() = GitHubRepositoryImpl(database.crashDao(), UnusedGitHubApi)
     private object UnusedGitHubApi : GitHubApi {
         override suspend fun getUser(token: String): GitHubUserResponse = error("Not used")
@@ -121,6 +137,8 @@ class GitHubRepositoryImplTest {
         override suspend fun createRef(token: String, owner: String, repo: String, body: GitHubCreateRefRequest): GitHubRefResponse = error("Not used")
         override suspend fun updateFile(token: String, owner: String, repo: String, path: String, body: GitHubUpdateFileRequest): GitHubUpdateFileResponse = error("Not used")
         override suspend fun createPullRequest(token: String, owner: String, repo: String, body: GitHubCreatePrRequest): GitHubPrResponse = error("Not used")
+        override suspend fun getPullRequest(token: String, owner: String, repo: String, number: Int): GitHubPullRequestDetailResponse = error("Not used")
+        override suspend fun getCheckRuns(token: String, owner: String, repo: String, sha: String): GitHubCheckRunsResponse = error("Not used")
     }
 
     /** Records every Authorization header it receives; all other calls fail. */
@@ -139,5 +157,19 @@ class GitHubRepositoryImplTest {
         override suspend fun createRef(token: String, owner: String, repo: String, body: GitHubCreateRefRequest): GitHubRefResponse = error("Not used")
         override suspend fun updateFile(token: String, owner: String, repo: String, path: String, body: GitHubUpdateFileRequest): GitHubUpdateFileResponse = error("Not used")
         override suspend fun createPullRequest(token: String, owner: String, repo: String, body: GitHubCreatePrRequest): GitHubPrResponse = error("Not used")
+        override suspend fun getPullRequest(token: String, owner: String, repo: String, number: Int): GitHubPullRequestDetailResponse {
+            recordedHeaders += token
+            return GitHubPullRequestDetailResponse(number, "open", GitHubPrHeadResponse("abc123"))
+        }
+        override suspend fun getCheckRuns(token: String, owner: String, repo: String, sha: String): GitHubCheckRunsResponse {
+            assertEquals("abc123", sha)
+            return GitHubCheckRunsResponse(
+                2,
+                listOf(
+                    GitHubCheckRunResponse("completed", "success"),
+                    GitHubCheckRunResponse("completed", "failure")
+                )
+            )
+        }
     }
 }

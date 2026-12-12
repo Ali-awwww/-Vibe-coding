@@ -62,6 +62,22 @@ interface GitHubApi {
         @Body body: GitHubUpdateFileRequest
     ): GitHubUpdateFileResponse
 
+    @GET("repos/{owner}/{repo}/pulls/{number}")
+    suspend fun getPullRequest(
+        @Header("Authorization") token: String,
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("number") number: Int
+    ): GitHubPullRequestDetailResponse
+
+    @GET("repos/{owner}/{repo}/commits/{sha}/check-runs")
+    suspend fun getCheckRuns(
+        @Header("Authorization") token: String,
+        @Path("owner") owner: String,
+        @Path("repo") repo: String,
+        @Path("sha") sha: String
+    ): GitHubCheckRunsResponse
+
     @POST("repos/{owner}/{repo}/pulls")
     suspend fun createPullRequest(
         @Header("Authorization") token: String,
@@ -145,6 +161,24 @@ data class GitHubCreatePrRequest(
     val head: String,
     val base: String,
     val body: String
+)
+
+data class GitHubPullRequestDetailResponse(
+    val number: Int,
+    val state: String,
+    val head: GitHubPrHeadResponse
+)
+
+data class GitHubPrHeadResponse(val sha: String)
+
+data class GitHubCheckRunsResponse(
+    val total_count: Int,
+    val check_runs: List<GitHubCheckRunResponse>
+)
+
+data class GitHubCheckRunResponse(
+    val status: String,
+    val conclusion: String?
 )
 
 data class GitHubPrResponse(
