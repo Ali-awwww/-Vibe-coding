@@ -17,16 +17,16 @@ import kotlinx.serialization.Serializable
  */
 @Serializable
 enum class ScreenCompletionStatus(val label: String, val labelAr: String) {
-    NOT_STARTED("Not Started", "لم يبدأ"),
-    UI_IN_PROGRESS("UI In Progress", "الواجهة قيد التطوير"),
-    UI_COMPLETE("UI Complete", "الواجهة مكتملة"),
-    BACKEND_IN_PROGRESS("Backend In Progress", "الخلفية قيد التطوير"),
-    INTEGRATION_IN_PROGRESS("Integration In Progress", "الربط قيد التطوير"),
+    NOT_STARTED("Not Started", "لم تبدأ"),
+    UI_IN_PROGRESS("UI In Progress", "الشكل قيد العمل"),
+    UI_COMPLETE("UI Complete", "الشكل جاهز"),
+    BACKEND_IN_PROGRESS("Backend In Progress", "الحفظ قيد العمل"),
+    INTEGRATION_IN_PROGRESS("Integration In Progress", "الربط قيد العمل"),
     TESTING_IN_PROGRESS("Testing In Progress", "قيد الاختبار"),
-    FAILED("Failed", "فشل التحقق"),
-    BLOCKED("Blocked", "معطل / محجوب"),
-    VERIFIED("Verified", "تم التحقق"),
-    PRODUCTION_READY("Production Ready", "جاهز للإنتاج")
+    FAILED("Failed", "لم تنجح"),
+    BLOCKED("Blocked", "موقوفة"),
+    VERIFIED("Verified", "تم فحصها"),
+    PRODUCTION_READY("Production Ready", "جاهزة للنشر")
 }
 
 /**
@@ -34,10 +34,10 @@ enum class ScreenCompletionStatus(val label: String, val labelAr: String) {
  */
 @Serializable
 enum class ScreenModule(val titleEn: String, val titleAr: String) {
-    CRASH_INTELLIGENCE("Crash Intelligence", "ذكاء وتحليل الأعطال"),
-    VIBE_STUDIO("AI Vibe Studio", "استوديو التطوير الذكي"),
-    MODEL_TEAMS("AI Model Teams", "فرق نماذج الذكاء الاصطناعي"),
-    PLATFORM_CORE("Platform Core", "البنية الأساسية للمنصة")
+    CRASH_INTELLIGENCE("Crash Intelligence", "الأعطال"),
+    VIBE_STUDIO("AI Vibe Studio", "بناء التطبيقات"),
+    MODEL_TEAMS("AI Model Teams", "فرق الذكاء"),
+    PLATFORM_CORE("Platform Core", "أساس التطبيق")
 }
 
 /**
@@ -53,80 +53,80 @@ enum class CompletionCriterion(
     HAS_REAL_DESIGN(
         "CRIT_01",
         "Real Design Exists",
-        "وجود تصميم فعلي",
-        "Screen has genuine Jetpack Compose layout adhering to engineering design system"
+        "شكل حقيقي للشاشة",
+        "للشاشة شكل واضح ومكتمل يراه المستخدم"
     ),
     HAS_VALID_ROUTE(
         "CRIT_02",
         "Valid Type-Safe Route",
-        "وجود Route صحيح",
-        "Screen route is registered with @Serializable key in Screen sealed hierarchy"
+        "طريق صحيح للوصول إليها",
+        "الشاشة مسجلة ويمكن فتحها من داخل التطبيق"
     ),
     HAS_VALID_NAVIGATION(
         "CRIT_03",
         "Valid Navigation & Back Stack",
-        "وجود Navigation صحيح",
-        "Screen is accessible via NavHost, handles backstack, and auto-mirrors RTL arrows"
+        "تنقل ورجوع صحيحان",
+        "يمكن الدخول إلى الشاشة والرجوع منها دون أن يضيع المستخدم"
     ),
     HAS_IDENTIFIED_DATA_SOURCE(
         "CRIT_04",
         "Identified Data Source",
-        "وجود مصدر بيانات محدد",
-        "Screen consumes data from dedicated ViewModel, Room DB, or orchestrator"
+        "بياناتها معروفة المصدر",
+        "تعرف الشاشة من أين تأتي بياناتها"
     ),
     HAS_BACKEND_IF_NEEDED(
         "CRIT_05",
         "Backend Connected (If Needed)",
-        "وجود Backend عند الحاجة",
-        "Persistence layer (Room SQLite / Firestore) is integrated when data durability is required"
+        "حفظ البيانات عند الحاجة",
+        "ما يحتاج أن يبقى محفوظاً يُحفظ فعلاً ولا يضيع"
     ),
     HAS_CONNECTED_API_IF_NEEDED(
         "CRIT_06",
         "Connected API (If Needed)",
-        "وجود API متصل عند الحاجة",
-        "External service contracts (Sentry, Bugsnag, GitHub, AI Hub) are functional"
+        "اتصال بالخدمات عند الحاجة",
+        "الخدمات الخارجية التي تحتاجها الشاشة متصلة وتعمل"
     ),
     HAS_REAL_OPERATIONS(
         "CRIT_07",
         "Real Non-Cosmetic Operations",
-        "وجود عمليات حقيقية",
-        "Buttons and actions trigger actual transactions, code generation, or diagnostics"
+        "أزرار تعمل فعلاً",
+        "كل زر يفعل شيئاً حقيقياً لا شكلياً"
     ),
     HAS_LOADING_EMPTY_ERROR_STATES(
         "CRIT_08",
         "Loading, Empty & Error States",
-        "وجود حالات Loading وEmpty وError",
-        "Screen handles loading spinners, meaningful empty states, and feedback snackbars"
+        "حالات الانتظار والفراغ والخطأ",
+        "الشاشة تخبر المستخدم عند الانتظار وعند الفراغ وعند الخطأ"
     ),
     HAS_APPROPRIATE_PERMISSIONS(
         "CRIT_09",
         "Appropriate Permissions & Security",
-        "وجود صلاحيات مناسبة",
-        "Role-based access control, tenant isolation, and credential masking are enforced"
+        "حماية وصلاحيات صحيحة",
+        "لا يرى أحد بيانات غيره ولا تظهر المفاتيح السرية"
     ),
     HAS_TESTS(
         "CRIT_10",
         "Dedicated Tests Exist",
-        "وجود اختبارات",
-        "Component or workflow has test coverage in Robolectric / JUnit test suite"
+        "لها اختبارات",
+        "توجد اختبارات تتأكد أن الشاشة تعمل"
     ),
     PASSES_REQUIRED_TESTS(
         "CRIT_11",
         "Passes Required Tests",
-        "اجتياز الاختبارات المطلوبة",
-        "All associated automated test cases pass without regressions"
+        "تنجح في اختباراتها",
+        "كل اختبارات الشاشة تنجح دون كسر غيرها"
     ),
     PASSES_DESIGN_REVIEW(
         "CRIT_12",
         "Passes Design & Accessibility Review",
-        "اجتياز مراجعة التصميم",
-        "Complies with WCAG contrast, minimum 48dp touch targets, and LTR code isolation"
+        "شكل مريح وواضح",
+        "النص مقروء والأزرار كبيرة بما يكفي للمس"
     ),
     NO_UNCONNECTED_CORE_INTERACTIONS(
         "CRIT_13",
         "No Unconnected Core Interactions",
-        "عدم وجود عناصر تفاعلية أساسية غير متصلة",
-        "Zero dummy onClick handlers or dead-end affordances in production paths"
+        "لا أزرار ميتة",
+        "لا يوجد زر مهم لا يفعل شيئاً"
     )
 }
 
@@ -218,9 +218,9 @@ data class ReleaseBlocker(
  */
 @Serializable
 enum class GateVerdictStatus(val label: String, val labelAr: String) {
-    BLOCKED("RELEASE BLOCKED", "الإصدار محجوب"),
-    CONDITIONALLY_APPROVED("CONDITIONALLY APPROVED", "معتمد بشروط"),
-    PRODUCTION_READY("PRODUCTION READY", "جاهز للإنتاج بالكامل")
+    BLOCKED("RELEASE BLOCKED", "لا تنشر بعد"),
+    CONDITIONALLY_APPROVED("CONDITIONALLY APPROVED", "يصلح للنشر بشروط"),
+    PRODUCTION_READY("PRODUCTION READY", "جاهز للنشر")
 }
 
 /**

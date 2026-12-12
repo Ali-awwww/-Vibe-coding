@@ -91,7 +91,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_LOGIN",
                 screenName = "Login & Authentication",
-                screenNameAr = "تسجيل الدخول والتحقق",
+                screenNameAr = "تسجيل الدخول",
                 module = ScreenModule.PLATFORM_CORE,
                 routeClass = "Screen.Login",
                 sourceFile = "presentation/ui/screens/LoginScreen.kt",
@@ -111,7 +111,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_DASHBOARD",
                 screenName = "Executive Engineering Dashboard",
-                screenNameAr = "لوحة التحكم الهندسية التنفيذية",
+                screenNameAr = "الرئيسية",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.Dashboard",
                 sourceFile = "presentation/ui/screens/DashboardScreen.kt",
@@ -130,7 +130,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_PROJECTS",
                 screenName = "Projects & Applications Management",
-                screenNameAr = "إدارة المشاريع والتطبيقات",
+                screenNameAr = "تطبيقاتي",
                 module = ScreenModule.PLATFORM_CORE,
                 routeClass = "Screen.Projects",
                 sourceFile = "presentation/ui/screens/ProjectsScreen.kt",
@@ -150,7 +150,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_CRASHES",
                 screenName = "Crashes Stream & Filtering",
-                screenNameAr = "سجل الأعطال والتصفية المتقدمة",
+                screenNameAr = "الأعطال",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.Crashes",
                 sourceFile = "presentation/ui/screens/CrashesScreen.kt",
@@ -169,7 +169,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_CRASH_DETAIL",
                 screenName = "Crash Detail & Symbolicated Diagnostics",
-                screenNameAr = "تفاصيل الانهيار والتشخيص البرمجي",
+                screenNameAr = "تفاصيل العطل",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.CrashDetail",
                 sourceFile = "presentation/ui/screens/CrashDetailScreen.kt",
@@ -188,7 +188,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_FIX_ASSISTANT",
                 screenName = "AI Code Fix Assistant & Diff",
-                screenNameAr = "مساعد إصلاح الكود بالذكاء الاصطناعي وعرض الفروقات",
+                screenNameAr = "مساعد الإصلاح",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.FixAssistant",
                 sourceFile = "presentation/ui/screens/FixAssistantScreen.kt",
@@ -207,7 +207,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_FIX_HISTORY",
                 screenName = "Fix Audit History & Verifications",
-                screenNameAr = "سجل الإصلاحات والتحقق البرمجي",
+                screenNameAr = "سجل الإصلاحات",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.FixHistory",
                 sourceFile = "presentation/ui/screens/FixHistoryScreen.kt",
@@ -226,7 +226,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_INTEGRATIONS",
                 screenName = "SDK & Telemetry Integrations",
-                screenNameAr = "تكاملات الـ SDK ومصادر الأعطال",
+                screenNameAr = "ربط مصادر الأعطال",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.Integrations",
                 sourceFile = "presentation/ui/screens/IntegrationsScreen.kt",
@@ -245,7 +245,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_ISSUES",
                 screenName = "Issue Tracking & Deduplication",
-                screenNameAr = "تتبع القضايا والفرز التلقائي",
+                screenNameAr = "المشكلات",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.Issues",
                 sourceFile = "presentation/ui/screens/IssuesScreen.kt",
@@ -265,7 +265,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_ANALYTICS",
                 screenName = "Interactive Crash Analytics",
-                screenNameAr = "التحليلات والمخططات التفاعلية",
+                screenNameAr = "الرسوم والإحصاء",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.Analytics",
                 sourceFile = "presentation/ui/screens/AnalyticsScreen.kt",
@@ -285,7 +285,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_LIVE_TESTING",
                 screenName = "Live Crash Testing & Simulation",
-                screenNameAr = "الاختبار الحي ومحاكاة الانهيارات المعزولة",
+                screenNameAr = "الاختبار المباشر",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.LiveTesting",
                 sourceFile = "presentation/ui/screens/LiveTestingScreen.kt",
@@ -304,7 +304,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_LIVE_SESSION",
                 screenName = "Real-time Testing Session",
-                screenNameAr = "جلسة المراقبة الحية في الوقت الفعلي",
+                screenNameAr = "المراقبة المباشرة",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.LiveSession",
                 sourceFile = "presentation/ui/screens/LiveSessionScreen.kt",
@@ -323,7 +323,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_SETUP_GUIDE",
                 screenName = "SDK Setup & Installation Guide",
-                screenNameAr = "دليل تثبيت وإعداد الـ SDK",
+                screenNameAr = "دليل ربط تطبيقك",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.SetupGuide",
                 sourceFile = "presentation/ui/screens/SetupGuideScreen.kt",
@@ -344,7 +344,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_GITHUB_CONNECT",
                 screenName = "GitHub Repository Intelligence Bridge",
-                screenNameAr = "ربط مستودعات GitHub والتحليل المصدري",
+                screenNameAr = "ربط GitHub",
                 module = ScreenModule.PLATFORM_CORE,
                 routeClass = "Screen.GitHubConnect",
                 sourceFile = "presentation/ui/screens/GitHubConnectScreen.kt",
@@ -363,7 +363,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_DEBUG_SYMBOLS",
                 screenName = "ProGuard & De-obfuscation Symbols",
-                screenNameAr = "رموز فك التعتيم وخرائط ProGuard",
+                screenNameAr = "ملفات فك التعتيم",
                 module = ScreenModule.CRASH_INTELLIGENCE,
                 routeClass = "Screen.DebugSymbols",
                 sourceFile = "presentation/ui/screens/DebugSymbolsScreen.kt",
@@ -383,7 +383,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_AI_MODELS",
                 screenName = "Free AI Provider Hub & Cost Safety",
-                screenNameAr = "مركز مزودي الذكاء الاصطناعي والحماية المالية",
+                screenNameAr = "نماذج الذكاء",
                 module = ScreenModule.PLATFORM_CORE,
                 routeClass = "Screen.AIModels",
                 sourceFile = "presentation/ui/screens/AIModelsScreen.kt",
@@ -402,7 +402,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_VIBE_STUDIO",
                 screenName = "AI Vibe Coding Studio & Workspace",
-                screenNameAr = "استوديو التطوير بالذكاء الاصطناعي ومساحة العمل",
+                screenNameAr = "بناء التطبيقات",
                 module = ScreenModule.VIBE_STUDIO,
                 routeClass = "Screen.VibeStudio",
                 sourceFile = "presentation/ui/screens/VibeStudioScreen.kt",
@@ -421,7 +421,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_DEV_DEBUG_CENTER",
                 screenName = "Unified Dev & Debug Closed Loop",
-                screenNameAr = "مركز التطوير والتشخيص وإغلاق الدورة البرمجية",
+                screenNameAr = "مركز الفحص والإصلاح",
                 module = ScreenModule.VIBE_STUDIO,
                 routeClass = "Screen.DevDebugCenter",
                 sourceFile = "presentation/ui/screens/DevDebugCenterScreen.kt",
@@ -440,7 +440,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_SETTINGS",
                 screenName = "Platform Settings & Governance",
-                screenNameAr = "إعدادات المنصة وحوكمة النظام",
+                screenNameAr = "الإعدادات",
                 module = ScreenModule.PLATFORM_CORE,
                 routeClass = "Screen.Settings",
                 sourceFile = "presentation/ui/screens/SettingsScreen.kt",
@@ -460,7 +460,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_MODEL_TEAMS",
                 screenName = "Multi-Agent AI Model Teams Hub",
-                screenNameAr = "إدارة فرق وكلاء الذكاء الاصطناعي المتعددة",
+                screenNameAr = "فرق الذكاء",
                 module = ScreenModule.MODEL_TEAMS,
                 routeClass = "Screen.ModelTeams",
                 sourceFile = "presentation/ui/screens/ModelTeamsScreen.kt",
@@ -479,7 +479,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_TEAM_DETAIL",
                 screenName = "Team Topology & Member Orchestration",
-                screenNameAr = "تفاصيل الفريق وتنسيق أعضاء الذكاء الاصطناعي",
+                screenNameAr = "تفاصيل الفريق",
                 module = ScreenModule.MODEL_TEAMS,
                 routeClass = "Screen.TeamDetail",
                 sourceFile = "presentation/ui/screens/TeamDetailScreen.kt",
@@ -498,7 +498,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_CREATE_TEAM",
                 screenName = "Team Creation & Architecture Builder",
-                screenNameAr = "إنشاء وتكوين فريق ذكاء اصطناعي جديد",
+                screenNameAr = "إنشاء فريق جديد",
                 module = ScreenModule.MODEL_TEAMS,
                 routeClass = "Screen.CreateTeam",
                 sourceFile = "presentation/ui/screens/ModelTeamsScreen.kt",
@@ -518,7 +518,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_TEAM_USAGE",
                 screenName = "Team Consumption & Token Analytics",
-                screenNameAr = "لوحة استهلاك الفريق والرموز المميزة والميزانية",
+                screenNameAr = "استهلاك الفريق وكلفته",
                 module = ScreenModule.MODEL_TEAMS,
                 routeClass = "Screen.TeamUsage",
                 sourceFile = "presentation/ui/screens/TeamUsageDashboardScreen.kt",
@@ -538,7 +538,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_TEAM_CHAT",
                 screenName = "Real-time Multi-Agent Team Collaboration",
-                screenNameAr = "محادثة وتعاون فريق الذكاء الاصطناعي المباشر",
+                screenNameAr = "محادثة الفريق",
                 module = ScreenModule.MODEL_TEAMS,
                 routeClass = "Screen.TeamChat",
                 sourceFile = "presentation/ui/screens/TeamChatScreen.kt",
@@ -557,7 +557,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_TEAM_VALIDATION",
                 screenName = "AI Model Teams E2E Validation Center",
-                screenNameAr = "مركز التحقق من فرق الذكاء الاصطناعي",
+                screenNameAr = "فحص فرق الذكاء",
                 module = ScreenModule.MODEL_TEAMS,
                 routeClass = "Screen.TeamValidation",
                 sourceFile = "presentation/ui/screens/TeamValidationCenterScreen.kt",
@@ -576,7 +576,7 @@ class ProductQualityGateEngine {
             createRecord(
                 screenId = "SCR_QUALITY_CENTER",
                 screenName = "Product Quality Center & Release Gate",
-                screenNameAr = "مركز جودة المنتج وبوابة الاعتماد النهائي",
+                screenNameAr = "جاهزية النشر",
                 module = ScreenModule.PLATFORM_CORE,
                 routeClass = "Screen.ProductQualityCenter",
                 sourceFile = "presentation/ui/screens/quality/ProductQualityCenterScreen.kt",

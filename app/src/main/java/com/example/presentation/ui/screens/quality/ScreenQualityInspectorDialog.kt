@@ -64,7 +64,7 @@ fun ScreenQualityInspectorDialog(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = record.screenName,
+                            text = "نتيجة فحص هذه الشاشة",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -97,7 +97,7 @@ fun ScreenQualityInspectorDialog(
                         onClick = onDismiss,
                         modifier = Modifier.testTag("close_inspector_button")
                     ) {
-                        Icon(Icons.Default.Close, contentDescription = "Close")
+                        Icon(Icons.Default.Close, contentDescription = "إغلاق")
                     }
                 }
 
@@ -121,7 +121,7 @@ fun ScreenQualityInspectorDialog(
                             Icon(Icons.Default.Navigation, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Route: ${record.routeClass}",
+                                text = "طريق الوصول: ${record.routeClass}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = JetBrainsMono,
                                 fontWeight = FontWeight.SemiBold
@@ -132,7 +132,7 @@ fun ScreenQualityInspectorDialog(
                             Icon(Icons.Default.Code, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.secondary)
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Source: ${record.sourceFilePath}",
+                                text = "ملف الشاشة: ${record.sourceFilePath}",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = JetBrainsMono,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -144,7 +144,7 @@ fun ScreenQualityInspectorDialog(
                                 Icon(Icons.Default.Rule, null, modifier = Modifier.size(16.dp), tint = Color(0xFF3FB950))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                text = "Test: ${record.testFilePath}",
+                                text = "ملف اختبارها: ${record.testFilePath}",
                                     style = MaterialTheme.typography.bodySmall,
                                     fontFamily = JetBrainsMono,
                                     color = Color(0xFF3FB950)
@@ -163,12 +163,12 @@ fun ScreenQualityInspectorDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "فحص الـ 13 معيارًا للاكتمال الهندسي",
+                        text = "شروط اكتمال الشاشة",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "${record.satisfiedApplicableCriteria} / ${record.totalApplicableCriteria} معيارًا محققًا (${record.completionRate.toInt()}%)",
+                        text = "أنجزت ${record.satisfiedApplicableCriteria} من ${record.totalApplicableCriteria} (${record.completionRate.toInt()}%)",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -228,7 +228,7 @@ fun ScreenQualityInspectorDialog(
                     ) {
                         Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("فتح الشاشة للتجربة الحية")
+                        Text("افتح الشاشة وجرّبها")
                     }
                 }
             }
@@ -288,7 +288,7 @@ private fun CriterionRowItem(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${criterion.code}: ${criterion.titleAr}",
+                        text = criterion.titleAr,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -299,7 +299,7 @@ private fun CriterionRowItem(
                             shape = RoundedCornerShape(4.dp)
                         ) {
                             Text(
-                                text = "معفى (Exempt)",
+                                text = "لا ينطبق عليها",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -319,9 +319,9 @@ private fun CriterionRowItem(
                     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                         Text(
                             text = if (!isApplicable && evaluation.exemptionReason != null) {
-                                "Reason: ${evaluation.exemptionReason}"
+                                "السبب: ${evaluation.exemptionReason}"
                             } else {
-                                "Evidence: ${evaluation.evidence}"
+                                "الدليل: ${evaluation.evidence}"
                             },
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = JetBrainsMono,

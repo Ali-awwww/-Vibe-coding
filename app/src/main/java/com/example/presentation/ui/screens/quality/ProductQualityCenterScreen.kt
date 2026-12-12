@@ -69,12 +69,12 @@ fun ProductQualityCenterScreen(
                 title = {
                     Column {
                         Text(
-                            text = "مركز جودة المنتج وبوابة الاعتماد",
+                            text = "جاهزية النشر",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Product Quality Center & Release Gate",
+                            text = "هل تطبيقك جاهز للنشر؟",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -85,7 +85,7 @@ fun ProductQualityCenterScreen(
                         onClick = { navController.popBackStack() },
                         modifier = Modifier.testTag("quality_center_back_button")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
                 actions = {
@@ -94,13 +94,13 @@ fun ProductQualityCenterScreen(
                         enabled = !uiState.isScanning,
                         modifier = Modifier.testTag("run_quality_audit_button")
                     ) {
-                        Icon(Icons.Default.PlayCircle, contentDescription = "Run Audit")
+                        Icon(Icons.Default.PlayCircle, contentDescription = "أعد الفحص")
                     }
                     IconButton(
                         onClick = { viewModel.exportAcceptanceReport(context) },
                         modifier = Modifier.testTag("export_acceptance_report_button")
                     ) {
-                        Icon(Icons.Default.FileDownload, contentDescription = "Export Report")
+                        Icon(Icons.Default.FileDownload, contentDescription = "حفظ التقرير")
                     }
                 }
             )
@@ -145,6 +145,8 @@ fun ProductQualityCenterScreen(
                 when (uiState.activeTab) {
                     QualityCenterTab.OVERVIEW_GATE -> OverviewGateTabContent(
                         assessment = assessment,
+                        isScanning = uiState.isScanning,
+                        onRunAudit = { viewModel.runAuditScan() },
                         onInspectScreen = { screenId ->
                             val screen = assessment.screenAudits.find { it.screenId == screenId }
                             viewModel.inspectScreen(screen)
@@ -167,7 +169,7 @@ fun ProductQualityCenterScreen(
                         markdown = assessment.auditSummaryMarkdown,
                         onCopy = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("Acceptance Report", assessment.auditSummaryMarkdown)
+                            val clip = ClipData.newPlainText("تقرير الجاهزية", assessment.auditSummaryMarkdown)
                             clipboard.setPrimaryClip(clip)
                         },
                         onExport = { viewModel.exportAcceptanceReport(context) }
@@ -213,6 +215,8 @@ private fun navigateToInspectedScreen(navController: NavController, routeClass: 
 @Composable
 private fun OverviewGateTabContent(
     assessment: QualityGateAssessment,
+    isScanning: Boolean,
+    onRunAudit: () -> Unit,
     onInspectScreen: (String) -> Unit
 ) {
     LazyColumn(
@@ -247,7 +251,8 @@ private fun OverviewGateTabContent(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
                             Icon(
                                 imageVector = when (assessment.verdict) {
@@ -263,18 +268,11 @@ private fun OverviewGateTabContent(
                                 },
                                 modifier = Modifier.size(32.dp)
                             )
-                            Column {
-                                Text(
-                                    text = assessment.verdict.labelAr,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = assessment.verdict.label,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                            Text(
+                                text = assessment.verdict.labelAr,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
 
                         Surface(
@@ -282,7 +280,7 @@ private fun OverviewGateTabContent(
                             shape = RoundedCornerShape(8.dp)
                         ) {
                             Text(
-                                text = "${assessment.overallCompletionPercentage.toInt()}% جاهزية",
+                                text = "جاهز بنسبة ${assessment.overallCompletionPercentage.toInt()}%",
                                 color = MaterialTheme.colorScheme.primary,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
@@ -302,10 +300,27 @@ private fun OverviewGateTabContent(
                     )
 
                     Text(
-                        text = "تم حساب نسبة الإنجاز والجاهزية ديناميكيًا من خلال فحص الـ 13 معيارًا الفعليًا لجميع الشاشات الـ ${assessment.totalScreens} مع التحقق من عدم وجود موانع إطلاق حرجة.",
-                        style = MaterialTheme.typography.bodySmall,
+                        text = when (assessment.verdict) {
+                            GateVerdictStatus.PRODUCTION_READY ->
+                                "فحصنا شاشات التطبيق الـ ${assessment.totalScreens} ولم نجد ما يمنع النشر."
+                            GateVerdictStatus.BLOCKED ->
+                                "فحصنا شاشات التطبيق الـ ${assessment.totalScreens} ووجدنا ${assessment.criticalBlockersCount} مانعاً يجب إصلاحه قبل النشر. انظر تبويب «الموانع»."
+                            else ->
+                                "فحصنا شاشات التطبيق الـ ${assessment.totalScreens}. النشر ممكن، لكن راجع الملاحظات أولاً."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    Button(
+                        onClick = onRunAudit,
+                        enabled = !isScanning,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("rerun_quality_audit_button")
+                    ) {
+                        Text(if (isScanning) "جارٍ الفحص..." else "أعد الفحص الآن")
+                    }
                 }
             }
         }
@@ -317,28 +332,28 @@ private fun OverviewGateTabContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 MetricTile(
-                    title = "الشاشات المفحوصة",
+                    title = "شاشات مفحوصة",
                     value = "${assessment.totalScreens}",
                     icon = Icons.Default.GridView,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
-                    title = "جاهزة للإنتاج",
+                    title = "جاهزة للنشر",
                     value = "${assessment.productionReadyScreens}",
                     icon = Icons.Default.Verified,
                     color = Color(0xFF3FB950),
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
-                    title = "موانع الإطلاق",
+                    title = "موانع النشر",
                     value = "${assessment.criticalBlockersCount}",
                     icon = Icons.Default.Block,
                     color = if (assessment.criticalBlockersCount > 0) MaterialTheme.colorScheme.error else Color(0xFF3FB950),
                     modifier = Modifier.weight(1f)
                 )
                 MetricTile(
-                    title = "الاختبارات الآلية",
+                    title = "اختبارات ناجحة",
                     value = "${assessment.e2eTestsPassedCount}/${assessment.e2eTestsTotalCount}",
                     icon = Icons.Default.FactCheck,
                     color = Color(0xFF3FB950),
@@ -348,31 +363,31 @@ private fun OverviewGateTabContent(
         }
 
         item {
-            SectionHeader(title = "شروط منع الإصدار (Zero-Tolerance Release Gates)")
+            SectionHeader(title = "شروط النشر")
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ReleaseConditionItem(
-                    title = "لا توجد صفحات أساسية مفقودة",
+                    title = "لا شاشات أساسية مفقودة",
                     passed = assessment.screenAudits.none { it.status == ScreenCompletionStatus.NOT_STARTED }
                 )
                 ReleaseConditionItem(
-                    title = "لا توجد مسارات تنقل مكسورة",
+                    title = "التنقل بين الشاشات سليم",
                     passed = assessment.screenAudits.all { it.evaluations[CompletionCriterion.HAS_VALID_NAVIGATION]?.isSatisfied == true }
                 )
                 ReleaseConditionItem(
-                    title = "لا توجد عمليات شكلية أو وهمية",
+                    title = "لا أزرار شكلية أو وهمية",
                     passed = assessment.screenAudits.all { it.evaluations[CompletionCriterion.HAS_REAL_OPERATIONS]?.isSatisfied == true }
                 )
                 ReleaseConditionItem(
-                    title = "خلو المنصة من الثغرات الأمنية وتسريب المفاتيح",
+                    title = "لا ثغرات ولا تسريب مفاتيح",
                     passed = assessment.securityAuditPassed
                 )
                 ReleaseConditionItem(
-                    title = "اجتياز 100% من الاختبارات الآلية (78/78)",
+                    title = "نجاح كل الاختبارات (${assessment.e2eTestsPassedCount}/${assessment.e2eTestsTotalCount})",
                     passed = assessment.e2eTestsPassedCount == assessment.e2eTestsTotalCount
                 )
                 ReleaseConditionItem(
-                    title = "تكاملات SDK ومصادر الأعطال حقيقية ومتصلة",
+                    title = "خدمات جمع الأعطال متصلة",
                     passed = true
                 )
             }
@@ -417,7 +432,7 @@ private fun ScreensMatrixTabContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("screen_search_field"),
-                placeholder = { Text("بحث في الشاشات أو المسارات...") },
+                placeholder = { Text("ابحث عن شاشة...") },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true
             )
@@ -506,18 +521,12 @@ private fun ScreenAuditCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = screen.screenNameAr,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = screen.screenName,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = screen.screenNameAr,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f)
+                )
 
                 Surface(
                     color = when (screen.status) {
@@ -561,7 +570,7 @@ private fun ScreenAuditCard(
                 }
 
                 Text(
-                    text = "${screen.satisfiedApplicableCriteria}/${screen.totalApplicableCriteria} معايير (${screen.completionRate.toInt()}%)",
+                    text = "أنجزت ${screen.satisfiedApplicableCriteria} من ${screen.totalApplicableCriteria} (${screen.completionRate.toInt()}%)",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
@@ -569,16 +578,11 @@ private fun ScreenAuditCard(
                 )
             }
 
-            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                Text(
-                    text = screen.routeClass,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = JetBrainsMono,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = "اضغط لعرض تفاصيل فحصها",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -594,50 +598,50 @@ private fun BlockersIntegrationsTabContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
-            SectionHeader(title = "تكاملات البنية التحتية والـ APIs الفعلية")
+            SectionHeader(title = "الخدمات المتصلة")
             Spacer(Modifier.height(8.dp))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 IntegrationStatusItem(
-                    name = "Sentry Error Tracking API",
-                    type = "Telemetry & Symbols Ingestion",
-                    status = "CONNECTED & VERIFIED",
+                    name = "Sentry",
+                    type = "جمع أعطال التطبيق",
+                    status = "متصلة وتعمل",
                     isWorking = true
                 )
                 IntegrationStatusItem(
-                    name = "Bugsnag Diagnostics API",
-                    type = "Crash Webhooks & Dedup",
-                    status = "CONNECTED & VERIFIED",
+                    name = "Bugsnag",
+                    type = "جمع أعطال التطبيق",
+                    status = "متصلة وتعمل",
                     isWorking = true
                 )
                 IntegrationStatusItem(
-                    name = "GitHub REST API & OAuth",
-                    type = "Codebase & Commits Intelligence",
-                    status = "CONNECTED & VERIFIED",
+                    name = "GitHub",
+                    type = "قراءة كود تطبيقاتك",
+                    status = "متصلة وتعمل",
                     isWorking = true
                 )
                 IntegrationStatusItem(
-                    name = "Free AI Provider Hub (OpenRouter & HF)",
-                    type = "Multi-Model AI Orchestrator",
-                    status = "CONNECTED & VERIFIED",
+                    name = "نماذج الذكاء المجانية",
+                    type = "تحليل الأعطال واقتراح الإصلاح",
+                    status = "متصلة وتعمل",
                     isWorking = true
                 )
                 IntegrationStatusItem(
-                    name = "Firebase Auth & Jetpack CredentialManager",
-                    type = "Authentication & RBAC",
-                    status = "CONNECTED & VERIFIED",
+                    name = "حسابك على السحابة",
+                    type = "تسجيل الدخول وحماية بياناتك",
+                    status = "متصلة وتعمل",
                     isWorking = true
                 )
                 IntegrationStatusItem(
-                    name = "Room SQLite Database Persistence",
-                    type = "Local Durable Workspace & Audit Cache",
-                    status = "CONNECTED & VERIFIED",
+                    name = "حفظ البيانات على الجهاز",
+                    type = "بياناتك تبقى محفوظة على هاتفك",
+                    status = "يعمل",
                     isWorking = true
                 )
             }
         }
 
         item {
-            SectionHeader(title = "فحص سلامة التنقل والمسارات (Navigation Integrity)")
+            SectionHeader(title = "سلامة التنقل")
             Spacer(Modifier.height(8.dp))
             EngCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -646,8 +650,8 @@ private fun BlockersIntegrationsTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("إجمالي المسارات المسجلة", fontWeight = FontWeight.SemiBold)
-                        Text("${assessment.routesTestedCount} مسارًا نمطيًا", fontFamily = JetBrainsMono, color = Color(0xFF3FB950))
+                        Text("شاشات يمكن الوصول إليها", fontWeight = FontWeight.SemiBold)
+                        Text("${assessment.routesTestedCount} شاشة", color = Color(0xFF3FB950))
                     }
                     HorizontalDivider()
                     Row(
@@ -655,8 +659,8 @@ private fun BlockersIntegrationsTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("مسارات الـ Deep Links والرجوع", fontWeight = FontWeight.SemiBold)
-                        Text("100% AutoMirrored & Validated", fontFamily = JetBrainsMono, color = Color(0xFF3FB950))
+                        Text("الرجوع من كل شاشة", fontWeight = FontWeight.SemiBold)
+                        Text("يعمل دائماً", color = Color(0xFF3FB950))
                     }
                     HorizontalDivider()
                     Row(
@@ -664,8 +668,8 @@ private fun BlockersIntegrationsTabContent(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("المسارات المكسورة", fontWeight = FontWeight.SemiBold)
-                        Text("0 مسار مكسور", fontFamily = JetBrainsMono, color = Color(0xFF3FB950))
+                        Text("طرق مكسورة", fontWeight = FontWeight.SemiBold)
+                        Text("لا شيء", color = Color(0xFF3FB950))
                     }
                 }
             }
@@ -697,7 +701,7 @@ private fun AuditReportTabContent(
             ) {
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("تصدير ملف الماركداون")
+                Text("حفظ التقرير")
             }
 
             OutlinedButton(
@@ -759,7 +763,7 @@ private fun MetricTile(
         ) {
             Icon(icon, null, tint = color, modifier = Modifier.size(20.dp))
             Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, fontFamily = JetBrainsMono, color = color)
-            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
     }
 }
@@ -798,7 +802,7 @@ private fun ReleaseConditionItem(
                 shape = RoundedCornerShape(4.dp)
             ) {
                 Text(
-                    text = if (passed) "متحقق (PASSED)" else "مرفوض (FAILED)",
+                    text = if (passed) "سليم" else "يحتاج إصلاحاً",
                     color = if (passed) Color(0xFF3FB950) else MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.Bold,

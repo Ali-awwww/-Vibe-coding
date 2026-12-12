@@ -16,10 +16,10 @@ import java.util.Date
 import java.util.Locale
 
 enum class QualityCenterTab(val labelEn: String, val labelAr: String) {
-    OVERVIEW_GATE("Release Gate", "بوابة الإصدار والجاهزية"),
-    SCREENS_MATRIX("Screens Matrix", "مصفوفة الشاشات والشروط"),
-    BLOCKERS_INTEGRATIONS("Blockers & APIs", "الموانع والتكاملات"),
-    AUDIT_REPORT("Acceptance Report", "تقرير الاعتماد النهائي")
+    OVERVIEW_GATE("Release Gate", "الجاهزية"),
+    SCREENS_MATRIX("Screens Matrix", "الشاشات"),
+    BLOCKERS_INTEGRATIONS("Blockers & APIs", "الموانع"),
+    AUDIT_REPORT("Acceptance Report", "التقرير")
 }
 
 data class QualityCenterUiState(
@@ -78,14 +78,14 @@ class ProductQualityCenterViewModel(
                     it.copy(
                         assessment = assessment,
                         isScanning = false,
-                        feedbackMessage = "تم تحديث فحص معايير الجودة وبوابة الاعتماد بنجاح"
+                        feedbackMessage = "اكتمل فحص الجودة"
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
                         isScanning = false,
-                        errorMessage = "فشل تشغيل فحص الجودة: ${e.message}"
+                        errorMessage = "تعذر إكمال الفحص: ${e.message}"
                     )
                 }
             }
@@ -106,13 +106,13 @@ class ProductQualityCenterViewModel(
 
                 _uiState.update {
                     it.copy(
-                        feedbackMessage = "تم تصدير تقرير الاعتماد بنجاح: ${reportFile.name}"
+                        feedbackMessage = "تم حفظ التقرير: ${reportFile.name}"
                     )
                 }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        errorMessage = "فشل تصدير التقرير: ${e.message}"
+                        errorMessage = "تعذر حفظ التقرير: ${e.message}"
                     )
                 }
             }
