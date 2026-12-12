@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -208,14 +209,14 @@ fun LoginScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
-    val actionState by viewModel.actionState.collectAsState()
-    val networkSnapshot by viewModel.networkSnapshot.collectAsState()
-    val passwordRecoveryState by viewModel.passwordRecoveryState.collectAsState()
+    val actionState by viewModel.actionState.collectAsStateWithLifecycle()
+    val networkSnapshot by viewModel.networkSnapshot.collectAsStateWithLifecycle()
+    val passwordRecoveryState by viewModel.passwordRecoveryState.collectAsStateWithLifecycle()
 
     val actionErrorMessage = actionState.errorMessage?.let(::authMessageResource)?.let { stringResource(it) }
     val actionSuccessMessage = actionState.successMessage?.let(::authMessageResource)?.let { stringResource(it) }
 
-    val currentUser by viewModel.currentUser.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     var silentSignInJob by remember { mutableStateOf<Job?>(null) }
 
     var authMode by rememberSaveable { mutableStateOf(AuthMode.SIGN_IN) }

@@ -16,9 +16,11 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
 
 object DependencyProvider {
     private var authRepository: AuthRepository? = null
@@ -80,38 +82,45 @@ object DependencyProvider {
     fun provideFirestore(context: Context): FirebaseFirestore? = getFirestore(context)
     fun provideFirebaseAuth(context: Context? = null): FirebaseAuth? = getFirebaseAuth(context)
 
-    private val githubRetrofit = Retrofit.Builder()
-        .baseUrl("https://api.github.com/")
-        .addConverterFactory(MoshiConverterFactory.create())
-        .build()
-
-    private val sentryRetrofit = Retrofit.Builder()
-        .baseUrl("https://sentry.io/")
-        .addConverterFactory(MoshiConverterFactory.create())
-        .build()
-
-    private val bugsnagRetrofit = Retrofit.Builder()
-        .baseUrl("https://api.bugsnag.com/")
-        .addConverterFactory(MoshiConverterFactory.create())
-        .build()
-
     private const val FIREBASE_AUTH_ENDPOINT_HOST = "firebaseauth.googleapis.com"
 
-    private val openRouterRetrofit = Retrofit.Builder()
-        .baseUrl("https://openrouter.ai/api/v1/")
+    /**
+     * عميل شبكة واحد مشترك لكل الخدمات: تجميعة اتصالات واحدة بدل خمس،
+     * ومهلات صريحة تناسب اتصالاً بطيئاً (الافتراضي 10 ثوانٍ كان يقطع
+     * طلبات الذكاء والربط على الشبكات الضعيفة قبل اكتمالها).
+     */
+    private val sharedHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(90, TimeUnit.SECONDS)
+            .writeTimeout(90, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private fun retrofit(baseUrl: String): Retrofit = Retrofit.Builder()
+        .baseUrl(baseUrl)
+        .client(sharedHttpClient)
         .addConverterFactory(MoshiConverterFactory.create())
         .build()
 
-    private val huggingFaceRetrofit = Retrofit.Builder()
-        .baseUrl("https://huggingface.co/api/")
-        .addConverterFactory(MoshiConverterFactory.create())
-        .build()
-
-    private val sentryApi = sentryRetrofit.create(SentryApi::class.java)
-    private val bugsnagApi = bugsnagRetrofit.create(BugsnagApi::class.java)
-    private val githubApi = githubRetrofit.create(GitHubApi::class.java)
-    private val openRouterApi = openRouterRetrofit.create(OpenRouterApi::class.java)
-    private val huggingFaceApi = huggingFaceRetrofit.create(HuggingFaceApi::class.java)
+    // تُبنى كل خدمة عند أول استعمال فعلي لها فقط، لا عند بدء التطبيق:
+    // كان لمس هذا الكائن يبني خمس خدمات ومحوّلاتها دفعة واحدة على
+    // الخيط الرئيسي أثناء الإقلاع.
+    private val sentryApi: SentryApi by lazy {
+        retrofit("https://sentry.io/").create(SentryApi::class.java)
+    }
+    private val bugsnagApi: BugsnagApi by lazy {
+        retrofit("https://api.bugsnag.com/").create(BugsnagApi::class.java)
+    }
+    private val githubApi: GitHubApi by lazy {
+        retrofit("https://api.github.com/").create(GitHubApi::class.java)
+    }
+    private val openRouterApi: OpenRouterApi by lazy {
+        retrofit("https://openrouter.ai/api/v1/").create(OpenRouterApi::class.java)
+    }
+    private val huggingFaceApi: HuggingFaceApi by lazy {
+        retrofit("https://huggingface.co/api/").create(HuggingFaceApi::class.java)
+    }
 
     private fun getDatabase(context: Context): AppDatabase {
         return database ?: synchronized(this) {
@@ -199,9 +208,17 @@ object DependencyProvider {
         }
     }
 
+    // بصمة توقيع التطبيق لا تتغير أثناء التشغيل، فتُحسب مرة واحدة:
+    // كان كل فحص شبكة يعيد قراءة الشهادة من النظام وحساب بصمتها.
+    @Volatile
+    private var cachedSigningSha1: String? = null
+    @Volatile
+    private var signingSha1Resolved = false
+
     @Suppress("DEPRECATION")
     private fun resolveSigningSha1(context: Context): String? {
-        return runCatching {
+        if (signingSha1Resolved) return cachedSigningSha1
+        val resolved = runCatching {
             val pm = context.packageManager
             val certBytes: ByteArray? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 val info = pm.getPackageInfo(
@@ -225,6 +242,9 @@ object DependencyProvider {
                     .joinToString(":") { byte -> "%02X".format(byte) }
             }
         }.getOrNull()
+        cachedSigningSha1 = resolved
+        signingSha1Resolved = true
+        return resolved
     }
 
     private fun resolvePlayServicesStatus(context: Context): String? {

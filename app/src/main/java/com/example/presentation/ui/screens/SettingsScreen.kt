@@ -30,6 +30,7 @@ import java.util.Date
 import java.util.Locale
 
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 
 
@@ -40,8 +41,8 @@ fun SettingsScreen(
     onSignOut: () -> Unit,
     navController: NavController
 ) {
-    val currentUser by viewModel.currentUser.collectAsState()
-    val deleteAccountState by viewModel.deleteAccountState.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
+    val deleteAccountState by viewModel.deleteAccountState.collectAsStateWithLifecycle()
     val context = androidx.compose.ui.platform.LocalContext.current
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }

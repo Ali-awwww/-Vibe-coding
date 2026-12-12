@@ -136,7 +136,7 @@ fun VibeTerminalPanel(
                     state = listState,
                     modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
-                    items(logs) { log ->
+                    items(logs, key = { it.id.ifBlank { "${it.timestamp}-${it.message.hashCode()}" } }) { log ->
                         val (textColor, prefix) = when (log.type) {
                             LogType.TERMINAL_INPUT -> Color(0xFF64B5F6) to "$ "
                             LogType.ERROR -> Color(0xFFE57373) to "✖ "

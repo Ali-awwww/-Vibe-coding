@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.*
@@ -43,7 +44,7 @@ fun AnalyticsScreen(
     navController: NavController,
     viewModel: AnalyticsViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var timeSeriesGranularity by remember { mutableStateOf("daily") } // "daily", "weekly", "monthly"
 
@@ -946,7 +947,7 @@ fun AnalyticsFilterModalSheet(
                             label = { Text("الكل") }
                         )
                     }
-                    items(uiState.projects) { proj ->
+                    items(uiState.projects, key = { it.id.ifBlank { it.name } }) { proj ->
                         FilterChip(
                             selected = uiState.filter.projectId == proj.id,
                             onClick = { viewModel.setProject(proj.id) },
@@ -967,7 +968,7 @@ fun AnalyticsFilterModalSheet(
                             label = { Text("الكل") }
                         )
                     }
-                    items(uiState.applications) { app ->
+                    items(uiState.applications, key = { it.id.ifBlank { it.packageName } }) { app ->
                         FilterChip(
                             selected = uiState.filter.applicationId == app.id,
                             onClick = { viewModel.setApplication(app.id) },

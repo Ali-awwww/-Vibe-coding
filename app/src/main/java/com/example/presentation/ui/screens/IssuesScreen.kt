@@ -490,7 +490,7 @@ fun IssuesScreen(
                                 }
                             )
                         }
-                        items(uiState.projects) { project ->
+                        items(uiState.projects, key = { it.id.ifBlank { it.name } }) { project ->
                             ListItem(
                                 headlineContent = { Text(project.name, maxLines = 2) },
                                 modifier = Modifier

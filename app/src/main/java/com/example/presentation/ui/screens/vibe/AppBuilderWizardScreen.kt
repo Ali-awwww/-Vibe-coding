@@ -18,6 +18,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.*
@@ -31,7 +32,7 @@ fun AppBuilderWizardScreen(
     navController: NavController,
     viewModel: VibeStudioViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     val isBuildInProgress = uiState.appBuilderStep == BuildWizardStep.BUILD &&
         uiState.appBuildProgress?.stage != AppBuildStage.FAILED &&

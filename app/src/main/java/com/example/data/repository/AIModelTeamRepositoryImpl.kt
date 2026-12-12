@@ -256,6 +256,8 @@ class AIModelTeamRepositoryImpl(
                 firestoreDb.collection("users").document(uid).collection("team_executions")
                     .whereEqualTo("teamId", teamId)
                     .orderBy("startedAt", Query.Direction.DESCENDING)
+                    // أحدث 100 تنفيذ للسجل؛ بلا حدّ ينمو التنزيل بلا نهاية.
+                    .limit(100)
                     .snapshots()
                     .map { snapshot ->
                         val remote = snapshot.toObjects(TeamExecution::class.java)

@@ -2185,6 +2185,9 @@ class CrashRepositoryImpl(
         val notificationsFlow: Flow<List<SystemNotification>> = if (fs != null) {
             fs.collection("users").document(uid).collection("notifications")
                 .orderBy("timestamp", Query.Direction.DESCENDING)
+                // أحدث 200 إشعار تكفي العرض والعدّ؛ بلا حدّ كان السجل
+                // كله يُنزَّل ويُراقَب عند كل فتح على اتصال بطيء.
+                .limit(200)
                 .snapshots()
                 .map { snapshot ->
                     snapshot.toObjects(SystemNotification::class.java)

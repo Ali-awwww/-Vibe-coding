@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.*
@@ -40,8 +41,8 @@ fun DevDebugCenterScreen(
     navController: NavController,
     viewModel: DevDebugCenterViewModel
 ) {
-    val state by viewModel.state.collectAsState()
-    val workspaces by viewModel.workspaces.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val workspaces by viewModel.workspaces.collectAsStateWithLifecycle()
 
     var showSdkDialog by remember { mutableStateOf(false) }
     var showSimulateCrashDialog by remember { mutableStateOf(false) }
@@ -517,7 +518,7 @@ fun IncidentsResolutionCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    items(state.incidents) { inc ->
+                    items(state.incidents, key = { it.crashReport.id }) { inc ->
                         val isSelected = inc.crashReport.id == state.activeIncident?.crashReport?.id
                         IncidentPill(
                             incident = inc,
@@ -957,7 +958,7 @@ fun TelemetryLogsCard(logs: List<BuildLog>) {
                     modifier = Modifier.fillMaxWidth().heightIn(max = 160.dp)
                 ) {
                     LazyColumn(modifier = Modifier.padding(8.dp)) {
-                        items(logs) { log ->
+                        items(logs, key = { it.id.ifBlank { "${it.timestamp}-${it.message.hashCode()}" } }) { log ->
                             val color = when (log.type) {
                                 LogType.ERROR -> Color(0xFFEF5350)
                                 LogType.SUCCESS -> Color(0xFF66BB6A)

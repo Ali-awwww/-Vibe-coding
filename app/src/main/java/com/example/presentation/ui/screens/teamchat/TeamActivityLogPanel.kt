@@ -279,7 +279,7 @@ fun TeamActivityLogPanel(
                     Text("رسائل الفريق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = VibeDesignTokens.Color.TextPrimary)
                 }
 
-                items(messagesToShow) { msg ->
+                items(messagesToShow, key = { it.id.ifBlank { "${it.timestamp}-${it.content.hashCode()}" } }) { msg ->
                     val fromMember = team?.members?.find { it.id == msg.fromMemberId }
                     val senderName = when {
                         msg.fromMemberId == "USER" -> "أنت"

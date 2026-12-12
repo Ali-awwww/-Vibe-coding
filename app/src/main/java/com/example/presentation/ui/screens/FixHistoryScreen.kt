@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.CrashVerificationRecord
@@ -37,7 +38,7 @@ fun FixHistoryScreen(
     navController: NavController,
     viewModel: FixHistoryViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var reverifyTarget by remember { mutableStateOf<CrashVerificationRecord?>(null) }
     var verifyVersion by remember { mutableStateOf("") }
     var verifyBuildId by remember { mutableStateOf("") }

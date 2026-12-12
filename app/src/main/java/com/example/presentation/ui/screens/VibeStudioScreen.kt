@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.domain.model.*
 import com.example.presentation.navigation.Screen
@@ -45,8 +46,8 @@ fun VibeStudioScreen(
     navController: NavController,
     viewModel: VibeStudioViewModel
 ) {
-    val uiState by viewModel.uiState.collectAsState()
-    val workspaces by viewModel.workspaces.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val workspaces by viewModel.workspaces.collectAsStateWithLifecycle()
     var showNewProjectDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(initialWorkspaceId) {
@@ -651,7 +652,7 @@ fun WorkspaceSelectionView(
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(workspaces) { workspace ->
+                items(workspaces, key = { it.id.ifBlank { it.name } }) { workspace ->
                     EngCard(
                         modifier = Modifier.fillMaxWidth().clickable { onSelect(workspace) }
                     ) {
@@ -694,7 +695,7 @@ fun FileExplorer(
         }
         Spacer(Modifier.height(8.dp))
         LazyColumn {
-            items(tree) { node ->
+            items(tree, key = { it.file.id.ifBlank { it.file.path } }) { node ->
                 FileNodeItem(node, selectedId, onFileClick, depth = 0)
             }
         }
@@ -774,7 +775,7 @@ fun TerminalPanel(logs: List<BuildLog>) {
     Surface(modifier = Modifier.fillMaxWidth().height(150.dp), color = Color(0xFF1E1E1E)) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             LazyColumn(modifier = Modifier.padding(8.dp)) {
-                items(logs) { log ->
+                items(logs, key = { it.id.ifBlank { "${it.timestamp}-${it.message.hashCode()}" } }) { log ->
                     Text(
                         text = log.message,
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),

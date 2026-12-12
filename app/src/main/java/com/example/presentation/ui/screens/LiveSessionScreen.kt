@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import androidx.navigation.NavController
 import com.example.domain.model.*
@@ -36,10 +37,10 @@ fun LiveSessionScreen(
     navController: NavController,
     viewModel: LiveTestingViewModel
 ) {
-    val session by viewModel.activeSession.collectAsState()
-    val events by viewModel.events.collectAsState()
-    val operationError by viewModel.operationError.collectAsState()
-    val operationErrorResId by viewModel.operationErrorResId.collectAsState()
+    val session by viewModel.activeSession.collectAsStateWithLifecycle()
+    val events by viewModel.events.collectAsStateWithLifecycle()
+    val operationError by viewModel.operationError.collectAsStateWithLifecycle()
+    val operationErrorResId by viewModel.operationErrorResId.collectAsStateWithLifecycle()
     val errorMessage = operationErrorResId?.let { stringResource(it) } ?: operationError
     val listState = rememberLazyListState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -199,7 +200,7 @@ fun LiveSessionScreen(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(events) { event ->
+                            items(events, key = { it.id.ifBlank { "${it.timestamp}-${it.details.hashCode()}" } }) { event ->
                                 EventItem(event)
                             }
 

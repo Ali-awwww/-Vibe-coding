@@ -18,6 +18,7 @@ import androidx.navigation.NavController
 import com.example.R
 import com.example.domain.model.*
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.presentation.navigation.Screen
 import com.example.presentation.viewmodel.LiveTestingViewModel
 import com.example.util.shizuku.ShizukuManager
@@ -30,16 +31,16 @@ fun LiveTestingScreen(
     navController: NavController,
     viewModel: LiveTestingViewModel
 ) {
-    val projects by viewModel.projects.collectAsState()
-    val applications by viewModel.applications.collectAsState()
-    val selectedProjectId by viewModel.selectedProjectId.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
-    val operationError by viewModel.operationError.collectAsState()
-    val operationErrorResId by viewModel.operationErrorResId.collectAsState()
+    val projects by viewModel.projects.collectAsStateWithLifecycle()
+    val applications by viewModel.applications.collectAsStateWithLifecycle()
+    val selectedProjectId by viewModel.selectedProjectId.collectAsStateWithLifecycle()
+    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val operationError by viewModel.operationError.collectAsStateWithLifecycle()
+    val operationErrorResId by viewModel.operationErrorResId.collectAsStateWithLifecycle()
     val operationErrorMessage = operationErrorResId?.let { stringResource(it) } ?: operationError
     val isAgentTransportAvailable = viewModel.isAgentTransportAvailable
     val snackbarHostState = remember { SnackbarHostState() }
-    val sessions by viewModel.sessions.collectAsState()
+    val sessions by viewModel.sessions.collectAsStateWithLifecycle()
 
     var showStartDialog by remember { mutableStateOf<Application?>(null) }
 
@@ -138,7 +139,7 @@ fun LiveTestingScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    items(applications) { app ->
+                    items(applications, key = { it.id.ifBlank { it.packageName } }) { app ->
                         ApplicationCard(
                             application = app,
                             navController = navController,
@@ -158,7 +159,7 @@ fun LiveTestingScreen(
                             )
                         }
 
-                        items(sessions) { session ->
+                        items(sessions, key = { it.id }) { session ->
                             SessionHistoryItem(
                                 session = session,
                                 onClick = { navController.navigate(Screen.LiveSession(session.id)) },
@@ -185,7 +186,7 @@ fun LiveTestingScreen(
         )
     }
 
-    val navigateToSessionId by viewModel.navigateToSessionId.collectAsState()
+    val navigateToSessionId by viewModel.navigateToSessionId.collectAsStateWithLifecycle()
     LaunchedEffect(navigateToSessionId) {
         navigateToSessionId?.let { sessionId ->
             if (isAgentTransportAvailable) {

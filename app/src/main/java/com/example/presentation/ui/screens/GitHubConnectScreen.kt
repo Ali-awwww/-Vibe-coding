@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.R
@@ -36,7 +37,7 @@ import com.example.presentation.viewmodel.GitHubViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GitHubConnectScreen(projectId: String, navController: NavController, viewModel: GitHubViewModel) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val connection = uiState.connection
     var showLinkDialog by remember { mutableStateOf<GitHubRepo?>(null) }
 

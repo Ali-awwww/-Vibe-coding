@@ -2,9 +2,9 @@ package com.example.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.compose.NavHost
@@ -31,8 +31,8 @@ fun AppNavigation(
     }
     
     val navController = rememberNavController()
-    val currentUser by mainViewModel.currentUser.collectAsState()
-    val recoveryLink by passwordRecoveryLink.collectAsState()
+    val currentUser by mainViewModel.currentUser.collectAsStateWithLifecycle()
+    val recoveryLink by passwordRecoveryLink.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
 
     LaunchedEffect(recoveryLink) {
@@ -141,7 +141,7 @@ fun AppNavigation(
             val fixAssistantViewModel: FixAssistantViewModel = viewModel {
                 DependencyProvider.provideFixAssistantViewModel(context)
             }
-            val currentUserId = mainViewModel.currentUser.collectAsState().value?.id
+            val currentUserId = mainViewModel.currentUser.collectAsStateWithLifecycle().value?.id
             FixAssistantScreen(
                 crashId = route.crashId,
                 navController = navController,

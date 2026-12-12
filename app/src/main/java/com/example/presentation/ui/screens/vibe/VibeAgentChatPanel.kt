@@ -318,7 +318,7 @@ fun VibeAgentChatPanel(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 contentPadding = PaddingValues(vertical = 12.dp)
             ) {
-                items(messages) { message ->
+                items(messages, key = { it.id.ifBlank { "${it.timestamp}-${it.content.hashCode()}" } }) { message ->
                     ChatMessageItem(
                         message = message,
                         onExecutePlan = onExecutePlan,

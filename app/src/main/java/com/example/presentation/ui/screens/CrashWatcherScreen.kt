@@ -46,7 +46,9 @@ import com.example.presentation.viewmodel.MonitoredAppItem
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.VibeDesignTokens
 import com.example.util.shizuku.ShizukuManager
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -851,15 +853,21 @@ private fun AppPickerRow(
 @Composable
 private fun AppIconImage(packageName: String, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val iconBitmap = remember(packageName) {
-        runCatching {
-            val drawable = context.packageManager.getApplicationIcon(packageName)
-            drawableToBitmap(drawable)
-        }.getOrNull()
+    // قراءة الأيقونة من النظام وتحويلها عمل ثقيل: كان يتم على الخيط
+    // الرئيسي أثناء رسم كل صف في القائمة فيقطّع التمرير على هاتف ضعيف.
+    // الآن في الخلفية، ويظهر البديل لحظة ثم الأيقونة.
+    val iconBitmap by produceState<Bitmap?>(initialValue = null, packageName) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val drawable = context.packageManager.getApplicationIcon(packageName)
+                drawableToBitmap(drawable)
+            }.getOrNull()
+        }
     }
-    if (iconBitmap != null) {
+    val bitmap = iconBitmap
+    if (bitmap != null) {
         Image(
-            bitmap = iconBitmap.asImageBitmap(),
+            bitmap = bitmap.asImageBitmap(),
             contentDescription = null,
             modifier = modifier
         )
