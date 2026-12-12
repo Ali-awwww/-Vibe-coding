@@ -142,7 +142,10 @@ object DependencyProvider {
             authRepository ?: FirebaseAuthRepository(
                 context = appContext,
                 firestoreProvider = { getFirestore(appContext) },
-                firebaseAuthProvider = { getFirebaseAuth(appContext) }
+                firebaseAuthProvider = { getFirebaseAuth(appContext) },
+                localDataCleaner = {
+                    com.example.data.local.LocalDataWiper.wipe(appContext, getDatabase(appContext))
+                }
             ).also { authRepository = it }
         }
     }

@@ -1010,10 +1010,10 @@
     <string name="builder_dashboard_title">بناء تطبيق جديد</string>
     <string name="builder_dashboard_subtitle">خمس خطوات بسيطة: اختر النوع، صف فكرتك، راجع الخطة، ثم ابنِ وابدأ.</string>
     <string name="settings_delete_account_title">حذف حسابي</string>
-    <string name="settings_delete_account_description">سيُحذف حسابك وكل بياناتك في السحابة نهائياً: مشاريعك وتطبيقاتك وأعطالها ومشكلاتها وإصلاحاتها وفرق الذكاء وسجل استعمالها وإشعاراتك. لا يمكن التراجع بعد الحذف.</string>
+    <string name="settings_delete_account_description">سيُحذف حسابك نهائياً وكل بياناتك في السحابة وعلى هذا الهاتف: مشاريعك وتطبيقاتك وأعطالها ومشكلاتها وإصلاحاتها وفرق الذكاء وسجل استعمالها وإشعاراتك ومفاتيح الربط المحفوظة. لا يمكن التراجع بعد الحذف.</string>
     <string name="settings_delete_account_button">حذف حسابي نهائياً</string>
     <string name="settings_delete_account_dialog_title">حذف الحساب نهائياً؟</string>
-    <string name="settings_delete_account_dialog_text">سيُحذف حسابك وكل بياناتك في السحابة، ولن تستطيع استرجاعها. للتأكيد اكتب كلمة «حذف» في الحقل التالي.</string>
+    <string name="settings_delete_account_dialog_text">سيُحذف حسابك وكل بياناتك في السحابة وعلى هذا الهاتف، ولن تستطيع استرجاعها. للتأكيد اكتب كلمة «حذف» في الحقل التالي.</string>
     <string name="settings_delete_account_confirm_word">حذف</string>
     <string name="settings_delete_account_confirm_hint">اكتب: حذف</string>
     <string name="settings_delete_account_confirm_button">نعم، احذف حسابي</string>

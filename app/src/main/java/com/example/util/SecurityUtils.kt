@@ -77,6 +77,30 @@ object SecurityUtils {
     }
 
     // 2. AES-GCM encryption backed by the non-exportable Android Keystore.
+    /**
+     * حذف مفتاح التشفير نفسه من مخزن مفاتيح أندرويد (عند حذف الحساب).
+     * بعدها أي قيمة مشفرة متبقية في أي مكان تصبح غير قابلة للفك،
+     * وعند أول تشفير لاحق يُنشأ مفتاح جديد تلقائياً.
+     * يعيد true إن حُذف المفتاح أو لم يكن موجوداً أصلاً.
+     */
+    fun deleteEncryptionKey(): Boolean {
+        return try {
+            val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+            if (keyStore.containsAlias(SECRET_KEY_ALIAS)) {
+                keyStore.deleteEntry(SECRET_KEY_ALIAS)
+            }
+            !keyStore.containsAlias(SECRET_KEY_ALIAS)
+        } catch (error: Exception) {
+            if (Build.FINGERPRINT == "robolectric" || System.getProperty("robolectric.version") != null) {
+                // مفتاح الاختبار في الذاكرة فقط، لا شيء محفوظاً ليُحذف.
+                true
+            } else {
+                Log.w("SecurityUtils", "deleteEncryptionKey failed", error)
+                false
+            }
+        }
+    }
+
     fun encryptSecret(plainText: String): String {
         if (plainText.isBlank()) return ""
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")

@@ -47,6 +47,11 @@ class FirebaseAuthRepository(
     private val passwordResetConfirmer: suspend (String, String) -> Unit = { oobCode, newPassword ->
         val firebaseAuth = firebaseAuthProvider() ?: throw FirebaseAuthNotConfiguredException()
         firebaseAuth.confirmPasswordReset(oobCode, newPassword).await()
+    },
+    // مسح البيانات المحلية بعد نجاح حذف الحساب. الإنتاج يمرّر قاعدة Room
+    // عبر DependencyProvider؛ الافتراضي يمسح التفضيلات والمفتاح والذاكرة المؤقتة.
+    private val localDataCleaner: suspend () -> Boolean = {
+        com.example.data.local.LocalDataWiper.wipe(context)
     }
 ) : AuthRepository {
 
@@ -273,6 +278,14 @@ class FirebaseAuthRepository(
             }
 
             setCrashlyticsUserId("")
+            // الحساب وبيانات السحابة حُذفا؛ الآن نمسح النسخة المحلية كلها
+            // (Room والمفاتيح المشفرة والتفضيلات) قبل تسجيل الخروج.
+            // فشل المسح لا يحوّل الحذف الناجح إلى فشل: الحساب ذهب ولا
+            // يمكن إعادة المحاولة، فنكتفي بالتسجيل في السجل.
+            val localWiped = runCatching { localDataCleaner() }.getOrDefault(false)
+            if (!localWiped) {
+                Log.w(TAG, "Account deleted but local data wipe did not fully succeed")
+            }
             runCatching {
                 withTimeoutOrNull(CREDENTIAL_STATE_CLEAR_TIMEOUT_MS) {
                     credentialStateCleaner()
