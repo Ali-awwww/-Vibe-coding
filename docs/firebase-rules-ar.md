@@ -6,19 +6,34 @@ diagnoses/fix_suggestions/integrations/members، وnotifications وaudit_logs
 وmodel_teams وteam_executions وteam_usage_records). لا توجد مجموعات خارج
 `users/{uid}`، ولا قراءة جماعية (collectionGroup)، ولا Firebase Storage في الكود.
 
-## ما يُنشر
+## المشروع الحالي وما نُشر
 
-1. **`firestore.rules`** — يُنشر على قاعدة البيانات المسماة التي يستخدمها التطبيق
-   فعلاً: `ai-studio-android-vibecodi-b9616c61-b596-4737-827c-f09ede972b66`
-   (من `firebase_applet_config.xml` و`firebase.json`)، **لا** على `(default)`.
-   - من وحدة التحكم: Firestore Database ← اختيار تلك القاعدة ← Rules ← لصق
-     محتوى الملف ← Publish.
+نُقل التطبيق في 2026-12-12 إلى مشروع علي **Vibe Coding**
+(`vibe-coding-99951`، خطة Spark المجانية). قاعدة Firestore هي `(default)`
+في موقع `eur3` بوضع الإنتاج، و**نُشرت عليها قواعد `firestore.rules` الحالية
+في 2026-12-12**. فُعّل تسجيل الدخول بالبريد/كلمة المرور وبـ Google، وسُجّل
+تطبيق Android بالحزمة `com.aistudio.crashintelligence.vyfrip` (دون بصمة SHA
+بعد)، وفُعّل Firebase AI Logic (Gemini Developer API) مجاناً. لا توجد حاوية
+Storage. حسابات وبيانات المشروع القديم لم تنتقل.
+
+عند تعديل القواعد لاحقاً:
+
+1. **`firestore.rules`** — يُنشر على قاعدة `(default)` في مشروع
+   `vibe-coding-99951` (من `firebase_applet_config.xml` و`firebase.json`).
+   - من وحدة التحكم: Firestore Database ← Rules ← لصق محتوى الملف ← Publish.
    - أو من الحاسوب: `firebase deploy --only firestore:rules`.
-2. **`storage.rules`** — رفض كامل، لأن التطبيق لا يرفع ملفات. يُنشر فقط إن وُجدت
-   حاوية Storage في المشروع؛ إن لم توجد فلا شيء يُنشر، لكن تحقق في وحدة التحكم
-   أنها غير موجودة أو قواعدها ليست مفتوحة (وضع الاختبار المؤقت).
-3. تحقق أيضاً أن قواعد قاعدة `(default)` إن وُجدت ليست مفتوحة، فالتطبيق لا
-   يستخدمها وأي فتح فيها باب خلفي لا حاجة له.
+2. **`storage.rules`** — رفض كامل، لأن التطبيق لا يرفع ملفات. يُنشر فقط إن
+   أُنشئت حاوية Storage لاحقاً؛ حالياً لا حاوية فلا شيء يُنشر.
+
+## App Check — حالة معروفة بصدق
+
+Firebase AI Logic يفرض App Check تلقائياً. الكود يثبّت مزود Debug في نسخ
+التجربة (يحتاج تسجيل رمز التصحيح الذي يظهر في سجل الهاتف في وحدة التحكم:
+App Check ← التطبيق ← رموز التصحيح، وإلا قد تُرفض طلبات الذكاء في نسخة
+التجربة)، ومزود reCAPTCHA في نسخ الإصدار بمفتاح كان للمشروع القديم فأُفرغ
+عند النقل. قبل إصدار المتجر يلزم إعداد Play Integrity (بصمة SHA-256 لتوقيع
+الإصدار في وحدة التحكم + مزود Play Integrity في الكود). تسجيل الدخول
+وFirestore لا يفرضان App Check حالياً ما لم يُفعَّل الفرض لهما في وحدة التحكم.
 
 ## ما تضمنه القواعد بعد المراجعة
 

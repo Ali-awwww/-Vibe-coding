@@ -2,7 +2,7 @@
 
 ## Overview
 
-Firebase is the sole cloud backend for **Crash Intelligence AI** (`com.aistudio.crashintelligence.vyfrip`, Firebase project `gen-lang-client-0258473942`). All authentication, cloud persistence, AI diagnostics, App Check, and application crash reporting run directly on Firebase.
+Firebase is the sole cloud backend for **Crash Intelligence AI** (`com.aistudio.crashintelligence.vyfrip`, Firebase project `vibe-coding-99951` (Firestore `(default)` database in eur3; migrated 2026-12-12)). All authentication, cloud persistence, AI diagnostics, App Check, and application crash reporting run directly on Firebase.
 
 ## Active Firebase Services
 

@@ -66,7 +66,7 @@ class AIModelTeamRepositoryImpl(
             if (dbId.isNullOrBlank()) {
                 null
             } else {
-                FirebaseFirestore.getInstance(dbId)
+                if (dbId == "(default)") FirebaseFirestore.getInstance() else FirebaseFirestore.getInstance(dbId)
             }
         } catch (_: Throwable) {
             null

@@ -33,7 +33,7 @@ jobs:
 
           data = json.loads(config_path.read_text(encoding="utf-8"))
           project_id = data.get("project_info", {}).get("project_id")
-          expected_project = "gen-lang-client-0258473942"
+          expected_project = "vibe-coding-99951"
           if project_id != expected_project:
               raise SystemExit(
                   f"::error::app/google-services.json project_id mismatch: expected {expected_project}, found {project_id!r}."
@@ -153,7 +153,7 @@ jobs:
           RESOURCES_FILE="${RUNNER_TEMP:-/tmp}/apk-resources.txt"
           "$AAPT2" dump resources "$APK" > "$RESOURCES_FILE"
           grep -q "google_app_id" "$RESOURCES_FILE"
-          grep -q "gen-lang-client-0258473942" "$RESOURCES_FILE"
+          grep -q "vibe-coding-99951" "$RESOURCES_FILE"
           rm -f "$RESOURCES_FILE"
           echo "Verified Firebase configuration resources inside release APK."
           sha256sum "$APK"

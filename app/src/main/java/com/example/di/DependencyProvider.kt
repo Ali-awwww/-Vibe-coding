@@ -53,7 +53,7 @@ object DependencyProvider {
                     android.util.Log.w("DependencyProvider", "firestore_database_id missing/blank: running in local mode")
                     return@synchronized null
                 }
-                val instance = FirebaseFirestore.getInstance(dbId)
+                val instance = if (dbId == "(default)") FirebaseFirestore.getInstance() else FirebaseFirestore.getInstance(dbId)
                 firestore = instance
                 instance
             } catch (e: Throwable) {
