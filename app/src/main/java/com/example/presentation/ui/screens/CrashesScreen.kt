@@ -84,12 +84,19 @@ fun CrashesScreen(
         onLoadMore = viewModel::loadMore,
         onApplyFilters = viewModel::applyFilters,
         onOpenSetupGuide = {
-            navController.navigate(
-                Screen.SetupGuide(
-                    projectId = projectId ?: "default",
-                    applicationId = applicationId ?: "default"
+            val pid = projectId?.takeIf { it.isNotBlank() }
+            if (pid == null) {
+                // No project chosen yet: linking needs a real project first,
+                // never a made-up "default" project.
+                navController.navigate(Screen.Projects)
+            } else {
+                navController.navigate(
+                    Screen.SetupGuide(
+                        projectId = pid,
+                        applicationId = applicationId?.takeIf { it.isNotBlank() } ?: "default"
+                    )
                 )
-            )
+            }
         },
         onCrashClick = { crashId -> navController.navigate(Screen.CrashDetail(crashId)) },
         onAnalyzeClick = { crashId -> navController.navigate(Screen.FixAssistant(crashId)) },

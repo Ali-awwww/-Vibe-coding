@@ -19,9 +19,15 @@ import com.example.domain.model.ModelTeam
 fun DirectTaskAssignmentDialog(
     team: ModelTeam,
     onDismiss: () -> Unit,
-    onConfirmAssign: (memberId: String, taskPrompt: String) -> Unit
+    onConfirmAssign: (memberId: String, taskPrompt: String) -> Unit,
+    initialMemberId: String? = null
 ) {
-    var selectedMemberId by remember { mutableStateOf(team.members.firstOrNull()?.id ?: "") }
+    var selectedMemberId by remember(initialMemberId) {
+        mutableStateOf(
+            team.members.firstOrNull { it.id == initialMemberId }?.id
+                ?: team.members.firstOrNull()?.id ?: ""
+        )
+    }
     var taskPrompt by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
 

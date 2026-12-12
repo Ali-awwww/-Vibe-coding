@@ -716,7 +716,7 @@ fun DiagnosisCard(diagnosis: AIDiagnosis, navController: NavController, crash: C
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (info.contains("symbol", ignoreCase = true) || info.contains("mapping", ignoreCase = true)) {
                                     Button(
-                                        onClick = { crash?.projectId?.let { navController.navigate(Screen.DebugSymbols(it)) } },
+                                        onClick = { crash?.projectId?.takeIf { it.isNotBlank() }?.let { navController.navigate(Screen.DebugSymbols(it)) } ?: navController.navigate(Screen.Projects) },
                                         modifier = Modifier.weight(1f),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
@@ -726,7 +726,7 @@ fun DiagnosisCard(diagnosis: AIDiagnosis, navController: NavController, crash: C
                                 }
                                 if (info.contains("github", ignoreCase = true) || info.contains("code", ignoreCase = true)) {
                                     OutlinedButton(
-                                        onClick = { crash?.projectId?.let { navController.navigate(Screen.GitHubConnect(it)) } },
+                                        onClick = { crash?.projectId?.takeIf { it.isNotBlank() }?.let { navController.navigate(Screen.GitHubConnect(it)) } ?: navController.navigate(Screen.Projects) },
                                         modifier = Modifier.weight(1f),
                                         contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
                                     ) {

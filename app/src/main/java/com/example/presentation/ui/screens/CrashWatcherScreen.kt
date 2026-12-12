@@ -350,7 +350,7 @@ private fun ShizukuStatusSection(
                 }
             }
 
-            AnimatedVisibility(visible = expandedGuide || !uiState.isShizukuAuthorized) {
+            AnimatedVisibility(visible = expandedGuide) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     HorizontalDivider(color = VibeDesignTokens.Color.Cyan.copy(alpha = 0.15f))
 

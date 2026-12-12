@@ -43,7 +43,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config
+@Config(qualifiers = "w411dp-h891dp")
 class IssuesScreenTest {
 
     @get:Rule

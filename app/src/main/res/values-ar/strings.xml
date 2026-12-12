@@ -82,6 +82,8 @@
     <string name="dashboard_release_gate_title">جاهزية النشر</string>
     <string name="dashboard_release_gate_description">تأكد أن تطبيقك جاهز قبل نشره.</string>
     <string name="dashboard_team_validation_title">فحص الفريق</string>
+    <string name="dashboard_ai_models_title">نماذج الذكاء</string>
+    <string name="dashboard_ai_models_description">اختر نموذجك واربط مفتاحك ليعمل الذكاء معك.</string>
     <string name="dashboard_team_validation_description">تأكد أن فرق الذكاء تعمل جيداً.</string>
     <string name="dashboard_all_projects_filter">الكل (%1$d)</string>
     <string name="dashboard_auth_required_title">سجّل الدخول أولاً</string>

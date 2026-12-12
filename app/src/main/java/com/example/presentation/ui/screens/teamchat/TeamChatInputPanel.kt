@@ -267,19 +267,29 @@ fun TeamChatInputPanel(
                             .padding(top = 6.dp)
                     ) {
                         itemsIndexed(attachedFiles) { index, file ->
-                            InputChip(
-                                selected = true,
-                                onClick = { },
-                                label = { Text("${file.name} (${file.sizeBytes / 1024} كيلوبايت)", style = MaterialTheme.typography.labelSmall) },
-                                trailingIcon = {
+                            // Display-only pill: the file name itself is not a
+                            // button; removal is the explicit close button.
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(start = 10.dp, end = 2.dp, top = 2.dp, bottom = 2.dp)
+                                ) {
+                                    Text(
+                                        "${file.name} (${file.sizeBytes / 1024} كيلوبايت)",
+                                        style = MaterialTheme.typography.labelSmall
+                                    )
                                     IconButton(
                                         onClick = { onRemoveAttachedFile(index) },
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(28.dp)
                                     ) {
                                         Icon(Icons.Default.Close, contentDescription = "إزالة الملف", modifier = Modifier.size(14.dp))
                                     }
                                 }
-                            )
+                            }
                         }
                     }
                 }

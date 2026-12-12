@@ -461,6 +461,14 @@ internal fun DashboardScreenContent(
                                     onClick = { onNavigate(Screen.ModelTeams) }
                                 )
                                 DashboardToolCard(
+                                    title = stringResource(R.string.dashboard_ai_models_title),
+                                    subtitle = stringResource(R.string.dashboard_ai_models_description),
+                                    icon = Icons.Default.Psychology,
+                                    accent = VibeDesignTokens.Color.Violet,
+                                    tag = "dashboard_tool_ai_models",
+                                    onClick = { onNavigate(Screen.AIModels) }
+                                )
+                                DashboardToolCard(
                                     title = stringResource(R.string.dashboard_team_validation_title),
                                     subtitle = stringResource(R.string.dashboard_team_validation_description),
                                     icon = Icons.Default.Verified,

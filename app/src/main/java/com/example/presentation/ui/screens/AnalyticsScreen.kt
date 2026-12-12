@@ -170,7 +170,7 @@ fun AnalyticsScreen(
                                     Screen.Crashes(
                                         projectId = uiState.filter.projectId,
                                         applicationId = uiState.filter.applicationId,
-                                        filterTitle = "كل أعطال الفترة"
+                                        filterTitle = "كل الأعطال"
                                     )
                                 )
                             },
@@ -205,7 +205,7 @@ fun AnalyticsScreen(
                                     Screen.Crashes(
                                         projectId = uiState.filter.projectId,
                                         applicationId = uiState.filter.applicationId,
-                                        filterTitle = "أعطال المستخدمين"
+                                        filterTitle = "كل الأعطال"
                                     )
                                 )
                             },
@@ -418,7 +418,7 @@ fun ChartsAndBreakdownTab(
                         Screen.Crashes(
                             projectId = uiState.filter.projectId,
                             applicationId = uiState.filter.applicationId,
-                            filterTitle = "أعطال ${point.label}"
+                            filterTitle = "كل الأعطال"
                         )
                     )
                 }
@@ -537,7 +537,7 @@ fun ChartsAndBreakdownTab(
                             Screen.Crashes(
                                 projectId = uiState.filter.projectId,
                                 applicationId = uiState.filter.applicationId,
-                                filterTitle = "الجهاز: ${item.name}"
+                                filterTitle = "كل الأعطال"
                             )
                         )
                     }
@@ -597,7 +597,7 @@ fun TemporalComparisonTab(
                     Screen.Crashes(
                         projectId = uiState.filter.projectId,
                         applicationId = uiState.filter.applicationId,
-                        filterTitle = "اليوم وأمس"
+                        filterTitle = "كل الأعطال"
                     )
                 )
             }
@@ -612,7 +612,7 @@ fun TemporalComparisonTab(
                     Screen.Crashes(
                         projectId = uiState.filter.projectId,
                         applicationId = uiState.filter.applicationId,
-                        filterTitle = "مقارنة الأسبوع"
+                        filterTitle = "كل الأعطال"
                     )
                 )
             }
@@ -627,7 +627,7 @@ fun TemporalComparisonTab(
                     Screen.Crashes(
                         projectId = uiState.filter.projectId,
                         applicationId = uiState.filter.applicationId,
-                        filterTitle = "مقارنة الشهر"
+                        filterTitle = "كل الأعطال"
                     )
                 )
             }
@@ -717,6 +717,8 @@ fun VersionComparisonTab(
                             .clickable {
                                 navController.navigate(
                                     Screen.Crashes(
+                                        projectId = uiState.filter.projectId,
+                                        applicationId = uiState.filter.applicationId,
                                         appVersion = s2.version,
                                         filterTitle = "أعطال الإصدار v${s2.version}"
                                     )

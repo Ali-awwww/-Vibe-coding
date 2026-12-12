@@ -5,6 +5,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -66,7 +68,17 @@ fun TimeSeriesBarChart(
                 .height(180.dp)
                 .padding(horizontal = 8.dp, vertical = 12.dp)
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(points) {
+                        detectTapGestures { offset ->
+                            val slot = size.width / points.size.coerceAtLeast(1)
+                            val index = (offset.x / slot).toInt().coerceIn(0, points.lastIndex)
+                            onPointClick(points[index])
+                        }
+                    }
+            ) {
                 val canvasWidth = size.width
                 val canvasHeight = size.height
                 val bottomPadding = 30f

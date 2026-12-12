@@ -779,7 +779,17 @@ fun ActiveIncidentDetails(
                     Text("افهم السبب واقترح إصلاحاً")
                 }
             }
-            IncidentStatus.DIAGNOSED, IncidentStatus.FIX_PROPOSED -> {
+            IncidentStatus.DIAGNOSED -> {
+                Button(
+                    onClick = onDiagnose,
+                    modifier = Modifier.fillMaxWidth().testTag("btn_diagnose_again")
+                ) {
+                    Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("اقترح إصلاحاً الآن")
+                }
+            }
+            IncidentStatus.FIX_PROPOSED -> {
                 Button(
                     onClick = onApplyFix,
                     enabled = !isFixing,

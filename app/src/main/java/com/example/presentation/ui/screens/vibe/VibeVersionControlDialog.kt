@@ -630,8 +630,8 @@ private fun GitHubSyncTab(
     onPull: (owner: String, repo: String) -> Unit,
     onCreatePR: (title: String, head: String, base: String, body: String) -> Unit
 ) {
-    var owner by remember { mutableStateOf("my-org") }
-    var repo by remember { mutableStateOf("my-project") }
+    var owner by remember { mutableStateOf("") }
+    var repo by remember { mutableStateOf("") }
     var showPrDialog by remember { mutableStateOf(false) }
     var prTitle by remember { mutableStateOf("") }
     var prBody by remember { mutableStateOf("") }
@@ -679,8 +679,8 @@ private fun GitHubSyncTab(
 
                     FlowRow(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            onClick = { onPush(owner, repo) },
-                            enabled = !isPushPulling,
+                            onClick = { onPush(owner.trim(), repo.trim()) },
+                            enabled = !isPushPulling && owner.isNotBlank() && repo.isNotBlank(),
                             modifier = Modifier
                         ) {
                             Icon(Icons.Default.CloudUpload, null)
@@ -689,8 +689,8 @@ private fun GitHubSyncTab(
                         }
 
                         OutlinedButton(
-                            onClick = { onPull(owner, repo) },
-                            enabled = !isPushPulling,
+                            onClick = { onPull(owner.trim(), repo.trim()) },
+                            enabled = !isPushPulling && owner.isNotBlank() && repo.isNotBlank(),
                             modifier = Modifier
                         ) {
                             Icon(Icons.Default.CloudDownload, null)

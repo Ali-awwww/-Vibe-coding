@@ -328,6 +328,9 @@ internal fun ReviewBlueprintStep(
 ) {
     var projectName by remember(blueprint.id) { mutableStateOf(blueprint.name) }
     var selectedFeatures by remember(blueprint.id) { mutableStateOf(blueprint.coreFeatures.toSet()) }
+    // Full feature list stays visible so an unchecked feature can be re-checked;
+    // only the selection is written back to the blueprint.
+    val allFeatures = remember(blueprint.id) { blueprint.coreFeatures }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
@@ -400,7 +403,7 @@ internal fun ReviewBlueprintStep(
                 }
             }
 
-            if (blueprint.coreFeatures.isNotEmpty()) {
+            if (allFeatures.isNotEmpty()) {
                 item {
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp)) {
@@ -410,7 +413,7 @@ internal fun ReviewBlueprintStep(
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(Modifier.height(6.dp))
-                            blueprint.coreFeatures.forEach { feature ->
+                            allFeatures.forEach { feature ->
                                 val isChecked = selectedFeatures.contains(feature)
                                 Row(
                                     modifier = Modifier

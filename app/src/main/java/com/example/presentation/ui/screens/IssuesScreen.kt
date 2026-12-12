@@ -517,7 +517,11 @@ fun IssuesScreen(
                         }
                     }
                 },
-                confirmButton = {}
+                confirmButton = {
+                    TextButton(onClick = { showProjectDialog = false }) {
+                        Text(stringResource(R.string.issues_dismiss))
+                    }
+                }
             )
         }
     }

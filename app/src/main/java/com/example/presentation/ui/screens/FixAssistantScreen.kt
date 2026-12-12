@@ -684,7 +684,7 @@ fun FixCrashHeader(crash: CrashReport) {
                 fontFamily = JetBrainsMono
             )
 
-            TextButton(
+            if (crash.stackTrace.isNotBlank()) TextButton(
                 onClick = { stackTraceExpanded = !stackTraceExpanded },
                 modifier = Modifier.fillMaxWidth()
             ) {

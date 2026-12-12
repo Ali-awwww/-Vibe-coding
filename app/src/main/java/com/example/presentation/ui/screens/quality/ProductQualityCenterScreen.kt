@@ -207,7 +207,21 @@ private fun navigateToInspectedScreen(navController: NavController, routeClass: 
             routeClass.contains("ModelTeams") -> navController.navigate(Screen.ModelTeams)
             routeClass.contains("TeamValidation") -> navController.navigate(Screen.TeamValidation)
             routeClass.contains("Settings") -> navController.navigate(Screen.Settings)
-            else -> navController.navigate(Screen.Dashboard)
+            routeClass.contains("CrashDetail") || routeClass.contains("FixAssistant") ||
+                routeClass.contains("FixHistory") || routeClass.contains("LiveSession") ->
+                navController.navigate(Screen.Crashes())
+            routeClass.contains("Integrations") || routeClass.contains("SetupGuide") ||
+                routeClass.contains("GitHubConnect") || routeClass.contains("DebugSymbols") ->
+                navController.navigate(Screen.Projects)
+            routeClass.contains("TeamDetail") || routeClass.contains("CreateTeam") ||
+                routeClass.contains("TeamUsage") || routeClass.contains("TeamChat") ->
+                navController.navigate(Screen.ModelTeams)
+            routeClass.contains("CrashWatcher") -> navController.navigate(Screen.CrashWatcher)
+            routeClass.contains("MyAppsDiagnosis") -> navController.navigate(Screen.MyAppsDiagnosis)
+            routeClass.contains("AppBuilder") -> navController.navigate(Screen.AppBuilder)
+            routeClass.contains("Applications") -> navController.navigate(Screen.Projects)
+            // ProductQualityCenter itself: already here, do nothing.
+            else -> Unit
         }
     } catch (_: Exception) {}
 }

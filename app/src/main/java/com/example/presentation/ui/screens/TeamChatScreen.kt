@@ -109,6 +109,7 @@ fun TeamChatScreenContent(
     onClearStatusMessage: () -> Unit
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
+    var preselectedMemberId by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let {
@@ -342,8 +343,8 @@ fun TeamChatScreenContent(
                                         isExecuting = uiState.isExecuting,
                                         isPaused = uiState.isPaused,
                                         durationSeconds = uiState.executionDurationSeconds,
-                                        onAssignTaskToMember = { onSetShowAssignDialog(true) },
-                                        onChangeMemberModel = { onSetShowChangeAgentDialog(true) },
+                                        onAssignTaskToMember = { memberId -> preselectedMemberId = memberId; onSetShowAssignDialog(true) },
+                                        onChangeMemberModel = { memberId -> preselectedMemberId = memberId; onSetShowChangeAgentDialog(true) },
                                         onRetryStep = { stepId ->
                                             onSendInstruction(TeamInstruction.RetryStep(stepId))
                                         }
@@ -397,6 +398,7 @@ fun TeamChatScreenContent(
     if (uiState.showAssignDialog && uiState.selectedTeam != null) {
         DirectTaskAssignmentDialog(
             team = uiState.selectedTeam,
+            initialMemberId = preselectedMemberId,
             onDismiss = { onSetShowAssignDialog(false) },
             onConfirmAssign = onConfirmAssignTask
         )
@@ -406,6 +408,7 @@ fun TeamChatScreenContent(
         ChangeAgentDialog(
             team = uiState.selectedTeam,
             availableModels = uiState.availableModels,
+            initialMemberId = preselectedMemberId,
             onDismiss = { onSetShowChangeAgentDialog(false) },
             onConfirmChange = onConfirmChangeAgent
         )

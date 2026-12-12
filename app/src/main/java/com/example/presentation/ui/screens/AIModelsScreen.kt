@@ -267,7 +267,7 @@ internal fun AIModelsScreenContent(
 
             if (uiState.isLoadError) {
                 AlertDialog(
-                    onDismissRequest = {},
+                    onDismissRequest = onNavigateBack,
                     containerColor = VibeDesignTokens.Color.SpacePanelRaised,
                     titleContentColor = VibeDesignTokens.Color.TextPrimary,
                     textContentColor = VibeDesignTokens.Color.TextMuted,
@@ -276,6 +276,11 @@ internal fun AIModelsScreenContent(
                     confirmButton = {
                         TextButton(onClick = onRefresh, enabled = !uiState.isLoading) {
                             Text(stringResource(R.string.ai_models_retry), color = VibeDesignTokens.Color.Cyan)
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = onNavigateBack) {
+                            Text(stringResource(R.string.issues_dismiss), color = VibeDesignTokens.Color.Cyan)
                         }
                     }
                 )

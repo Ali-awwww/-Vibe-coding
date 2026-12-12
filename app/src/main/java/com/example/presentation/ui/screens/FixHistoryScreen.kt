@@ -12,7 +12,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -226,6 +228,7 @@ fun VerificationCard(
 ) {
     var expanded by remember(record.id) { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
+    val clipboardManager = LocalClipboardManager.current
     val formattedDate = remember(record.verifiedAt) {
         SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(record.verifiedAt))
     }
@@ -305,8 +308,8 @@ fun VerificationCard(
                 ) {
                     record.fixCommitSha?.takeIf { it.isNotBlank() }?.let { sha ->
                         AssistChip(
-                            onClick = {},
-                            label = { Text("التغيير: $sha", fontSize = 11.sp) },
+                            onClick = { clipboardManager.setText(AnnotatedString(sha)) },
+                            label = { Text("انسخ رقم التغيير: $sha", fontSize = 11.sp) },
                             leadingIcon = { Icon(Icons.Default.Commit, null, modifier = Modifier.size(14.dp)) }
                         )
                     }

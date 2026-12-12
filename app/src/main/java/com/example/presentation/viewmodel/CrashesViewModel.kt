@@ -108,7 +108,11 @@ class CrashesViewModel(
                 val matchProject = filter.projectId == null || crash.projectId == filter.projectId
                 val matchApp = filter.applicationId == null || crash.applicationId == filter.applicationId
                 val matchException = filter.exceptionType == null ||
-                    crash.exceptionType.equals(filter.exceptionType, ignoreCase = true)
+                    crash.exceptionType.equals(filter.exceptionType, ignoreCase = true) ||
+                    // Issue titles often embed the type ("Type: message"), so
+                    // an exact match would open an empty list for real crashes.
+                    filter.exceptionType.contains(crash.exceptionType, ignoreCase = true) ||
+                    crash.exceptionType.contains(filter.exceptionType, ignoreCase = true)
                 val matchVersion = filter.appVersion == null ||
                     crash.appVersion.equals(filter.appVersion, ignoreCase = true)
                 val matchSeverity = filter.severity == null ||

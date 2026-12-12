@@ -55,6 +55,7 @@ fun ModelTeamsScreen(
             }
         },
         onNavigateToValidation = { navController.navigate(Screen.TeamValidation) },
+        onNavigateToModels = { navController.navigate(Screen.AIModels) },
         onNavigateToChat = { navController.navigate(Screen.TeamChat()) },
         onNavigateToLogin = { navController.navigate(Screen.Login) },
         onNavigateToTeamDetail = { navController.navigate(Screen.TeamDetail(it.id)) },
@@ -91,6 +92,7 @@ fun ModelTeamsScreenContent(
     uiState: ModelTeamsUiState,
     onBack: () -> Unit,
     onNavigateToValidation: () -> Unit,
+    onNavigateToModels: () -> Unit = {},
     onNavigateToChat: () -> Unit,
     onNavigateToLogin: () -> Unit,
     onNavigateToTeamDetail: (ModelTeam) -> Unit,
@@ -236,7 +238,8 @@ fun ModelTeamsScreenContent(
                                 onAddMember = onAddMember,
                                 onRemoveMember = onRemoveMember,
                                 onCancel = onCancelCreate,
-                                onSave = onSaveTeam
+                                onSave = onSaveTeam,
+                                onOpenModels = onNavigateToModels
                             )
                         }
 

@@ -628,6 +628,7 @@ private fun FirstAidCard(
             Spacer(Modifier.height(8.dp))
             Button(
                 onClick = { viewModel.retryDiagnosisAfterFirstAid() },
+                enabled = uiState.phase == DiagnosisPhase.IDLE || uiState.phase == DiagnosisPhase.DONE,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.my_apps_diagnosis_first_aid_retry))

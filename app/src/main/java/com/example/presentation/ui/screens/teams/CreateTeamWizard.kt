@@ -29,7 +29,8 @@ internal fun CreateTeamWizard(
     onAddMember: (AIModel, TeamRole) -> Unit,
     onRemoveMember: (String) -> Unit,
     onCancel: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onOpenModels: () -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier
@@ -210,11 +211,19 @@ internal fun CreateTeamWizard(
                     modifier = Modifier.fillMaxWidth(),
                     borderColor = VibeDesignTokens.Color.Warning.copy(alpha = 0.45f)
                 ) {
-                    Text(
-                        text = "لا نماذج جاهزة بعد. أضف نموذجاً أولاً من شاشة «نماذج الذكاء».",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = VibeDesignTokens.Color.Warning
-                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = "لا نماذج جاهزة بعد. أضف نموذجاً أولاً من شاشة «نماذج الذكاء».",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = VibeDesignTokens.Color.Warning
+                        )
+                        Button(
+                            onClick = onOpenModels,
+                            modifier = Modifier.fillMaxWidth().testTag("open_ai_models_button")
+                        ) {
+                            Text("افتح نماذج الذكاء")
+                        }
+                    }
                 }
             }
         } else {

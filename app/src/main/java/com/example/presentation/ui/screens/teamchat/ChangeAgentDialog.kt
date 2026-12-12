@@ -27,11 +27,18 @@ fun ChangeAgentDialog(
     team: ModelTeam,
     availableModels: List<AIModel>,
     onDismiss: () -> Unit,
-    onConfirmChange: (memberId: String, newModelId: String) -> Unit
+    onConfirmChange: (memberId: String, newModelId: String) -> Unit,
+    initialMemberId: String? = null
 ) {
-    var selectedMemberId by remember { mutableStateOf(team.members.firstOrNull()?.id ?: "") }
-    var selectedModelId by remember {
-        val currentMember = team.members.firstOrNull()
+    var selectedMemberId by remember(initialMemberId) {
+        mutableStateOf(
+            team.members.firstOrNull { it.id == initialMemberId }?.id
+                ?: team.members.firstOrNull()?.id ?: ""
+        )
+    }
+    var selectedModelId by remember(initialMemberId) {
+        val currentMember = team.members.firstOrNull { it.id == initialMemberId }
+            ?: team.members.firstOrNull()
         mutableStateOf(currentMember?.modelId ?: availableModels.firstOrNull()?.id ?: "")
     }
     var freeOnlyFilter by remember { mutableStateOf(team.governance.freeOnly) }

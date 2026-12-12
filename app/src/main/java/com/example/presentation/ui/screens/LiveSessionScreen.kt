@@ -186,6 +186,17 @@ fun LiveSessionScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Spacer(modifier = Modifier.height(8.dp))
+                            if (session?.status == TestSessionStatus.CRASH_DETECTED) {
+                                CrashDetectedAlert(
+                                    canViewDetails = !session?.crashId.isNullOrBlank(),
+                                    onViewDetails = {
+                                        session?.crashId?.takeIf { it.isNotBlank() }?.let { id ->
+                                            navController.navigate(Screen.CrashDetail(id))
+                                        }
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
                             Text(
                                 stringResource(R.string.live_testing_waiting_events_body),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -207,8 +218,9 @@ fun LiveSessionScreen(
                             if (session?.status == TestSessionStatus.CRASH_DETECTED) {
                                 item {
                                     CrashDetectedAlert(
+                                        canViewDetails = !session?.crashId.isNullOrBlank(),
                                         onViewDetails = {
-                                            session?.crashId?.let { id ->
+                                            session?.crashId?.takeIf { it.isNotBlank() }?.let { id ->
                                                 navController.navigate(Screen.CrashDetail(id))
                                             }
                                         }
@@ -407,7 +419,7 @@ private fun eventTypeLabel(type: TestEventType): String = when (type) {
 }
 
 @Composable
-fun CrashDetectedAlert(onViewDetails: () -> Unit) {
+fun CrashDetectedAlert(onViewDetails: () -> Unit, canViewDetails: Boolean = true) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -436,6 +448,7 @@ fun CrashDetectedAlert(onViewDetails: () -> Unit) {
             Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = onViewDetails,
+                enabled = canViewDetails,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error

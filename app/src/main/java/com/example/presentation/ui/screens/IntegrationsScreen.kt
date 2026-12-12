@@ -48,7 +48,7 @@ fun IntegrationsScreen(
         onBack = { navController.popBackStack() },
         onOpenGitHub = { navController.navigate(Screen.GitHubConnect(projectId)) },
         onOpenDebugSymbols = { navController.navigate(Screen.DebugSymbols(projectId)) },
-        onOpenSetupGuide = { navController.navigate(Screen.SetupGuide(projectId, "app_unknown")) },
+        onOpenSetupGuide = { navController.navigate(Screen.Applications(projectId)) },
         onSync = { viewModel.syncCrashes(projectId) },
         onAddIntegration = { name, type, config ->
             viewModel.addIntegration(projectId, name, type, config)

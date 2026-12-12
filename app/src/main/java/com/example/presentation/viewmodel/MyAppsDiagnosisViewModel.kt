@@ -841,6 +841,9 @@ class MyAppsDiagnosisViewModel(
 
     /** بعد الإسعافات: امسح التقرير وأعد التشخيص من جديد لترى هل ما زال يتعطل. */
     fun retryDiagnosisAfterFirstAid() {
+        // Never start a second diagnosis while one is already running.
+        val phase = _state.value.phase
+        if (phase != DiagnosisPhase.IDLE && phase != DiagnosisPhase.DONE) return
         _state.update { it.copy(latestReport = null, phase = DiagnosisPhase.IDLE) }
         startDiagnosis()
     }
