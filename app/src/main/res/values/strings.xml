@@ -38,6 +38,12 @@
     <string name="dashboard_nav_settings">الإعدادات</string>
     <string name="dashboard_choose_project">اختر مشروعاً</string>
     <string name="dashboard_overview_title">حالة تطبيقاتي</string>
+    <string name="onboarding_title">ابدأ من هنا</string>
+    <string name="onboarding_desc">فايب كودينغ يراقب أعطال تطبيقك ويساعدك على إصلاحها. ثلاث خطوات وتصبح جاهزاً:</string>
+    <string name="onboarding_step1">١. أنشئ مشروعك الأول</string>
+    <string name="onboarding_step2">٢. اربط تطبيقك لتصلنا أعطاله</string>
+    <string name="onboarding_step3">٣. راقب الأعطال وأصلحها بمساعدة الذكاء</string>
+    <string name="onboarding_button">أضف مشروعك الأول</string>
     <string name="dashboard_projects_badge">%1$d مشروع</string>
     <string name="dashboard_stat_projects">مشاريعي</string>
     <string name="dashboard_stat_apps">التطبيقات</string>

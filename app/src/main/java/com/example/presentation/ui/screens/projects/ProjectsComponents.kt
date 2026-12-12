@@ -165,9 +165,30 @@ internal fun ProjectsListTab(
                         style = MaterialTheme.typography.bodySmall,
                         color = VibeDesignTokens.Color.TextMuted
                     )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "١. أنشئ مشروعك الأول",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = VibeDesignTokens.Color.TextPrimary
+                        )
+                        Text(
+                            text = "٢. اربط تطبيقك لتصلنا أعطاله",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = VibeDesignTokens.Color.TextPrimary
+                        )
+                        Text(
+                            text = "٣. راقب الأعطال وأصلحها بمساعدة الذكاء",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = VibeDesignTokens.Color.TextPrimary
+                        )
+                    }
                     Button(
                         onClick = onCreateProject,
                         modifier = Modifier
+                            .fillMaxWidth()
                             .minimumInteractiveComponentSize()
                             .testTag("projects_empty_create_button"),
                         colors = ButtonDefaults.buttonColors(

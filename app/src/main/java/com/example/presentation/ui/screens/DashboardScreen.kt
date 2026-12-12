@@ -238,6 +238,61 @@ internal fun DashboardScreenContent(
                             )
                         }
 
+                        if (uiState.projects.isEmpty() && uiState.error.isNullOrBlank()) {
+                            item {
+                                DashboardPanel(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("dashboard_onboarding_card")
+                                ) {
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Text(
+                                            text = stringResource(R.string.onboarding_title),
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = VibeDesignTokens.Color.TextPrimary
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.onboarding_desc),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = VibeDesignTokens.Color.TextMuted
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.onboarding_step1),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = VibeDesignTokens.Color.TextPrimary
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.onboarding_step2),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = VibeDesignTokens.Color.TextPrimary
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.onboarding_step3),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = VibeDesignTokens.Color.TextPrimary
+                                        )
+                                        Button(
+                                            onClick = { onNavigate(Screen.Projects) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("dashboard_onboarding_button"),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = VibeDesignTokens.Color.Cyan,
+                                                contentColor = VibeDesignTokens.Color.OnCyan
+                                            )
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.onboarding_button),
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         if (uiState.projects.isNotEmpty()) {
                             item {
                                 DashboardSectionHeader(
