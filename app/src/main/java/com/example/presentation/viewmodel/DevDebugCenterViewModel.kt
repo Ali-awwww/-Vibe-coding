@@ -180,7 +180,7 @@ class DevDebugCenterViewModel(
             _state.update { it.copy(isLoading = true, error = null) }
             val result = vibeStudioRepository.setupWorkspaceMonitoring(workspace.id)
             result.onSuccess { profile ->
-                refreshCurrentWorkspace(feedback = "تم توليد مقتطف SDK فقط؛ لم يتم تثبيت SDK أو تفعيل المراقبة أو الاتصال بجهاز.")
+                refreshCurrentWorkspace(feedback = "كود ربط المراقبة جاهز؛ لم يُربط بتطبيقك بعد.")
             }.onFailure { err ->
                 _state.update { it.copy(isLoading = false, error = "فشل إعداد المراقبة: ${err.message}") }
             }
@@ -215,7 +215,7 @@ class DevDebugCenterViewModel(
                 stackTrace = stackTrace
             )
             result.onSuccess { crash ->
-                refreshCurrentWorkspace(feedback = "تم إنشاء سجل محاكاة محلي: ${crash.exceptionType} (${crash.id.take(8)}). لم يُرسل أي telemetry إلى خدمة خارجية.")
+                refreshCurrentWorkspace(feedback = "أُنشئ عطل تجريبي للتجربة فقط، ولم يُرسل شيء إلى الخارج.")
             }.onFailure { err ->
                 _state.update { it.copy(isLoading = false, error = "فشل إنشاء سجل المحاكاة: ${err.message}") }
             }
@@ -227,7 +227,7 @@ class DevDebugCenterViewModel(
             _state.update { it.copy(isLoading = true, error = null) }
             val result = vibeStudioRepository.diagnoseCrashAndGenerateFix(crashId)
             result.onSuccess { (_, fix) ->
-                refreshCurrentWorkspace(feedback = "تم إنشاء تحليل محلي أولي ومقترح إصلاح في ${fix.filePath}")
+                refreshCurrentWorkspace(feedback = "عرفنا السبب واقترحنا إصلاحاً في ${fix.filePath}")
             }.onFailure { err ->
                 _state.update { it.copy(isLoading = false, error = "فشل التشخيص: ${err.message}") }
             }
@@ -243,7 +243,7 @@ class DevDebugCenterViewModel(
             _state.update { it.copy(isFixing = true, error = null) }
             val result = vibeStudioRepository.applyClosedLoopFix(fixId)
             result.onSuccess { commit ->
-                refreshCurrentWorkspace(feedback = "تم تطبيق الإصلاح في الملفات وإنشاء الالتزام ${commit.id.take(7)} بنجاح")
+                refreshCurrentWorkspace(feedback = "طُبّق الإصلاح في مشروعك وحُفظ التغيير ${commit.id.take(7)}")
             }.onFailure { err ->
                 _state.update { it.copy(isFixing = false, error = "فشل تطبيق الإصلاح: ${err.message}") }
             }

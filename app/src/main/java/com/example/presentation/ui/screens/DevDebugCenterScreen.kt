@@ -62,7 +62,7 @@ fun DevDebugCenterScreen(
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         Text(
-                            text = state.selectedWorkspace?.name ?: "Crash Intelligence Loop",
+                            text = state.selectedWorkspace?.name ?: stringResource(R.string.dev_debug_subtitle),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -77,7 +77,7 @@ fun DevDebugCenterScreen(
                         },
                         modifier = Modifier.testTag("dev_debug_back_btn")
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
                 actions = {
@@ -85,7 +85,7 @@ fun DevDebugCenterScreen(
                         onClick = { viewModel.refresh() },
                         modifier = Modifier.testTag("dev_debug_refresh_btn")
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                        Icon(Icons.Default.Refresh, contentDescription = "تحديث")
                     }
                 }
             )
@@ -145,7 +145,7 @@ fun DevDebugCenterScreen(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { viewModel.clearFeedbackMessage() }) {
-                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -176,15 +176,30 @@ fun DevDebugCenterScreen(
                             modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = { viewModel.clearFeedbackMessage() }) {
-                            Icon(Icons.Default.Close, contentDescription = "Dismiss", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Close, contentDescription = "إغلاق", modifier = Modifier.size(18.dp))
                         }
                     }
                 }
             }
 
             if (state.isLoading && state.selectedWorkspace == null) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(modifier = Modifier.testTag("dev_debug_loading"))
+                Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        CircularProgressIndicator(modifier = Modifier.testTag("dev_debug_loading"))
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = stringResource(R.string.dev_debug_loading),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.dev_debug_loading_hint),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             } else if (workspaces.isEmpty()) {
                 EmptyWorkspaceState(onGoToVibeStudio = { navController.navigate(Screen.VibeStudio()) })
@@ -247,13 +262,13 @@ fun DevDebugCenterScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("تهيئة Crash Intelligence SDK")
+                    Text("كود ربط المراقبة بتطبيقك")
                 }
             },
             text = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "التقنية المستهدفة: ${profile.targetPlatform}",
+                        text = "نوع تطبيقك: ${profile.targetPlatform} — انسخ الكود وضعه في تطبيقك كما هو.",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -343,13 +358,13 @@ fun MonitoringAndSessionCard(
             // IDs and Setup Summary
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "معرف مساحة العمل (Workspace ID)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(text = ws?.id?.take(12) ?: "---", style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
+                    Text(text = "المشروع", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = ws?.name ?: "—", style = MaterialTheme.typography.bodyMedium)
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "حالة ربط SDK", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(text = "ربط المراقبة بتطبيقك", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
-                        text = if (profile?.isSdkConfigured == true) "مربوط ومتحقق منه" else "المقتطف جاهز؛ SDK غير مثبت",
+                        text = if (profile?.isSdkConfigured == true) "مربوط ويعمل" else "الكود جاهز، لم يُربط بعد",
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (profile?.isSdkConfigured == true) Color(0xFF2E7D32) else MaterialTheme.colorScheme.tertiary,
                         fontWeight = FontWeight.SemiBold
@@ -372,18 +387,18 @@ fun MonitoringAndSessionCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "جلسة اختبار فعلية (Android Agent)",
+                            text = "اختبار التطبيق مباشرة",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                         runContext?.let {
                             StatusChip(status = it.status.name)
-                        } ?: Text(text = "غير متاحة: لا يوجد Agent متصل", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } ?: Text(text = "غير متاح بعد", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
 
                     if (runContext != null) {
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "Build: ${runContext.buildId} | Commit: ${runContext.commitSha.take(7)} | Events: ${runContext.eventCount}",
+                            text = "رقم البناء: ${runContext.buildId} | التغيير: ${runContext.commitSha.take(7)} | الأحداث: ${runContext.eventCount}",
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)
                         )
                     }
@@ -393,6 +408,15 @@ fun MonitoringAndSessionCard(
             Spacer(modifier = Modifier.height(16.dp))
 
             // Action Buttons
+            Button(
+                onClick = onReportCrash,
+                modifier = Modifier.fillMaxWidth().testTag("btn_simulate_crash")
+            ) {
+                Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(text = "جرّب عطلاً تجريبياً")
+            }
+            Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -403,30 +427,22 @@ fun MonitoringAndSessionCard(
                 ) {
                     Icon(Icons.Default.Terminal, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "كود SDK", fontSize = 12.sp)
+                    Text(text = "كود ربط المراقبة")
                 }
 
-                Button(
+                OutlinedButton(
                     onClick = {},
                     enabled = false,
-                    modifier = Modifier.weight(1.2f).testTag("btn_start_test_session")
+                    modifier = Modifier.weight(1f).testTag("btn_start_test_session")
                 ) {
                     Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "غير متاح حالياً", fontSize = 11.sp)
-                }
-
-                FilledTonalButton(
-                    onClick = onReportCrash,
-                    modifier = Modifier.weight(1.2f).testTag("btn_simulate_crash")
-                ) {
-                    Icon(Icons.Default.BugReport, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(text = "محاكاة عطل محلي", fontSize = 11.sp)
+                    Text(text = "الاختبار المباشر غير متاح بعد")
                 }
             }
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "لن تُنشأ جلسة اختبار وهمية. يلزم Android Agent فعلي ومشغّل عمليات معزول لبدء الاختبار.",
+                text = "العطل التجريبي للتجربة فقط ولا يمثل عطلاً حقيقياً. والاختبار المباشر لن نعرضه حتى يعمل فعلاً.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.tertiary
             )
@@ -488,7 +504,7 @@ fun IncidentsResolutionCard(
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold)
                         )
                         Text(
-                            text = "استقبل تقارير telemetry من SDK مثبت فعلياً أو أنشئ سجل محاكاة محلياً للتحليل الأولي.",
+                            text = "اربط المراقبة بتطبيقك لتصلنا أعطاله، أو جرّب عطلاً تجريبياً من البطاقة أعلاه.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center
@@ -564,7 +580,7 @@ fun IncidentPill(
             Spacer(modifier = Modifier.width(8.dp))
             Column {
                 Text(
-                    text = incident.crashReport.exceptionType,
+                    text = incident.crashReport.exceptionType.substringAfterLast('.'),
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                 )
                 Text(
@@ -643,7 +659,7 @@ fun ActiveIncidentDetails(
         Spacer(modifier = Modifier.height(10.dp))
 
         // Stack Trace (Strictly LTR Monospace)
-        Text(text = "سجل التتبع (Stack Trace):", style = MaterialTheme.typography.labelSmall)
+        Text(text = "تفاصيل العطل (تقنية):", style = MaterialTheme.typography.labelSmall)
         Surface(
             color = Color(0xFF1E1E1E),
             shape = RoundedCornerShape(6.dp),
@@ -672,7 +688,7 @@ fun ActiveIncidentDetails(
                         Icon(Icons.Default.Psychology, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "تحليل محلي أولي للسبب المحتمل",
+                            text = "لماذا حدث العطل؟",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -685,7 +701,7 @@ fun ActiveIncidentDetails(
         // Fix Suggestion & Diff Section
         incident.proposedDiff?.let { diff ->
             Spacer(modifier = Modifier.height(10.dp))
-            Text(text = "التعديل البرمجي المقترح (Proposed Diff):", style = MaterialTheme.typography.labelSmall)
+            Text(text = "التعديل المقترح:", style = MaterialTheme.typography.labelSmall)
             Surface(
                 color = Color(0xFF1E1E1E),
                 shape = RoundedCornerShape(6.dp),
@@ -759,7 +775,7 @@ fun ActiveIncidentDetails(
                 ) {
                     Icon(Icons.Default.AutoFixHigh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("تحليل محلي أولي وتوليد مقترح إصلاح")
+                    Text("افهم السبب واقترح إصلاحاً")
                 }
             }
             IncidentStatus.DIAGNOSED, IncidentStatus.FIX_PROPOSED -> {
@@ -807,7 +823,7 @@ fun ActiveIncidentDetails(
                         Icon(Icons.Default.Verified, contentDescription = null, tint = Color(0xFF2E7D32))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = "تم التحقق من الإصلاح بنجاح في البناء المغلق ✓",
+                            text = "تأكدنا: الإصلاح يعمل ✓",
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = Color(0xFF2E7D32)
                         )
@@ -822,7 +838,7 @@ fun ActiveIncidentDetails(
                 ) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("إعادة التحليل والمحاولة بإصلاح بديل")
+                    Text("حاول بإصلاح آخر")
                 }
             }
         }
@@ -842,11 +858,11 @@ private fun verificationStatusForeground(status: VerificationStatus): Color = wh
 }
 
 private fun verificationStatusLabel(status: VerificationStatus): String = when (status) {
-    VerificationStatus.FIX_VERIFIED_IN_TEST -> "ناجح ومؤكد"
-    VerificationStatus.TEST_FAILED -> "فشلت الاختبارات الفعلية"
-    VerificationStatus.CRASH_REPRODUCED -> "أُعيد إنتاج العطل"
+    VerificationStatus.FIX_VERIFIED_IN_TEST -> "نجح الإصلاح"
+    VerificationStatus.TEST_FAILED -> "لم ينجح الاختبار"
+    VerificationStatus.CRASH_REPRODUCED -> "عاد العطل"
     VerificationStatus.DIFFERENT_CRASH_DETECTED -> "عطل مختلف"
-    VerificationStatus.INCONCLUSIVE -> "غير حاسم؛ لا توجد أدلة تنفيذ"
+    VerificationStatus.INCONCLUSIVE -> "غير مؤكد بعد"
 }
 
 @Composable
@@ -861,7 +877,7 @@ fun VerificationHistoryCard(verifications: List<CrashVerificationRecord>) {
                 Icon(Icons.Default.FactCheck, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "سجل التحقق والمقارنة (Closed-Loop Verifications)",
+                    text = "سجل التأكد من الإصلاح",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                 )
             }
@@ -881,7 +897,7 @@ fun VerificationHistoryCard(verifications: List<CrashVerificationRecord>) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (v.buildId.startsWith("unverified-")) "Attempt ${v.buildId.take(14)}" else "Build ${v.buildId.take(14)}",
+                                text = if (v.buildId.startsWith("unverified-")) "محاولة ${v.buildId.take(14)}" else "نسخة الاختبار ${v.buildId.take(14)}",
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold)
                             )
                             Surface(
@@ -926,7 +942,7 @@ fun TelemetryLogsCard(logs: List<BuildLog>) {
                     Icon(Icons.Default.Terminal, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "سجل العمليات والـ Telemetry (${logs.size})",
+                        text = "سجل ما حدث أثناء البناء والاختبار (${logs.size})",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
                     )
                 }
@@ -984,34 +1000,34 @@ fun SimulateCrashDialog(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.BugReport, contentDescription = null, tint = MaterialTheme.colorScheme.error)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("محاكاة عطل محلي")
+                Text("عطل تجريبي")
             }
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "هذا سجل تجريبي محلي فقط؛ لا يمثل عطلاً من جهاز حقيقي ولا يرسل بيانات إلى خدمة خارجية.",
+                    text = "هذا عطل للتجربة فقط: لا يمثل عطلاً حقيقياً ولا يرسل شيئاً إلى الخارج.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary
                 )
                 OutlinedTextField(
                     value = exceptionType,
                     onValueChange = { exceptionType = it },
-                    label = { Text("نوع الاستثناء (Exception Type)") },
+                    label = { Text("نوع العطل") },
                     modifier = Modifier.fillMaxWidth().testTag("input_exception_type")
                 )
 
                 OutlinedTextField(
                     value = message,
                     onValueChange = { message = it },
-                    label = { Text("رسالة الخطأ (Message)") },
+                    label = { Text("رسالة العطل") },
                     modifier = Modifier.fillMaxWidth().testTag("input_exception_message")
                 )
 
                 OutlinedTextField(
                     value = stackTrace,
                     onValueChange = { stackTrace = it },
-                    label = { Text("Stack Trace") },
+                    label = { Text("تفاصيل العطل (تقنية)") },
                     textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.Monospace, textDirection = TextDirection.Ltr),
                     modifier = Modifier.fillMaxWidth().height(120.dp).testTag("input_exception_stack")
                 )
@@ -1023,7 +1039,7 @@ fun SimulateCrashDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 modifier = Modifier.testTag("btn_confirm_simulate_crash")
             ) {
-                Text("إنشاء سجل محاكاة محلي")
+                Text("أنشئ العطل التجريبي")
             }
         },
         dismissButton = {
@@ -1045,7 +1061,13 @@ fun StatusChip(status: String) {
 
     Surface(color = bg, shape = RoundedCornerShape(12.dp)) {
         Text(
-            text = status,
+            text = when (status) {
+                "APP_RUNNING" -> "التطبيق يعمل"
+                "CRASH_DETECTED" -> "حدث عطل"
+                "COMPLETED" -> "اكتمل"
+                "VERIFIED" -> "تأكدنا من الإصلاح"
+                else -> "قيد العمل"
+            },
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
             color = fg,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -1063,19 +1085,19 @@ fun EmptyWorkspaceState(onGoToVibeStudio: () -> Unit) {
             Icon(Icons.Default.Terminal, contentDescription = null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "لا توجد مساحات عمل (Workspaces) بعد",
+                text = "لا مشروع بعد",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "أنشئ مشروعاً جديداً في AI Vibe Studio لبدء دورة التطوير وتتبع الأعطال الذكية الموحدة.",
+                text = "أنشئ مشروعاً في استوديو البرمجة أولاً، ثم ارجع هنا لمراقبة أعطاله وإصلاحها.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(16.dp))
             Button(onClick = onGoToVibeStudio) {
-                Text("الانتقال إلى AI Vibe Studio")
+                Text("افتح استوديو البرمجة")
             }
         }
     }

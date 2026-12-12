@@ -65,19 +65,19 @@ data class DiagnosisTarget(
 /** نتيجة التشخيص — ما حدث للتطبيق أثناء المراقبة. */
 enum class DiagnosisOutcome(val labelAr: String) {
     /** بقي التطبيق في المقدمة طوال مدة المراقبة. */
-    ALIVE("بقي حياً طوال مدة التشخيص"),
+    ALIVE("عمل طوال مدة المراقبة دون توقف"),
 
     /** ظهر حوار «توقّف التطبيق» — انهيار مؤكد. */
-    CRASHED("انهار — ظهر حوار توقّف التطبيق"),
+    CRASHED("توقف — ظهرت رسالة توقف التطبيق"),
 
     /**
      * ظهر حوار «التطبيق لا يستجيب» — تجمّد (ANR)، لا انهيار كودي.
      * قبل v1.0.11 صُنّف هذا انهياراً خطأً (ر-5).
      */
-    ANR("تجمّد — ظهر حوار «التطبيق لا يستجيب» (ANR)"),
+    ANR("تجمّد — ظهرت رسالة «التطبيق لا يستجيب»"),
 
     /** غادر المقدمة فجأة دون حوار انهيار (قد يكون انهياراً صامتاً أو خروجاً غير متوقع). */
-    EXITED_UNEXPECTEDLY("خرج فجأة دون حوار انهيار"),
+    EXITED_UNEXPECTEDLY("خرج فجأة دون رسالة توقف"),
 
     /** لم يظهر في المقدمة أبداً خلال مهلة الإطلاق. */
     LAUNCH_FAILED("تعذّر فتحه"),
@@ -114,7 +114,7 @@ enum class FirstAidStep(
         "افتح صفحة التطبيق في المتجر وثبّت آخر تحديث — كثير من الأعطال يصلحها تحديث."
     ),
     UPDATE_WEBVIEW(
-        "تحديث WebView / Chrome",
+        "تحديث مكوّن عرض صفحات الويب",
         "إن كان التطبيق يعرض صفحات ويب أو يتوقف عند فتح روابط، حدّث «Android System WebView» وChrome من المتجر."
     ),
     FREE_SPACE(
@@ -200,7 +200,7 @@ data class DiagnosisReport(
             appendLine("التطبيق: ${target.label} (${target.packageName})")
             appendLine("إصدار التطبيق: $version")
             appendLine("النتيجة: ${outcome.labelAr}")
-            appendLine("مدة البقاء حياً: $aliveText")
+            appendLine("كم عمل قبل أن يتوقف: $aliveText")
             appendLine("تقرير الأخطاء: ${bugReportStatus.labelAr}")
             if (bugReportFailureStepAr.isNotBlank()) {
                 appendLine("خطوة الفشل: $bugReportFailureStepAr")

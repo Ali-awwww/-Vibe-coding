@@ -108,7 +108,7 @@ internal fun silenceSecondsFor(blankStreak: Int): Int =
 
 /** نص بطاقة الصمت بعد [seconds] ثانية (D9: يُبنى من العدّاد الحالي). */
 internal fun silenceWarningAr(seconds: Int): String =
-    "المراقبة مفعّلة لكن لا تصل بيانات منذ $seconds ثانية — اللقطات تصل بلا حزمة أمامية مقروءة."
+    "المراقبة مفعّلة منذ $seconds ثانية لكنها لا ترى التطبيق المفتوح."
 
 /**
  * عدد تشخيصات اليوم من سجل استخدام الذكاء الاصطناعي (232/ر-8 —
@@ -569,7 +569,7 @@ class MyAppsDiagnosisViewModel(
         _state.update {
             it.copy(
                 phase = DiagnosisPhase.WAITING_FOR_SHARED_REPORT,
-                progressText = "فُتحت شاشة المشاركة — اختر «Vibe Coding» ليصل التقرير إلى التطبيق، أو الصق نص التقرير أدناه."
+                progressText = "فُتحت شاشة المشاركة — اختر «فايب كودينغ» ليصلنا التقرير، أو الصق نص التقرير أدناه."
             )
         }
         val sharedText = waitForSharedReportText()
@@ -624,7 +624,7 @@ class MyAppsDiagnosisViewModel(
         reportText: String
     ): DiagnosisReport {
         _state.update {
-            it.copy(phase = DiagnosisPhase.ANALYZING, progressText = "جارٍ تحليل التقرير مع Gemini…")
+            it.copy(phase = DiagnosisPhase.ANALYZING, progressText = "جارٍ تحليل التقرير بالذكاء الاصطناعي…")
         }
         val extraction = extractCrash(reportText, preliminary.target.packageName)
         val crashSection = extraction.section
@@ -864,13 +864,13 @@ class MyAppsDiagnosisViewModel(
         if (snapshot != null && snapshot.foregroundPackage.isNotBlank()) {
             _state.update {
                 it.withoutSilence().copy(
-                    statusMessage = "تصل البيانات الآن — الحزمة الأمامية مقروءة (${snapshot.foregroundPackage})."
+                    statusMessage = "تصل البيانات الآن — المراقبة تعمل."
                 )
             }
         } else {
             _state.update {
                 it.copy(
-                    statusMessage = "ما زالت لا تصل بيانات — جرّب الخطوات: أغلق Vibe Coding تماماً وأعد فتحه، ثم أعد منح الصلاحية، ثم أعد تشغيل الهاتف."
+                    statusMessage = "ما زالت لا تصل بيانات — جرّب الخطوات: أغلق فايب كودينغ تماماً وأعد فتحه، ثم أعد منح الصلاحية، ثم أعد تشغيل الهاتف."
                 )
             }
         }
@@ -920,7 +920,7 @@ class MyAppsDiagnosisViewModel(
         }
         val typed = state.packageInput.trim()
         if (typed.isEmpty()) {
-            _state.update { it.copy(statusMessage = "اختر تطبيقاً من القائمة أو اكتب اسم حزمة أولاً.") }
+            _state.update { it.copy(statusMessage = "اختر تطبيقاً من القائمة أو اكتب اسمه التقني أولاً.") }
             return null
         }
         val pm = appContext.packageManager

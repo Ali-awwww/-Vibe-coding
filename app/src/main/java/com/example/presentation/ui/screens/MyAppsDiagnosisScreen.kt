@@ -3,6 +3,8 @@ package com.example.presentation.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -59,7 +61,7 @@ import com.example.presentation.viewmodel.FirstAidStep
 import com.example.presentation.viewmodel.MyAppsDiagnosisConfig
 import com.example.presentation.viewmodel.MyAppsDiagnosisViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun MyAppsDiagnosisScreen(
     navController: NavController,
@@ -80,7 +82,16 @@ fun MyAppsDiagnosisScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.my_apps_diagnosis_title)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.my_apps_diagnosis_title), fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(R.string.my_apps_diagnosis_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
@@ -149,14 +160,25 @@ fun MyAppsDiagnosisScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                             }
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = stringResource(R.string.my_apps_diagnosis_a11y_steps),
+                                style = MaterialTheme.typography.bodyMedium
+                            )
                             Spacer(Modifier.height(8.dp))
-                            Button(onClick = { viewModel.openAccessibilitySettings() }) {
+                            Button(
+                                onClick = { viewModel.openAccessibilitySettings() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Icon(Icons.Default.Settings, contentDescription = null)
                                 Spacer(Modifier.width(8.dp))
                                 Text(stringResource(R.string.my_apps_diagnosis_open_a11y_settings))
                             }
                             Spacer(Modifier.height(4.dp))
-                            TextButton(onClick = { viewModel.refreshAccessibilityState() }) {
+                            OutlinedButton(
+                                onClick = { viewModel.refreshAccessibilityState() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Text(stringResource(R.string.my_apps_diagnosis_refresh_a11y))
                             }
                         }
@@ -209,6 +231,13 @@ fun MyAppsDiagnosisScreen(
             when (uiState.phase) {
                 DiagnosisPhase.IDLE, DiagnosisPhase.DONE -> {
                     item {
+                        Text(
+                            text = stringResource(R.string.my_apps_diagnosis_choose_app),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    item {
                         OutlinedTextField(
                             value = uiState.searchQuery,
                             onValueChange = { viewModel.updateSearchQuery(it) },
@@ -234,7 +263,7 @@ fun MyAppsDiagnosisScreen(
                         )
                     }
                     item {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             MyAppsDiagnosisConfig.WATCH_OPTIONS_MS.forEach { optionMs ->
                                 val minutes = (optionMs / 60_000L).toInt()
                                 FilterChip(
@@ -250,6 +279,24 @@ fun MyAppsDiagnosisScreen(
                                         )
                                     }
                                 )
+                            }
+                        }
+                    }
+                    if (uiState.filteredApps.isEmpty()) {
+                        item {
+                            Card(Modifier.fillMaxWidth()) {
+                                Column(Modifier.padding(12.dp)) {
+                                    Text(
+                                        text = stringResource(R.string.my_apps_diagnosis_no_apps_title),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        text = stringResource(R.string.my_apps_diagnosis_no_apps_body),
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
                             }
                         }
                     }
@@ -307,6 +354,25 @@ fun MyAppsDiagnosisScreen(
                             Icon(Icons.Default.PlayArrow, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.my_apps_diagnosis_start))
+                        }
+                    }
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant
+                            )
+                        ) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text(
+                                    text = stringResource(R.string.my_apps_diagnosis_how_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Text(stringResource(R.string.my_apps_diagnosis_how_step1), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.my_apps_diagnosis_how_step2), style = MaterialTheme.typography.bodyMedium)
+                                Text(stringResource(R.string.my_apps_diagnosis_how_step3), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                         Spacer(Modifier.height(16.dp))
                     }

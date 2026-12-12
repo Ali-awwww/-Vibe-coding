@@ -28,12 +28,12 @@ data class ActiveTestRunContext(
 )
 
 enum class IncidentStatus(val labelAr: String, val labelEn: String) {
-    DETECTED("عطل مكتشف", "Crash Detected"),
-    DIAGNOSED("تم التحليل الجذري", "Diagnosed"),
-    FIX_PROPOSED("اقتراح الإصلاح جاهز", "Fix Proposed"),
-    FIX_APPLIED("تم تطبيق الإصلاح في المشروع", "Fix Applied"),
-    VERIFIED("تم التحقق من الإصلاح بنجاح", "Fix Verified"),
-    REPRODUCED("العطل ما زال يتكرر", "Crash Reproduced")
+    DETECTED("عطل جديد", "Crash Detected"),
+    DIAGNOSED("عرفنا السبب", "Diagnosed"),
+    FIX_PROPOSED("الإصلاح جاهز", "Fix Proposed"),
+    FIX_APPLIED("طُبّق الإصلاح", "Fix Applied"),
+    VERIFIED("تأكدنا من الإصلاح", "Fix Verified"),
+    REPRODUCED("عاد العطل", "Crash Reproduced")
 }
 
 data class ClosedLoopIncident(
