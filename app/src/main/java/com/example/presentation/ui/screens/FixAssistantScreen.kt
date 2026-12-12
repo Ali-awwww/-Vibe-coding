@@ -1251,7 +1251,7 @@ internal fun isGitHubPullRequestUrl(url: String): Boolean =
         !url.contains(' ')
 
 /** عنوان بسيط يفهمه المستخدم من أول نظرة، والاسم التقني يبقى تحته. */
-private fun fixPlainTitleRes(exceptionType: String): Int {
+fun fixPlainTitleRes(exceptionType: String): Int {
     val type = exceptionType.lowercase()
     return when {
         "nullpointer" in type || "null pointer" in type -> R.string.crash_detail_plain_null

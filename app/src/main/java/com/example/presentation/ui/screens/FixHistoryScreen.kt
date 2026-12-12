@@ -1,11 +1,9 @@
 package com.example.presentation.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -57,7 +55,7 @@ fun FixHistoryScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(stringResource(R.string.fix_history), fontWeight = FontWeight.Bold)
                         Text(
-                            "VERIFICATION / AUDIT LOG",
+                            stringResource(R.string.fix_history_desc),
                             style = MaterialTheme.typography.labelSmall,
                             color = VibeDesignTokens.Color.Cyan
                         )
@@ -67,7 +65,7 @@ fun FixHistoryScreen(
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = "رجوع",
                             tint = VibeDesignTokens.Color.Cyan
                         )
                     }
@@ -187,16 +185,16 @@ fun VerificationRulesBanner() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun StatusFilterRow(
     selectedStatus: VerificationStatus?,
     onSelectStatus: (VerificationStatus?) -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         FilterChip(
             selected = selectedStatus == null,
@@ -250,11 +248,18 @@ fun VerificationCard(
             }
 
             Text(
-                record.crashExceptionType.ifBlank { "Application Crash" },
+                stringResource(fixPlainTitleRes(record.crashExceptionType)),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = VibeDesignTokens.Color.TextPrimary
             )
+            if (record.crashExceptionType.isNotBlank()) {
+                Text(
+                    record.crashExceptionType,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = VibeDesignTokens.Color.TextMuted
+                )
+            }
             if (record.crashMessage.isNotBlank()) {
                 Text(
                     record.crashMessage,
@@ -300,14 +305,14 @@ fun VerificationCard(
                     record.fixCommitSha?.takeIf { it.isNotBlank() }?.let { sha ->
                         AssistChip(
                             onClick = {},
-                            label = { Text("Commit: $sha", fontSize = 11.sp) },
+                            label = { Text("التغيير: $sha", fontSize = 11.sp) },
                             leadingIcon = { Icon(Icons.Default.Commit, null, modifier = Modifier.size(14.dp)) }
                         )
                     }
                     validPrUrl?.let { url ->
                         AssistChip(
                             onClick = { uriHandler.openUri(url) },
-                            label = { Text("Pull Request", fontSize = 11.sp) },
+                            label = { Text("طلب المراجعة", fontSize = 11.sp) },
                             leadingIcon = { Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(14.dp)) }
                         )
                     }
@@ -333,7 +338,7 @@ fun VerificationCard(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        if (expanded) "إخفاء المقارنة والتحليل" else "عرض المقارنة والتحليل الفارق",
+                        if (expanded) "إخفاء التفاصيل" else "عرض التفاصيل",
                         color = VibeDesignTokens.Color.Cyan
                     )
                 }
@@ -517,7 +522,7 @@ private fun FixHistoryLoadError(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "تعذر تحميل سجل التحقق",
+                    "تعذر تحميل سجل الإصلاحات",
                     color = VibeDesignTokens.Color.TextPrimary,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleSmall
@@ -568,6 +573,19 @@ fun EmptyVerificationsView() {
                 color = VibeDesignTokens.Color.TextMuted,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
+            Spacer(Modifier.height(8.dp))
+            listOf(
+                "1. افتح عطلاً من قائمة الأعطال",
+                "2. طبّق الإصلاح المقترح",
+                "3. اضغط «تحقق من الإصلاح» لتظهر النتيجة هنا"
+            ).forEach { step ->
+                Text(
+                    step,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = VibeDesignTokens.Color.TextPrimary,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         }
     }
 }

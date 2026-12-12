@@ -89,7 +89,7 @@ class FixHistoryViewModel(
                     } else {
                         state.copy(
                             isLoading = false,
-                            error = failure.message ?: "تعذر تحميل سجل التحقق. حاول مرة أخرى."
+                            error = failure.message ?: "تعذر تحميل سجل الإصلاحات. حاول مرة أخرى."
                         )
                     }
                 }
