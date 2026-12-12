@@ -288,7 +288,7 @@ private fun WizardStepProgressBar(currentStep: BuildWizardStep) {
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
@@ -310,7 +310,7 @@ private fun MissingBlueprintFallback(onBack: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                "لم يتم العثور على مخطط تحليلي بعد. ارجع لوصف التطبيق ثم أعد التحليل.",
+                "لا توجد خطة بعد. ارجع وصف فكرتك أولاً، ثم تابع.",
                 style = MaterialTheme.typography.bodyMedium
             )
             OutlinedButton(

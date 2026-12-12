@@ -20,13 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -44,37 +41,37 @@ internal data class PlatformOption(
 private val WIZARD_PLATFORMS = listOf(
     PlatformOption(
         id = "Web Full-Stack",
-        title = "Web Full-Stack",
-        subtitle = "تطبيق ويب متكامل بواجهات أمامية وخلفية وقاعدة بيانات",
-        stackSummary = "Next.js + Tailwind + TypeScript",
+        title = "موقع كامل",
+        subtitle = "موقع يعمل في المتصفح مع حسابات وحفظ للمعلومات",
+        stackSummary = "يفتح من أي جهاز دون تثبيت",
         icon = Icons.Default.Language
     ),
     PlatformOption(
         id = "Android Native",
-        title = "Android Native",
-        subtitle = "تطبيق أندرويد أصلي بواجهات Material 3 حديثة",
-        stackSummary = "Kotlin + Jetpack Compose + Room",
+        title = "تطبيق أندرويد",
+        subtitle = "تطبيق يُثبَّت على هواتف أندرويد ويعمل بسرعة",
+        stackSummary = "مناسب للنشر في المتجر",
         icon = Icons.Default.Android
     ),
     PlatformOption(
         id = "Mobile Multiplatform",
-        title = "Mobile Multiplatform",
-        subtitle = "تطبيق جوال مشترك لأنظمة Android و iOS",
-        stackSummary = "Flutter + Dart",
+        title = "تطبيق للجوالين",
+        subtitle = "تطبيق واحد يعمل على أندرويد وآيفون معاً",
+        stackSummary = "يصل إلى مستخدمين أكثر",
         icon = Icons.Default.PhoneAndroid
     ),
     PlatformOption(
         id = "Single Page App",
-        title = "Single Page App",
-        subtitle = "لوحة تحكم أو تطبيق ويب تفاعلي سريع الاستجابة",
-        stackSummary = "React + Vite + TypeScript",
+        title = "صفحة تفاعلية",
+        subtitle = "صفحة واحدة سريعة في المتصفح، مثل لوحة متابعة",
+        stackSummary = "خفيفة وتفتح بسرعة",
         icon = Icons.Default.WebAsset
     ),
     PlatformOption(
         id = "Backend API",
-        title = "Backend API",
-        subtitle = "خدمة API ومصادقة ونماذج بيانات مهيكلة",
-        stackSummary = "Ktor / Node API + JSON",
+        title = "خدمة خلفية فقط",
+        subtitle = "حفظ المعلومات والحسابات دون شاشات للمستخدم",
+        stackSummary = "لتطبيق أو موقع موجود لديك",
         icon = Icons.Default.Storage
     )
 )
@@ -87,12 +84,12 @@ internal fun ChoosePlatformStep(
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "اختر المنصة المستهدفة",
+            text = "أين سيعمل تطبيقك؟",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "حدد بيئة التشغيل أولاً حتى نصمم المخطط والحزم التقنية بما يناسبها تماماً.",
+            text = "اختر مكاناً واحداً، وسنجهّز بقية الخطوات على أساسه.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
@@ -158,8 +155,7 @@ internal fun ChoosePlatformStep(
                             Text(
                                 text = option.stackSummary,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontFamily = FontFamily.Monospace
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
                         RadioButton(
@@ -209,13 +205,13 @@ internal fun DescribeAppStep(
                 "تطبيق لحجز المواعيد وإدارة تنبيهات العيادة"
             )
             "Backend API" -> listOf(
-                "خدمة API لإدارة الطلبات والمخزون مع مصادقة JWT وصلاحيات الأدوار",
-                "واجهة برمجية لمنصة حجوزات وفواتير مع سجلات تدقيق"
+                "خدمة لإدارة الطلبات والمخزون مع حسابات وصلاحيات للموظفين",
+                "خدمة لمنصة حجوزات وفواتير مع سجل لكل عملية"
             )
             else -> listOf(
                 "متجر إلكتروني لعرض المنتجات وإدارة الطلبات وحساب المستخدمين",
-                "لوحة تحكم SaaS تفاعلية مع رسوم بيانية وإدارة الاشتراكات",
-                "منصة تدوين ومقالات تقنية تدعم Markdown والتصنيفات"
+                "لوحة متابعة تفاعلية مع رسوم بيانية وإدارة الاشتراكات",
+                "منصة تدوين ومقالات مع تصنيفات وبحث"
             )
         }
     }
@@ -227,13 +223,13 @@ internal fun DescribeAppStep(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "صف فكرة التطبيق",
+                text = "ماذا تريد أن يفعل تطبيقك؟",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
             AssistChip(
                 onClick = onBack,
-                label = { Text(selectedPlatform) },
+                label = { Text(WIZARD_PLATFORMS.firstOrNull { it.id == selectedPlatform }?.title ?: selectedPlatform) },
                 leadingIcon = { Icon(Icons.Default.Devices, contentDescription = null, modifier = Modifier.size(16.dp)) }
             )
         }
@@ -248,7 +244,7 @@ internal fun DescribeAppStep(
                 .testTag("wizard_prompt_input"),
             placeholder = {
                 Text(
-                    "اكتب وصفاً واضحاً لوظائف التطبيق، الشاشات الأساسية، ونوع البيانات المطلوبة...",
+                    "اكتب بكلماتك البسيطة: لمن التطبيق؟ وماذا سيفعل فيه المستخدم؟ مثال: تطبيق لمتابعة مصروفي اليومي وتنبيهي قبل انتهاء الميزانية...",
                     style = MaterialTheme.typography.bodySmall
                 )
             },
@@ -257,7 +253,7 @@ internal fun DescribeAppStep(
 
         Spacer(Modifier.height(12.dp))
         Text(
-            text = "اقتراحات متوافقة مع $selectedPlatform:",
+            text = "أو ابدأ من فكرة جاهزة:",
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -312,11 +308,11 @@ internal fun DescribeAppStep(
                         strokeWidth = 2.dp
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("جارٍ التحليل...")
+                    Text("جارٍ إعداد الخطة...")
                 } else {
                     Icon(Icons.Default.Psychology, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
-                    Text("تحليل المخطط")
+                    Text("إعداد الخطة")
                 }
             }
         }
@@ -335,12 +331,12 @@ internal fun ReviewBlueprintStep(
 
     Column(modifier = Modifier.fillMaxSize()) {
         Text(
-            text = "مراجعة المخطط الهندسي",
+            text = "راجع خطة تطبيقك",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "تحقق من الاسم والميزات والشاشات وجداول البيانات قبل بدء التوليد الفعلي.",
+            text = "تأكد من الاسم وما سيفعله التطبيق، ثم اضغط البناء. يمكنك الرجوع وتعديل فكرتك في أي وقت.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 4.dp, bottom = 10.dp)
@@ -378,8 +374,8 @@ internal fun ReviewBlueprintStep(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(Modifier.padding(10.dp)) {
-                                    Text("المنصة", style = MaterialTheme.typography.labelSmall)
-                                    Text(blueprint.targetPlatform, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                    Text("نوع التطبيق", style = MaterialTheme.typography.labelSmall)
+                                    Text(WIZARD_PLATFORMS.firstOrNull { it.id == blueprint.targetPlatform }?.title ?: blueprint.targetPlatform, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                             Surface(
@@ -388,8 +384,8 @@ internal fun ReviewBlueprintStep(
                                 modifier = Modifier.weight(1f)
                             ) {
                                 Column(Modifier.padding(10.dp)) {
-                                    Text("الحزمة التقنية", style = MaterialTheme.typography.labelSmall)
-                                    Text(blueprint.suggestedTechStack, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
+                                    Text("الشاشات", style = MaterialTheme.typography.labelSmall)
+                                    Text("${blueprint.screens.size} شاشة", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
@@ -409,7 +405,7 @@ internal fun ReviewBlueprintStep(
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Text(
-                                "الميزات الأساسية",
+                                "ماذا سيفعل التطبيق؟",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -464,14 +460,6 @@ internal fun ReviewBlueprintStep(
                                         Text(screen.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
                                         Text(screen.purpose, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                        Text(
-                                            screen.route,
-                                            style = MaterialTheme.typography.labelSmall,
-                                            fontFamily = FontFamily.Monospace,
-                                            color = MaterialTheme.colorScheme.primary
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -487,7 +475,7 @@ internal fun ReviewBlueprintStep(
                             verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Text(
-                                "نماذج البيانات (${blueprint.databaseSchema.size})",
+                                "المعلومات المحفوظة (${blueprint.databaseSchema.size})",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -495,7 +483,6 @@ internal fun ReviewBlueprintStep(
                                 Text(
                                     text = "${entity.name}: ${entity.fields.joinToString(", ")}",
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontFamily = FontFamily.Monospace,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -547,11 +534,11 @@ internal fun BuildStep(
     onRetry: () -> Unit
 ) {
     val stages = listOf(
-        AppBuildStage.SCAFFOLDING_FILES to "إنشاء مساحة العمل وهيكلة الملفات الأساسية",
-        AppBuildStage.CREATING_UI_COMPONENTS to "توليد الواجهات والمكونات المتجاوبة",
-        AppBuildStage.WIRING_DATA_SERVICES to "ربط طبقة البيانات ومسارات التنقل",
-        AppBuildStage.CONFIGURING_CRASH_INTELLIGENCE to "تهيئة تكامل Crash Intelligence SDK",
-        AppBuildStage.STARTING_PREVIEW to "تجهيز مساحة التطوير والمعاينة"
+        AppBuildStage.SCAFFOLDING_FILES to "تجهيز مكان التطبيق وملفاته",
+        AppBuildStage.CREATING_UI_COMPONENTS to "بناء الشاشات والأزرار",
+        AppBuildStage.WIRING_DATA_SERVICES to "ربط الشاشات وحفظ المعلومات",
+        AppBuildStage.CONFIGURING_CRASH_INTELLIGENCE to "تجهيز متابعة الأعطال",
+        AppBuildStage.STARTING_PREVIEW to "التجهيز الأخير للفتح"
     )
     val isFailed = progress.stage == AppBuildStage.FAILED
 
@@ -591,12 +578,12 @@ internal fun BuildStep(
 
         Spacer(Modifier.height(16.dp))
         Text(
-            text = if (isFailed) "تعذر إكمال البناء" else stringResource(R.string.building_project),
+            text = if (isFailed) "توقف البناء قبل أن يكتمل" else stringResource(R.string.building_project),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = progress.currentTask.ifBlank { "جارٍ تجهيز المشروع..." },
+            text = progress.currentTask.ifBlank { "جارٍ تجهيز تطبيقك..." },
             style = MaterialTheme.typography.bodySmall,
             color = if (isFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
@@ -729,8 +716,8 @@ internal fun OpenIdeStep(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("التقنية: ${workspace.techStack}", style = MaterialTheme.typography.labelMedium)
-                        Text("الملفات المنشأة: $fileCount", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        Text("جاهز للفتح والعمل", style = MaterialTheme.typography.labelMedium)
+                        Text("عدد الملفات: $fileCount", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                     }
                 }
             }
@@ -762,7 +749,7 @@ internal fun OpenIdeStep(
         ) {
             Icon(Icons.Default.Add, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("بناء مشروع جديد")
+            Text("بناء تطبيق آخر")
         }
     }
 }

@@ -287,7 +287,7 @@
     <string name="project_name">اسم المشروع</string>
     <string name="project_description">وصف المشروع</string>
     <string name="tech_stack">التقنيات المستخدمة (Tech Stack)</string>
-    <string name="building_project">جاري بناء المشروع...</string>
+    <string name="building_project">جارٍ بناء تطبيقك...</string>
     <string name="ai_agent_ready">أنا مستعد لمساعدتك في بناء وتعديل المشروع. اطلب مني إضافة ميزات أو تعديل الكود.</string>
     <string name="request_modification">اطلب تعديلاً...</string>
     <string name="live_preview">المعاينة الحية (Preview)</string>
@@ -952,18 +952,18 @@
     <string name="live_testing_open_crash_watcher">إعداد Shizuku ومراقب الأعطال</string>
     <string name="live_testing_shizuku_ready">ناقل الاختبار المباشر عبر Shizuku جاهز</string>
     <string name="live_testing_quick_commands">أوامر سريعة:</string>
-    <string name="builder_wizard_title">معالج بناء التطبيقات بالذكاء الاصطناعي</string>
-    <string name="builder_step_platform">المنصة</string>
-    <string name="builder_step_describe">الوصف</string>
-    <string name="builder_step_blueprint">المخطط</string>
+    <string name="builder_wizard_title">بناء تطبيق جديد</string>
+    <string name="builder_step_platform">النوع</string>
+    <string name="builder_step_describe">الفكرة</string>
+    <string name="builder_step_blueprint">الخطة</string>
     <string name="builder_step_build">البناء</string>
-    <string name="builder_step_open_ide">فتح IDE</string>
+    <string name="builder_step_open_ide">البدء</string>
     <string name="builder_step_counter">الخطوة %1$d من %2$d</string>
     <string name="builder_back">رجوع</string>
     <string name="builder_next">التالي</string>
-    <string name="builder_open_ide_cta">فتح بيئة التطوير (Open IDE)</string>
-    <string name="builder_built_success_title">مساحة عمل التطبيق جاهزة</string>
-    <string name="builder_dashboard_title">بناء تطبيق بالذكاء الاصطناعي</string>
-    <string name="builder_dashboard_subtitle">معالج متسلسل من 5 خطوات: اختيار المنصة، الوصف، مراجعة المخطط، البناء، وفتح بيئة التطوير</string>
+    <string name="builder_open_ide_cta">فتح تطبيقك والبدء</string>
+    <string name="builder_built_success_title">تم بناء تطبيقك</string>
+    <string name="builder_dashboard_title">بناء تطبيق جديد</string>
+    <string name="builder_dashboard_subtitle">خمس خطوات بسيطة: اختر النوع، صف فكرتك، راجع الخطة، ثم ابنِ وابدأ.</string>
     <string name="settings_app_version">إصدار التطبيق %1$s (%2$d)</string>
 </resources>
