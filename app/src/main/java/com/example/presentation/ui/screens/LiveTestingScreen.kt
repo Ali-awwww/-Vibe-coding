@@ -54,7 +54,16 @@ fun LiveTestingScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.live_testing)) },
+                title = {
+                    Column {
+                        Text(stringResource(R.string.live_testing), fontWeight = FontWeight.Bold)
+                        Text(
+                            stringResource(R.string.live_testing_desc),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                },
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.live_testing_back))
@@ -111,7 +120,12 @@ fun LiveTestingScreen(
                 EmptyState(
                     icon = Icons.Default.AppRegistration,
                     title = stringResource(R.string.live_testing_no_apps_title),
-                    description = stringResource(R.string.live_testing_no_apps_description)
+                    description = stringResource(R.string.live_testing_no_apps_description),
+                    steps = listOf(
+                        stringResource(R.string.live_testing_step_choose),
+                        stringResource(R.string.live_testing_step_connect),
+                        stringResource(R.string.live_testing_step_start)
+                    )
                 )
             } else {
                 Text(
@@ -223,7 +237,7 @@ fun LiveShizukuTransportBanner(
             if (!isReady) {
                 OutlinedButton(
                     onClick = onOpenCrashWatcher,
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("live_testing_open_watcher_button")
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("live_testing_open_watcher_button")
                 ) {
                     Icon(Icons.Default.Build, contentDescription = null)
                     Spacer(Modifier.width(6.dp))
@@ -271,6 +285,7 @@ fun AgentTransportUnavailableNotice(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ApplicationCard(
     application: Application,
@@ -305,7 +320,11 @@ fun ApplicationCard(
                 }
                 
                 StatusBadge(
-                    status = application.platform,
+                    status = if (application.platform == "Android") {
+                        stringResource(R.string.live_testing_platform_android)
+                    } else {
+                        application.platform
+                    },
                     color = if (application.platform == "Android") MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
                 )
             }
@@ -341,7 +360,11 @@ fun ApplicationCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 TextButton(onClick = { navController.navigate(Screen.SetupGuide(application.projectId, application.id)) }) {
                     Icon(Icons.Default.Build, contentDescription = null)
                     Spacer(modifier = Modifier.width(4.dp))
@@ -418,7 +441,7 @@ fun SessionHistoryItem(
             }
 
             StatusBadge(
-                status = if (agentTransportAvailable) session.status.name
+                status = if (agentTransportAvailable) sessionStatusShortLabel(session.status)
                     else stringResource(R.string.live_testing_local_record_unverified),
                 color = if (agentTransportAvailable) {
                     when(session.status) {
@@ -448,6 +471,11 @@ fun StartTestingDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.live_testing_application_label, application.name))
+                Text(
+                    stringResource(R.string.live_testing_start_guidance),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 
                 OutlinedTextField(
                     value = version,
@@ -494,6 +522,17 @@ fun StartTestingDialog(
 }
 
 @Composable
+private fun sessionStatusShortLabel(status: TestSessionStatus): String = when (status) {
+    TestSessionStatus.PREPARING -> stringResource(R.string.live_session_status_short_preparing)
+    TestSessionStatus.CONNECTED -> stringResource(R.string.live_session_status_short_connected)
+    TestSessionStatus.APP_RUNNING -> stringResource(R.string.live_session_status_short_app_running)
+    TestSessionStatus.CRASH_DETECTED -> stringResource(R.string.live_session_status_short_crash_detected)
+    TestSessionStatus.WAITING_FOR_REPORT -> stringResource(R.string.live_session_status_short_waiting_report)
+    TestSessionStatus.COMPLETED -> stringResource(R.string.live_session_status_short_completed)
+    TestSessionStatus.FAILED -> stringResource(R.string.live_session_status_short_failed)
+}
+
+@Composable
 private fun sdkSetupStatusLabel(status: SdkSetupStatus): String = when (status) {
     SdkSetupStatus.NOT_CONFIGURED -> stringResource(R.string.live_testing_sdk_not_configured)
     SdkSetupStatus.PENDING -> stringResource(R.string.live_testing_sdk_pending)
@@ -518,13 +557,19 @@ fun StatusBadge(status: String, color: androidx.compose.ui.graphics.Color) {
             text = status,
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
-            color = contentColorFor(color)
+            color = contentColorFor(color),
+            maxLines = 2
         )
     }
 }
 
 @Composable
-fun EmptyState(icon: ImageVector, title: String, description: String) {
+fun EmptyState(
+    icon: ImageVector,
+    title: String,
+    description: String,
+    steps: List<String> = emptyList()
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -548,5 +593,28 @@ fun EmptyState(icon: ImageVector, title: String, description: String) {
             modifier = Modifier.fillMaxWidth(),
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
         )
+        if (steps.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(24.dp))
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.live_testing_steps_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    steps.forEach { step ->
+                        Text(step, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
     }
 }

@@ -26,6 +26,7 @@ import com.example.domain.model.Application
 import com.example.domain.model.TestSession
 import com.example.domain.model.TestSessionStatus
 import com.example.ui.theme.CrashIntelligenceTheme
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -141,7 +142,7 @@ class LiveTestingAvailabilityTest {
 
 
     @Test
-    fun unavailableNoticeUsesEnglishAndArabicResources() {
+    fun unavailableNoticeUsesUnifiedArabicResources() {
         val baseContext = appContext()
         val englishContext = baseContext.createConfigurationContext(
             Configuration(baseContext.resources.configuration).apply { setLocale(Locale.ENGLISH) }
@@ -166,6 +167,15 @@ class LiveTestingAvailabilityTest {
         composeRule.waitForIdle()
         composeRule.onNodeWithText(englishContext.getString(R.string.live_testing_agent_unavailable_title))
             .assertIsDisplayed()
+
+        assertEquals(
+            englishContext.getString(R.string.live_testing_agent_unavailable_title),
+            arabicContext.getString(R.string.live_testing_agent_unavailable_title)
+        )
+        assertEquals(
+            englishContext.getString(R.string.live_testing_agent_unavailable_body),
+            arabicContext.getString(R.string.live_testing_agent_unavailable_body)
+        )
 
         composeRule.runOnIdle { showArabic = true }
         composeRule.waitForIdle()

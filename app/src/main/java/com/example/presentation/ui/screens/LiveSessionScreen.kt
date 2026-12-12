@@ -1,12 +1,10 @@
 package com.example.presentation.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -117,9 +115,45 @@ fun LiveSessionScreen(
                 .padding(padding)
         ) {
             if (!agentTransportAvailable) {
-                AgentTransportUnavailableNotice(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    AgentTransportUnavailableNotice(modifier = Modifier.fillMaxWidth())
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                        )
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                stringResource(R.string.live_session_unavailable_next_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                stringResource(R.string.live_session_unavailable_next_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(stringResource(R.string.live_testing_step_choose))
+                            Text(stringResource(R.string.live_testing_step_connect))
+                            Text(stringResource(R.string.live_testing_step_start))
+                        }
+                    }
+                    Button(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                    ) {
+                        Text(stringResource(R.string.live_session_back_to_testing))
+                    }
+                }
             } else {
                 // Status Header
                 session?.let { currentSession ->
@@ -131,10 +165,31 @@ fun LiveSessionScreen(
                 // Events List
                 Box(modifier = Modifier.weight(1f)) {
                     if (events.isEmpty()) {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(32.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.HourglassEmpty,
+                                contentDescription = null,
+                                modifier = Modifier.size(56.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 stringResource(R.string.live_testing_waiting_events),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                stringResource(R.string.live_testing_waiting_events_body),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                         }
                     } else {
@@ -180,9 +235,16 @@ fun LiveSessionScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuickCommandBar(onQuickCommand: (String) -> Unit) {
-    val commands = remember { listOf("ping", "dump_logs", "clear_logs", "launch", "force_stop") }
+    val commands = listOf(
+        "ping" to stringResource(R.string.live_testing_command_ping),
+        "dump_logs" to stringResource(R.string.live_testing_command_dump_logs),
+        "clear_logs" to stringResource(R.string.live_testing_command_clear_logs),
+        "launch" to stringResource(R.string.live_testing_command_launch),
+        "force_stop" to stringResource(R.string.live_testing_command_force_stop)
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -193,16 +255,15 @@ private fun QuickCommandBar(onQuickCommand: (String) -> Unit) {
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            commands.forEach { cmd ->
+            commands.forEach { (cmd, label) ->
                 AssistChip(
                     onClick = { onQuickCommand(cmd) },
-                    label = { Text(cmd) },
+                    label = { Text(label) },
                     modifier = Modifier
                         .heightIn(min = 48.dp)
                         .testTag("live_cmd_chip_$cmd")
@@ -290,7 +351,7 @@ fun EventItem(event: TestEvent) {
         
         Spacer(modifier = Modifier.width(8.dp))
         
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = when(event.type) {
@@ -374,6 +435,7 @@ fun CrashDetectedAlert(onViewDetails: () -> Unit) {
             Spacer(modifier = Modifier.height(12.dp))
             Button(
                 onClick = onViewDetails,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error
                 )
