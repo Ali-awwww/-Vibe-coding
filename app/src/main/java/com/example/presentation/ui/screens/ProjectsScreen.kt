@@ -11,11 +11,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.example.R
 import com.example.domain.model.Application
 import com.example.domain.model.Role
 import com.example.presentation.navigation.Screen
@@ -217,6 +220,14 @@ internal fun ProjectsScreenContent(
                             isCloudConfigured = uiState.isCloudConfigured,
                             onRetry = onRefresh
                         )
+                        if (uiState.projects.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.stale_data_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = VibeDesignTokens.Color.Warning,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                            )
+                        }
                     }
 
                     if (uiState.projects.size > 1) {
@@ -282,7 +293,10 @@ internal fun ProjectsScreenContent(
                                 .testTag("projects_loading"),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator(color = VibeDesignTokens.Color.Cyan)
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                CircularProgressIndicator(color = VibeDesignTokens.Color.Cyan)
+                                Text(stringResource(R.string.loading_slow_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                            }
                         }
                     } else {
                         when (selectedTab) {

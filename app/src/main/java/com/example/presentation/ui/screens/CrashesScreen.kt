@@ -365,9 +365,12 @@ internal fun CrashesContent(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator()
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator()
+                        Text(stringResource(R.string.loading_slow_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                    }
                 }
-            } else if (uiState.error != null) {
+            } else if (uiState.error != null && uiState.crashes.isEmpty()) {
                 Box(
                     modifier = Modifier.fillMaxSize().padding(32.dp),
                     contentAlignment = Alignment.Center
@@ -496,6 +499,25 @@ internal fun CrashesContent(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (uiState.error != null) {
+                        item(key = "crashes_stale_note") {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    stringResource(R.string.stale_data_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { onRefresh() }) {
+                                    Text(stringResource(R.string.crashes_retry))
+                                }
+                            }
+                        }
+                    }
                     items(uiState.visibleCrashes, key = { it.id }) { crash ->
                         DetailedCrashCard(
                             crash = crash,

@@ -166,6 +166,13 @@ fun IssuesScreen(
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(errorMessage, color = MaterialTheme.colorScheme.onErrorContainer)
+                        if (uiState.issues.isNotEmpty()) {
+                            Text(
+                                stringResource(R.string.stale_data_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer
+                            )
+                        }
                         if (uiState.error == IssuesViewModel.ERROR_PROJECT_UNAVAILABLE) {
                             TextButton(onClick = { showProjectDialog = true }) {
                                 Text(stringResource(R.string.issues_choose_project))
@@ -202,7 +209,10 @@ fun IssuesScreen(
             }
             if (uiState.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(modifier = Modifier.testTag("issues_loading_indicator"))
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.testTag("issues_loading_indicator"))
+                        Text(stringResource(R.string.loading_slow_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                    }
                 }
             } else if (uiState.projects.isEmpty() && uiState.error == null) {
                 Box(

@@ -187,7 +187,10 @@ internal fun DashboardScreenContent(
                         .testTag("dashboard_loading"),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator(color = VibeDesignTokens.Color.Cyan)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        CircularProgressIndicator(color = VibeDesignTokens.Color.Cyan)
+                        Text(stringResource(R.string.loading_slow_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                    }
                 }
             } else {
                 Box(
@@ -216,6 +219,7 @@ internal fun DashboardScreenContent(
 
                         if (!uiState.error.isNullOrBlank()) {
                             item {
+                              Column {
                                 DashboardErrorBanner(
                                     errorMessage = dashboardErrorMessage,
                                     onRetry = if (isProjectScopeUnavailable) {
@@ -228,6 +232,15 @@ internal fun DashboardScreenContent(
                                         else R.string.dashboard_retry
                                     )
                                 )
+                                if (uiState.projects.isNotEmpty()) {
+                                    Text(
+                                        stringResource(R.string.stale_data_note),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = VibeDesignTokens.Color.Warning,
+                                        modifier = Modifier.padding(top = 8.dp)
+                                    )
+                                }
+                              }
                             }
                         }
 

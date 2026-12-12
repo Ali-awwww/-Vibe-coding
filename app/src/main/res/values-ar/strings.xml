@@ -88,6 +88,8 @@
     <string name="dashboard_auth_required_description">سجّل الدخول لترى مشاريعك وأعطالها.</string>
     <string name="dashboard_sign_in">تسجيل الدخول</string>
     <string name="dashboard_retry">حاول مجدداً</string>
+    <string name="loading_slow_hint">جارٍ التحميل… على اتصال بطيء قد يستغرق هذا بعض الوقت.</string>
+    <string name="stale_data_note">نعرض آخر بيانات محفوظة، قد لا تكون الأحدث.</string>
     <string name="dashboard_notifications_title">الإشعارات</string>
     <string name="dashboard_mark_all_read">قراءة الكل</string>
     <string name="dashboard_clear_notifications">مسح</string>
