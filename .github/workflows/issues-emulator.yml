@@ -52,7 +52,7 @@ jobs:
             # successful test run even while the installed package remains.
             set -euo pipefail
             mkdir -p ui-evidence
-            TARGET_PACKAGE="com.aistudio.crashintelligence.vyfrip"
+            TARGET_PACKAGE="com.abumuadh.vibecoding"
             echo "Target application package: $TARGET_PACKAGE"
             adb shell pm path "$TARGET_PACKAGE"
             adb shell run-as "$TARGET_PACKAGE" id

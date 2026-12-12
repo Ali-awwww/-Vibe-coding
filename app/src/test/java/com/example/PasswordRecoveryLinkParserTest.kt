@@ -11,7 +11,7 @@ class PasswordRecoveryLinkParserTest {
     @Test
     fun parsesRecoveryTokenHashFromQueryParameters() {
         val result = parsePasswordRecoveryLink(
-            "com.aistudio.crashintelligence.vyfrip://auth/recovery?type=recovery&token_hash=one-time-hash",
+            "com.abumuadh.vibecoding://auth/recovery?type=recovery&token_hash=one-time-hash",
             nowEpochSeconds = 1_000L
         )
 
@@ -23,7 +23,7 @@ class PasswordRecoveryLinkParserTest {
     @Test
     fun parsesVerifiedSessionFromFragmentWithoutLosingEncodedTokenCharacters() {
         val result = parsePasswordRecoveryLink(
-            "com.aistudio.crashintelligence.vyfrip://auth/recovery#access_token=access%2Btoken&refresh_token=refresh-token&expires_in=3600&type=recovery",
+            "com.abumuadh.vibecoding://auth/recovery#access_token=access%2Btoken&refresh_token=refresh-token&expires_in=3600&type=recovery",
             nowEpochSeconds = 1_000L
         )
 
@@ -41,7 +41,7 @@ class PasswordRecoveryLinkParserTest {
             nowEpochSeconds = 1_000L
         )
         val expired = parsePasswordRecoveryLink(
-            "com.aistudio.crashintelligence.vyfrip://auth/recovery#access_token=access&refresh_token=refresh&expires_at=999&type=recovery",
+            "com.abumuadh.vibecoding://auth/recovery#access_token=access&refresh_token=refresh&expires_at=999&type=recovery",
             nowEpochSeconds = 1_000L
         )
 

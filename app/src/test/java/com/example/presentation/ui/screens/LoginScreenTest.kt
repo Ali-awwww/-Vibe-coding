@@ -142,7 +142,7 @@ class LoginScreenTest {
         var authSuccessCalls = 0
         val context = appContext()
         viewModel.acceptPasswordRecoveryLink(
-            "com.aistudio.crashintelligence.vyfrip://auth/recovery?mode=resetPassword&oobCode=valid-oob"
+            "com.abumuadh.vibecoding://auth/recovery?mode=resetPassword&oobCode=valid-oob"
         )
 
         composeRule.setContent {

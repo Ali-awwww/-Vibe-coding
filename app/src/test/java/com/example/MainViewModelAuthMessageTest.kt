@@ -184,7 +184,7 @@ class MainViewModelAuthMessageTest {
         }
         val viewModel = MainViewModel(repository)
         viewModel.acceptPasswordRecoveryLink(
-            "com.aistudio.crashintelligence.vyfrip://auth/recovery?mode=resetPassword&oobCode=one-time-oob"
+            "com.abumuadh.vibecoding://auth/recovery?mode=resetPassword&oobCode=one-time-oob"
         )
 
         viewModel.completePasswordRecovery("new-password")
@@ -301,7 +301,7 @@ class MainViewModelAuthMessageTest {
                 vpnActive = false,
                 networkValidated = true,
                 transportSummary = "Wi-Fi",
-                appPackageName = "com.aistudio.crashintelligence.vyfrip",
+                appPackageName = "com.abumuadh.vibecoding",
                 signingSha1 = "DA:AB:68:6E:5A:74:7D:03:B1:74:9D:8A:CE:40:F0:D7:A6:CA:41:B8",
                 playServicesStatus = "AVAILABLE"
             )
@@ -320,7 +320,7 @@ class MainViewModelAuthMessageTest {
             state.diagnostic?.credentialErrorType
         )
         assertEquals("activity is cancelled by the user.", state.diagnostic?.errorDetail)
-        assertEquals("com.aistudio.crashintelligence.vyfrip", state.diagnostic?.appPackageName)
+        assertEquals("com.abumuadh.vibecoding", state.diagnostic?.appPackageName)
         assertEquals(
             "DA:AB:68:6E:5A:74:7D:03:B1:74:9D:8A:CE:40:F0:D7:A6:CA:41:B8",
             state.diagnostic?.signingSha1

@@ -1160,6 +1160,10 @@
     <string name="crash_detail_resolve_confirm_title">تعليم العطل أُصلح؟</string>
     <string name="crash_detail_resolve_confirm_body">سيُعلَّم هذا العطل أنه أُصلح. تأكد أنه توقف فعلاً قبل التعليم.</string>
     <string name="crash_detail_resolve_confirm_button">نعم، أُصلح</string>
+    <string name="crash_detail_reopen">أعد فتحه</string>
+    <string name="crash_detail_reopen_confirm_title">إعادة فتح هذا العطل؟</string>
+    <string name="crash_detail_reopen_confirm_body">سيعود هذا العطل إلى قائمة الأعطال المفتوحة للمتابعة، لأنه عاد يظهر بعد تعليمه أنه أُصلح.</string>
+    <string name="crash_detail_reopen_confirm_button">نعم، أعد فتحه</string>
     <string name="crash_detail_no_project_reason">لا مشروع مرتبط بهذا العطل، فلا يمكن فتح ملفات الترجمة أو GitHub.</string>
     <string name="fix_assistant_open_crash_report_first">افتح تقرير العطل أولاً</string>
     <string name="fix_assistant_no_diagnosis_title">لم نفحص سبب العطل بعد</string>

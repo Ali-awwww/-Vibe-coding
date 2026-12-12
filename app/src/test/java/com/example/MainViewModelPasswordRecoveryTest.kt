@@ -133,7 +133,7 @@ class MainViewModelPasswordRecoveryTest {
     }
 
     private fun recoveryLink(tokenHash: String) =
-        "com.aistudio.crashintelligence.vyfrip://auth/recovery?type=recovery&token_hash=$tokenHash"
+        "com.abumuadh.vibecoding://auth/recovery?type=recovery&token_hash=$tokenHash"
 
     private class RecordingAuthRepository : AuthRepository {
         override val currentUser: Flow<UserAccount?> = flowOf(null)

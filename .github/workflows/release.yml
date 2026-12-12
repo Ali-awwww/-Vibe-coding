@@ -43,7 +43,7 @@ jobs:
               client.get("client_info", {}).get("android_client_info", {}).get("package_name")
               for client in data.get("client", [])
           ]
-          expected_package = "com.aistudio.crashintelligence.vyfrip"
+          expected_package = "com.abumuadh.vibecoding"
           if expected_package not in packages:
               raise SystemExit(
                   f"::error::app/google-services.json does not contain package {expected_package}; found {packages!r}."

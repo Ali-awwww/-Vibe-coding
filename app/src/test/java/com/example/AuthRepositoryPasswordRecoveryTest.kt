@@ -35,7 +35,7 @@ class AuthRepositoryPasswordRecoveryTest {
     @Test
     fun firebaseOobCodeRecoveryLinkParsesIntoReadyCredentials() {
         val parsed = parsePasswordRecoveryLink(
-            "com.aistudio.crashintelligence.vyfrip://auth/recovery?mode=resetPassword&oobCode=firebase-oob-code"
+            "com.abumuadh.vibecoding://auth/recovery?mode=resetPassword&oobCode=firebase-oob-code"
         )
 
         assertTrue(parsed is PasswordRecoveryLinkResult.Ready)

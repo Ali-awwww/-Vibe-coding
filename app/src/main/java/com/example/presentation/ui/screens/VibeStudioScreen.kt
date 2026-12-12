@@ -564,17 +564,6 @@ fun VibeStudioScreen(
         )
     }
 
-    // ملاحظة موثقة: حوار نقاط الحفظ مكرر مع تبويب داخل حوار «نسخ المشروع وفروعه»،
-    // فلا مدخل جديد له هنا عمداً؛ حذفه أو إبقاؤه قرار علي.
-    if (uiState.isCheckpointsOpen) {
-        VibeCheckpointsDialog(
-            checkpoints = uiState.checkpoints,
-            onCreateCheckpoint = { title, desc -> viewModel.createManualCheckpoint(title, desc) },
-            onRevertToCheckpoint = { checkpointId -> viewModel.revertToCheckpoint(checkpointId) },
-            onDeleteCheckpoint = { checkpointId -> viewModel.deleteCheckpoint(checkpointId) },
-            onDismiss = { viewModel.toggleCheckpoints(false) }
-        )
-    }
 
     if (uiState.isReviewIssuesOpen) {
         VibeReviewIssuesDialog(
@@ -866,49 +855,6 @@ fun CodeEditor(
                 unfocusedIndicatorColor = Color.Transparent
             )
         )
-    }
-}
-
-@Composable
-fun TerminalPanel(logs: List<BuildLog>) {
-    Surface(modifier = Modifier.fillMaxWidth().height(150.dp), color = Color(0xFF1E1E1E)) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            LazyColumn(modifier = Modifier.padding(8.dp)) {
-                items(logs, key = { it.id.ifBlank { "${it.timestamp}-${it.message.hashCode()}" } }) { log ->
-                    Text(
-                        text = log.message,
-                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
-                        color = when (log.type) {
-                            LogType.ERROR -> Color(0xFFF44336)
-                            LogType.SUCCESS -> Color(0xFF4CAF50)
-                            LogType.TERMINAL_INPUT -> Color(0xFF2196F3)
-                            LogType.WARNING -> Color(0xFFFFB74D)
-                            else -> Color.White
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PreviewPanel(workspace: Workspace, onClose: () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize(), tonalElevation = 4.dp) {
-        Column {
-            Row(modifier = Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("معاينة التطبيق", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onClose) { Icon(Icons.Default.Close, null) }
-            }
-
-            Box(Modifier.fillMaxSize().background(Color.White), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Default.Web, null, modifier = Modifier.size(48.dp), tint = Color.Gray)
-                    Text("معاينة مشروعك هنا", color = Color.Gray)
-                    Text("شغّل التطبيق لترى معاينته هنا", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                }
-            }
-        }
     }
 }
 

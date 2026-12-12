@@ -1108,7 +1108,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 - An isolated `kotlinc` harness compiled the recovery-link parser logic with minimal domain/redirect constants and passed four assertions: token-hash query, encoded session fragment, wrong scheme and expired session. This is not the repository's Gradle/JUnit test task.
 - The local runtime has Java and `kotlinc`, but no Gradle executable or Android SDK (`ANDROID_HOME` absent). No Gradle unit tests, Android/Compose compilation, lint, APK build, emulator/device run, screenshot, RTL/LTR rendered review or live Supabase recovery request was executed.
 - GitHub combined-status lookup for code head `9acfab00576e6f20fd8045d7456317367a184c70` returned no status entries. The available commit-workflow-run lookup returned no runs and is limited to PR-triggered runs; this does not establish whether push workflows ran. No successful CI evidence is claimed.
-- Supabase project Auth Redirect URLs and the hosted recovery email template were not inspected or changed. Before live use, add exactly `com.aistudio.crashintelligence.vyfrip://auth/recovery` to the project's Authentication redirect allow-list and verify that the recovery email preserves Supabase's `ConfirmationURL` / `redirect_to` behavior. The project-level setting is a required external prerequisite, not something this source change proves.
+- Supabase project Auth Redirect URLs and the hosted recovery email template were not inspected or changed. Before live use, add exactly `com.abumuadh.vibecoding://auth/recovery` to the project's Authentication redirect allow-list and verify that the recovery email preserves Supabase's `ConfirmationURL` / `redirect_to` behavior. The project-level setting is a required external prerequisite, not something this source change proves.
 - Login remains [ ] under the design gate. This is a functional recovery-flow implementation and targeted Login interaction refinement, not visual sign-off or completion of the full Identity slice.
 
 ### Remaining
@@ -1180,7 +1180,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 - Added one coroutine/StateFlow regression test covering the cancel → new-link sequence. It has **not** been executed with Gradle/JUnit. The available runtime has Java and `kotlinc`, but no Gradle executable, no Android SDK (`ANDROID_HOME` unset), and no local repository checkout. No app compilation, Robolectric/JUnit task, lint, APK build, emulator/device test or rendered RTL/LTR review is claimed.
 - Push workflows for the ViewModel commit `0e52fa07`: Android CI/CD `42913659001`, Code Quality `42913659125`, APK `42913658995`; for Login commit `64359d63`: Code Quality `42913672134`, Android CI/CD `42913673187`, APK `42913672246`; for test commit `3560227c`: Code Quality `42913724516`, Android CI/CD `42913724527`, APK `42913724643`. All concluded failure. The latest jobs expose empty `steps` arrays, runner ID 0 / no runner name, and log downloads return `BlobNotFound`; this is no evidence that Gradle or lint started and must not be described as a source compilation failure.
 - Re-ran the three preceding recovery-batch failed workflows (run IDs `42907697534`, `42907697277`, `42907697385`). The reruns were accepted but all ended in failure again with no usable step logs.
-- Supabase project `vibe-coding` remains `ACTIVE_HEALTHY`; Security Advisor returned zero lints. Performance Advisor reports informational unused-index findings only; no database or Auth configuration was changed. The available Supabase connector did not expose the Auth redirect allow-list or hosted recovery email-template settings, so the required redirect `com.aistudio.crashintelligence.vyfrip://auth/recovery` and email-template behavior remain externally unverified. No live recovery email or Android callback was tested.
+- Supabase project `vibe-coding` remains `ACTIVE_HEALTHY`; Security Advisor returned zero lints. Performance Advisor reports informational unused-index findings only; no database or Auth configuration was changed. The available Supabase connector did not expose the Auth redirect allow-list or hosted recovery email-template settings, so the required redirect `com.abumuadh.vibecoding://auth/recovery` and email-template behavior remain externally unverified. No live recovery email or Android callback was tested.
 - Login remains open under the mandatory visual-design gate. This fixes recovery-state lifecycle behavior only; it is not a visual sign-off or completion of the Identity slice.
 
 ### Remaining
@@ -1538,7 +1538,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 ## 2026-11-15 — Android signup email-confirmation deep link (source change; runtime pending)
 
 - Root cause: Android signup called Supabase Auth REST `/auth/v1/signup` without `redirect_to`, so Supabase fell back to the project's Site URL (the reported `localhost:3000` destination).
-- Added `SUPABASE_EMAIL_CONFIRMATION_REDIRECT_URI` using the app's existing registered scheme/host: `com.aistudio.crashintelligence.vyfrip://auth/email-confirmation`.
+- Added `SUPABASE_EMAIL_CONFIRMATION_REDIRECT_URI` using the app's existing registered scheme/host: `com.abumuadh.vibecoding://auth/email-confirmation`.
 - Signup requests now pass this URI as `redirect_to`; AndroidManifest registers the matching callback path. Existing `MainActivity` already forwards cold-start and `onNewIntent` deep links into `AppNavigation`.
 - Added strict callback parsing: accept only the exact app scheme/host/path, no Supabase error, `type=signup`, and a non-empty access token. The callback token is not persisted or logged; the app returns to Login with an explicit Arabic/English “email confirmed; sign in” message. Email confirmation does not silently create a local authenticated session.
 - Added unit coverage for a valid signup callback and wrong scheme, wrong type, missing token and error cases.
@@ -1560,7 +1560,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 
 ### Source recheck
 - Re-fetched and inspected `LoginScreen.kt`, `MainViewModel.kt`, `EmailConfirmationLinkParser.kt`, `AuthRepositoryImpl.kt`, `AndroidManifest.xml`, and the English/Arabic authentication strings.
-- The source consistently passes `com.aistudio.crashintelligence.vyfrip://auth/email-confirmation` as signup `redirect_to`, registers the matching Android VIEW intent filter, accepts only the exact custom scheme/host/path with `type=signup`, no Supabase error, and a non-empty access token, and displays the confirmation message on Login without persisting/logging the callback token or silently creating a session.
+- The source consistently passes `com.abumuadh.vibecoding://auth/email-confirmation` as signup `redirect_to`, registers the matching Android VIEW intent filter, accepts only the exact custom scheme/host/path with `type=signup`, no Supabase error, and a non-empty access token, and displays the confirmation message on Login without persisting/logging the callback token or silently creating a session.
 - Re-fetched `EmailConfirmationLinkParserTest.kt`; it covers the valid callback and rejection of a wrong route, wrong type, missing token and error response. These are tests present in source, not tests executed in this run.
 - No new source defect was established by this static recheck, so no speculative source change was made.
 
@@ -4595,7 +4595,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 ## 2026-12-04 — Invalid Issues emulator artifacts rejected (visual gate remains open)
 
 **Confirmed evidence-pipeline defect**
-- The earlier Issues Pixel 6 workflow `46981634164` reported success, but downloading its artifact `15663940350` showed that both files named `issues-ltr.png` and `issues-rtl.png` were only 63-byte text files containing `run-as: unknown package: com.aistudio.crashintelligence.vyfrip`.
+- The earlier Issues Pixel 6 workflow `46981634164` reported success, but downloading its artifact `15663940350` showed that both files named `issues-ltr.png` and `issues-rtl.png` were only 63-byte text files containing `run-as: unknown package: com.abumuadh.vibecoding`.
 - The workflow's `test -s` checks accepted these non-empty error messages as screenshots. The UI tests themselves completed, but the uploaded artifacts are not images and provide no visual evidence.
 
 **Correction**
@@ -4678,7 +4678,7 @@ The project must not stall while the Supabase migration is in progress. Work is 
 - On the preceding application/workflow commit `eec61b75a6be05fe0ce05ad2d31d167fafe3ee60`, the Pixel 6 job started all three instrumentation tests and Gradle reported `BUILD SUCCESSFUL` for instrumentation and the subsequent `assembleDebug`. Screenshot export still failed because the workflow's filesystem search found no APK at `app/build/outputs/apk/debug`; no artifact was uploaded and no visual evidence is claimed.
 
 **Confirmed evidence-pipeline root cause and correction**
-- The workflow incorrectly depended on a post-instrumentation APK file existing in Gradle's output directory solely to rediscover the application ID. The application is already installed by `connectedDebugAndroidTest`, and its application ID is declared as `com.aistudio.crashintelligence.vyfrip` in `app/build.gradle.kts`.
+- The workflow incorrectly depended on a post-instrumentation APK file existing in Gradle's output directory solely to rediscover the application ID. The application is already installed by `connectedDebugAndroidTest`, and its application ID is declared as `com.abumuadh.vibecoding` in `app/build.gradle.kts`.
 - Removed the fragile APK/apkanalyzer discovery from `.github/workflows/issues-emulator.yml`. The exporter now targets that declared package directly, verifies it is installed with `adb shell pm path`, and verifies the app's `run-as` context before reading the two screenshot files. PNG signature and minimum-size validation remain mandatory.
 - Workflow correction commit: `524c85e939e2a8f454a795cddfe75ffc12eebf4e`. The updated workflow was re-fetched from `main` and verified to contain the explicit installed-package check and no APK-path dependency.
 

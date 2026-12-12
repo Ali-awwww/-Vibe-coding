@@ -7,6 +7,35 @@
   "client": [
     {
       "client_info": {
+        "mobilesdk_app_id": "1:712563349266:android:cab0cefd11b11f49b5c5cb",
+        "android_client_info": {
+          "package_name": "com.abumuadh.vibecoding"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "712563349266-j8tn57o36s73qmibicqv8nm280ons9jh.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAQ3QW0CplueQrSqK-j0j3Bm8Ry3KH4KBA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "712563349266-j8tn57o36s73qmibicqv8nm280ons9jh.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:712563349266:android:db55f6ec6f9cd5afb5c5cb",
         "android_client_info": {
           "package_name": "com.aistudio.crashintelligence.vyfrip"

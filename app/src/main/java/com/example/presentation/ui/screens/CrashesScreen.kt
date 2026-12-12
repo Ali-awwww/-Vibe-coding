@@ -32,6 +32,7 @@ import com.example.domain.model.CrashReport
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.presentation.navigation.Screen
+import com.example.presentation.ui.components.ConfirmActionDialog
 import com.example.presentation.ui.components.MainBottomBar
 import com.example.presentation.ui.components.MainSection
 import com.example.presentation.ui.components.navigateToMainSection
@@ -106,6 +107,7 @@ fun CrashesScreen(
         onOpenLiveTesting = { navController.navigate(Screen.LiveTesting) },
         onCrashClick = { crashId -> navController.navigate(Screen.CrashDetail(crashId)) },
         onAnalyzeClick = { crashId -> navController.navigate(Screen.FixAssistant(crashId)) },
+        onReopenClick = viewModel::reopenCrash,
         onNavigateToSection = { section ->
             navController.navigateToMainSection(section, uiState.filter.projectId)
         }
@@ -127,6 +129,7 @@ internal fun CrashesContent(
     onOpenSetupGuide: () -> Unit,
     onCrashClick: (String) -> Unit,
     onAnalyzeClick: (String) -> Unit,
+    onReopenClick: (String) -> Unit = {},
     onNavigateToSection: (MainSection) -> Unit = {},
     onOpenFixHistory: () -> Unit = {},
     onOpenLiveTesting: () -> Unit = {}
@@ -573,7 +576,8 @@ internal fun CrashesContent(
                         DetailedCrashCard(
                             crash = crash,
                             onClick = { onCrashClick(crash.id) },
-                            onAnalyzeClick = { onAnalyzeClick(crash.id) }
+                            onAnalyzeClick = { onAnalyzeClick(crash.id) },
+                            onReopenClick = { onReopenClick(crash.id) }
                         )
                     }
                     if (uiState.canLoadMore || uiState.loadMoreError != null) {
@@ -849,8 +853,22 @@ private fun LoadMoreCrashesButton(
 fun DetailedCrashCard(
     crash: CrashReport,
     onAnalyzeClick: (() -> Unit)? = null,
+    onReopenClick: (() -> Unit)? = null,
     onClick: () -> Unit
 ) {
+    var showReopenConfirm by remember { mutableStateOf(false) }
+    if (showReopenConfirm) {
+        ConfirmActionDialog(
+            title = stringResource(R.string.crash_detail_reopen_confirm_title),
+            body = stringResource(R.string.crash_detail_reopen_confirm_body),
+            confirmLabel = stringResource(R.string.crash_detail_reopen_confirm_button),
+            onConfirm = {
+                showReopenConfirm = false
+                onReopenClick?.invoke()
+            },
+            onDismiss = { showReopenConfirm = false }
+        )
+    }
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
     val formattedDate = remember(crash.timestamp) {
         crash.timestamp.takeIf { it > 0L }?.let { dateFormat.format(Date(it)) }
@@ -1006,6 +1024,26 @@ fun DetailedCrashCard(
                 ) {
                     Text(
                         text = stringResource(R.string.crash_open_report),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (crash.isResolved && onReopenClick != null) OutlinedButton(
+                    onClick = { showReopenConfirm = true },
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("crash_card_reopen_${crash.id}"),
+                    shape = RoundedCornerShape(VibeDesignTokens.Shape.Control)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Refresh,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.crash_detail_reopen),
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

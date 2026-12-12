@@ -198,7 +198,12 @@ class CrashDetailViewModel(
         }
     }
 
-    fun resolveCrash() {
+    fun resolveCrash() = updateResolvedState(isResolved = true)
+
+    /** إعادة فتح عطل مُعلَّم «أُصلح» عاد يظهر، فيعود للمتابعة محلياً وسحابياً. */
+    fun reopenCrash() = updateResolvedState(isResolved = false)
+
+    private fun updateResolvedState(isResolved: Boolean) {
         val crashId = _uiState.value.crash?.id ?: return
         if (_uiState.value.isResolving) return
         val generation = loadGeneration
@@ -207,7 +212,7 @@ class CrashDetailViewModel(
 
         resolveJob = viewModelScope.launch {
             try {
-                repository.updateCrashStatus(crashId, true)
+                repository.updateCrashStatus(crashId, isResolved)
                 if (generation == loadGeneration) {
                     _uiState.update { it.copy(isResolving = false) }
                 }
@@ -221,7 +226,7 @@ class CrashDetailViewModel(
                     _uiState.update {
                         it.copy(
                             isResolving = false,
-                            error = failure.message ?: "The crash could not be marked as resolved."
+                            error = failure.message ?: if (isResolved) "The crash could not be marked as resolved." else "The crash could not be reopened."
                         )
                     }
                 }

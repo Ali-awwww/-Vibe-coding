@@ -50,6 +50,39 @@ class CrashesScreenTest {
     }
 
     @Test
+    fun resolvedCrashCardReopensOnlyAfterConfirmation() {
+        var reopened = 0
+        val crash = CrashReport(
+            id = "resolved-crash",
+            projectId = "project-1",
+            exceptionType = "IllegalStateException",
+            isResolved = true
+        )
+        composeRule.setContent {
+            CrashIntelligenceTheme(darkTheme = true) {
+                DetailedCrashCard(
+                    crash = crash,
+                    onReopenClick = { reopened++ }
+                ) {}
+            }
+        }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("crash_card_reopen_resolved-crash")
+            .assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("إعادة فتح هذا العطل؟").assertIsDisplayed()
+        assertTrue(reopened == 0)
+
+        composeRule.onNodeWithTag("confirm_action_cancel").performClick()
+        composeRule.waitForIdle()
+        assertTrue(reopened == 0)
+
+        composeRule.onNodeWithTag("crash_card_reopen_resolved-crash").performClick()
+        composeRule.onNodeWithTag("confirm_action_confirm").performClick()
+        assertTrue(reopened == 1)
+    }
+
+    @Test
     fun detailedCrashCardWrapsMetadataInCompactLtrAndRtlAndRemainsClickable() {
         val layoutDirection = mutableStateOf(LayoutDirection.Ltr)
         var clicked = false

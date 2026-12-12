@@ -197,6 +197,26 @@ class CrashDetailViewModelTest {
     }
 
     @Test
+    fun reopenCrashWritesOpenStateAndFailureIsVisible() = runTest {
+        val repository = TestCrashRepository(flowOf(testCrash().copy(isResolved = true)))
+        val viewModel = CrashDetailViewModel(repository, RecordingSymbolicationRepository())
+
+        viewModel.loadCrash("crash-1")
+        advanceUntilIdle()
+        viewModel.reopenCrash()
+        advanceUntilIdle()
+
+        assertEquals(listOf("crash-1" to false), repository.statusCalls)
+        assertFalse(viewModel.uiState.value.isResolving)
+        assertNull(viewModel.uiState.value.error)
+
+        repository.resolveFailure = IllegalStateException("write denied")
+        viewModel.reopenCrash()
+        advanceUntilIdle()
+        assertEquals("write denied", viewModel.uiState.value.error)
+    }
+
+    @Test
     fun analysisCancellationIsRethrownAndLoadingStateIsReleased() = runTest {
         val repository = TestCrashRepository(flowOf(testCrash())).apply {
             diagnosisFailure = CancellationException("cancelled")
@@ -228,7 +248,10 @@ class CrashDetailViewModelTest {
 
         override fun getCrashDetails(crashId: String): Flow<CrashReport?> = details
 
+        val statusCalls = mutableListOf<Pair<String, Boolean>>()
+
         override suspend fun updateCrashStatus(crashId: String, isResolved: Boolean) {
+            statusCalls += crashId to isResolved
             resolveFailure?.let { throw it }
         }
 

@@ -186,6 +186,22 @@ class CrashesViewModel(
         loadPage(cursor = null, replace = true)
     }
 
+    /** إعادة فتح عطل مُعلَّم «أُصلح» من بطاقته، محلياً وسحابياً عبر المستودع. */
+    fun reopenCrash(crashId: String) {
+        viewModelScope.launch {
+            try {
+                repository.updateCrashStatus(crashId, isResolved = false)
+                _crashes.update { existing ->
+                    existing.map { if (it.id == crashId) it.copy(isResolved = false) else it }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                _error.value = error.message ?: "The crash could not be reopened."
+            }
+        }
+    }
+
     fun loadMore() {
         val cursor = _nextCursor.value ?: return
         if (_isLoading.value || _isLoadingMore.value) return

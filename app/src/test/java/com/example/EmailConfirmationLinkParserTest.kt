@@ -10,12 +10,12 @@ class EmailConfirmationLinkParserTest {
     fun acceptsFirebaseAndDirectSignupConfirmationCallbacks() {
         assertTrue(
             isVerifiedEmailConfirmationLink(
-                "com.aistudio.crashintelligence.vyfrip://auth/email-confirmation?mode=verifyEmail&oobCode=one-time-oob-code"
+                "com.abumuadh.vibecoding://auth/email-confirmation?mode=verifyEmail&oobCode=one-time-oob-code"
             )
         )
         assertTrue(
             isVerifiedEmailConfirmationLink(
-                "com.aistudio.crashintelligence.vyfrip://auth/email-confirmation#access_token=opaque-token&type=signup"
+                "com.abumuadh.vibecoding://auth/email-confirmation#access_token=opaque-token&type=signup"
             )
         )
     }
@@ -29,17 +29,17 @@ class EmailConfirmationLinkParserTest {
         )
         assertFalse(
             isVerifiedEmailConfirmationLink(
-                "com.aistudio.crashintelligence.vyfrip://auth/email-confirmation#access_token=token&type=recovery"
+                "com.abumuadh.vibecoding://auth/email-confirmation#access_token=token&type=recovery"
             )
         )
         assertFalse(
             isVerifiedEmailConfirmationLink(
-                "com.aistudio.crashintelligence.vyfrip://auth/email-confirmation#type=signup"
+                "com.abumuadh.vibecoding://auth/email-confirmation#type=signup"
             )
         )
         assertFalse(
             isVerifiedEmailConfirmationLink(
-                "com.aistudio.crashintelligence.vyfrip://auth/email-confirmation#error=access_denied&type=signup"
+                "com.abumuadh.vibecoding://auth/email-confirmation#error=access_denied&type=signup"
             )
         )
     }

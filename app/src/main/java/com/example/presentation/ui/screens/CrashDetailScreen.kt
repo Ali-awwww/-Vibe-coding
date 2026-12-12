@@ -56,6 +56,7 @@ fun CrashDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showResolveConfirm by remember { mutableStateOf(false) }
+    var showReopenConfirm by remember { mutableStateOf(false) }
 
     LaunchedEffect(crashId) {
         viewModel.loadCrash(crashId)
@@ -71,6 +72,19 @@ fun CrashDetailScreen(
                 viewModel.resolveCrash()
             },
             onDismiss = { showResolveConfirm = false }
+        )
+    }
+
+    if (showReopenConfirm) {
+        ConfirmActionDialog(
+            title = stringResource(R.string.crash_detail_reopen_confirm_title),
+            body = stringResource(R.string.crash_detail_reopen_confirm_body),
+            confirmLabel = stringResource(R.string.crash_detail_reopen_confirm_button),
+            onConfirm = {
+                showReopenConfirm = false
+                viewModel.reopenCrash()
+            },
+            onDismiss = { showReopenConfirm = false }
         )
     }
 
@@ -142,6 +156,25 @@ fun CrashDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     CrashHeader(crash)
+
+                    if (crash.isResolved) {
+                        OutlinedButton(
+                            onClick = { showReopenConfirm = true },
+                            enabled = !uiState.isResolving,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .testTag("crash_detail_reopen_button")
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                stringResource(R.string.crash_detail_reopen),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
 
                     // القرار الواحد الواضح في الأعلى: إصلاح هذا العطل
                     if (uiState.diagnosis == null) {

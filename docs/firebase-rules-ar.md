@@ -12,7 +12,7 @@ diagnoses/fix_suggestions/integrations/members، وnotifications وaudit_logs
 (`vibe-coding-99951`، خطة Spark المجانية). قاعدة Firestore هي `(default)`
 في موقع `eur3` بوضع الإنتاج، و**نُشرت عليها قواعد `firestore.rules` الحالية
 في 2026-12-12**. فُعّل تسجيل الدخول بالبريد/كلمة المرور وبـ Google، وسُجّل
-تطبيق Android بالحزمة `com.aistudio.crashintelligence.vyfrip` (دون بصمة SHA
+تطبيق Android بالحزمة `com.abumuadh.vibecoding` (دون بصمة SHA
 بعد)، وفُعّل Firebase AI Logic (Gemini Developer API) مجاناً. لا توجد حاوية
 Storage. حسابات وبيانات المشروع القديم لم تنتقل.
 

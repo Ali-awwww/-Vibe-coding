@@ -14,7 +14,9 @@ import com.example.domain.model.Role
 import com.example.domain.model.WorkspaceCheckpoint
 import com.example.presentation.ui.screens.projects.SecurityAndRetentionTab
 import com.example.presentation.ui.screens.projects.TeamMembersTab
-import com.example.presentation.ui.screens.vibe.VibeCheckpointsDialog
+import com.example.domain.model.GitVersionControlTab
+import com.example.domain.model.StudioUiState
+import com.example.presentation.ui.screens.vibe.VibeVersionControlDialog
 import com.example.presentation.viewmodel.IntegrationsUiState
 import com.example.presentation.viewmodel.ProjectsUiState
 import com.example.ui.theme.CrashIntelligenceTheme
@@ -106,13 +108,27 @@ class DeleteConfirmDialogTest {
         val deleted = mutableListOf<String>()
         composeRule.setContent {
             CrashIntelligenceTheme(darkTheme = true) {
-                VibeCheckpointsDialog(
-                    checkpoints = listOf(
-                        WorkspaceCheckpoint(id = "cp-1", title = "قبل التعديل", totalFiles = 3)
+                VibeVersionControlDialog(
+                    uiState = StudioUiState(
+                        activeGitTab = GitVersionControlTab.CHECKPOINTS,
+                        checkpoints = listOf(
+                            WorkspaceCheckpoint(id = "cp-1", title = "قبل التعديل", totalFiles = 3)
+                        )
                     ),
+                    onTabSelected = {},
+                    onInitRepo = {},
+                    onCommit = { _, _, _ -> },
+                    onCreateBranch = { _, _ -> },
+                    onCheckoutBranch = {},
+                    onDeleteBranch = {},
+                    onRestoreCommit = {},
+                    onPushToGitHub = { _, _ -> },
+                    onPullFromGitHub = { _, _ -> },
+                    onCreatePullRequest = { _, _, _, _ -> },
                     onCreateCheckpoint = { _, _ -> },
-                    onRevertToCheckpoint = {},
+                    onRevertCheckpoint = {},
                     onDeleteCheckpoint = { deleted += it },
+                    onClearMessage = {},
                     onDismiss = {}
                 )
             }
