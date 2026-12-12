@@ -27,11 +27,16 @@ import com.example.domain.model.DebugSymbolFile
 import com.example.domain.model.GitHubBranch
 import com.example.domain.model.GitHubConnection
 import com.example.domain.model.GitHubRepo
+import com.example.domain.model.IntegrationType
+import com.example.domain.model.Integration
+import com.example.domain.model.IntegrationStatus
 import com.example.domain.model.MemberStatus
 import com.example.domain.model.ModelTeam
 import com.example.domain.model.Project
 import com.example.domain.model.RepositoryMapping
+import com.example.domain.model.Role
 import com.example.domain.model.SdkSetupStatus
+import com.example.domain.model.Severity
 import com.example.domain.model.SymbolicationReport
 import com.example.domain.model.TeamExecution
 import com.example.domain.model.TeamMember
@@ -48,11 +53,13 @@ import com.example.domain.repository.LiveTestingRepository
 import com.example.domain.repository.SymbolicationRepository
 import com.example.presentation.ui.screens.AnalyticsScreen
 import com.example.presentation.ui.screens.CrashDetailScreen
+import com.example.presentation.ui.screens.CrashesContent
 import com.example.presentation.ui.screens.DebugSymbolsScreen
 import com.example.presentation.ui.screens.DevDebugCenterScreen
 import com.example.presentation.ui.screens.FixAssistantScreen
 import com.example.presentation.ui.screens.FixHistoryScreen
 import com.example.presentation.ui.screens.GitHubConnectScreen
+import com.example.presentation.ui.screens.IntegrationsContent
 import com.example.presentation.ui.screens.IssuesScreen
 import com.example.presentation.ui.screens.LiveSessionScreen
 import com.example.presentation.ui.screens.LiveTestingScreen
@@ -62,6 +69,7 @@ import com.example.presentation.ui.screens.SettingsScreen
 import com.example.presentation.ui.screens.VibeStudioScreen
 import com.example.presentation.viewmodel.AnalyticsViewModel
 import com.example.presentation.viewmodel.CrashDetailViewModel
+import com.example.presentation.viewmodel.CrashesUiState
 import com.example.presentation.viewmodel.DebugSymbolsViewModel
 import com.example.presentation.viewmodel.DevDebugCenterViewModel
 import com.example.presentation.viewmodel.FakeAuthRepository
@@ -69,6 +77,7 @@ import com.example.presentation.viewmodel.FakeCrashRepository
 import com.example.presentation.viewmodel.FixAssistantViewModel
 import com.example.presentation.viewmodel.FixHistoryViewModel
 import com.example.presentation.viewmodel.GitHubViewModel
+import com.example.presentation.viewmodel.IntegrationsUiState
 import com.example.presentation.viewmodel.IssuesViewModel
 import com.example.presentation.viewmodel.LiveTestingViewModel
 import com.example.presentation.viewmodel.MainViewModel
@@ -96,7 +105,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * PNG screenshots of the 14 destinations that need fake data, rendered with
+ * PNG screenshots of the 16 destinations that need fake data, rendered with
  * the existing test fakes (FakeAuthRepository / FakeCrashRepository seeded
  * with one project and one crash, plus inline empty fakes copied from the
  * existing ViewModel tests). VibeStudio and DevDebugCenter use the real
@@ -111,7 +120,7 @@ import org.robolectric.annotation.GraphicsMode
  * one file per screen: login.png, crash-detail.png, fix-assistant.png,
  * fix-history.png, issues.png, analytics.png, live-testing.png,
  * live-session.png, github-connect.png, debug-symbols.png, vibe-studio.png,
- * dev-debug-center.png, settings.png, my-apps-diagnosis.png.
+ * dev-debug-center.png, settings.png, my-apps-diagnosis.png, integrations.png, crashes.png.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -168,6 +177,79 @@ class FakeDataScreensScreenshotTest {
             crashId = "crash-1",
             navController = rememberNavController(),
             viewModel = CrashDetailViewModel(seededCrashRepository(), fakeSymbolicationRepository())
+        )
+    }
+
+    @Test
+    fun `capture crashes`() = capture("crashes") {
+        val crashes = listOf(
+            CrashReport(
+                id = "crash-1",
+                projectId = "project-1",
+                applicationId = "app-1",
+                exceptionType = "NullPointerException",
+                message = "توقف التطبيق عند فتح صفحة الطلبات",
+                deviceModel = "Infinix HOT 50",
+                osVersion = "أندرويد 14",
+                appVersion = "1.4.0",
+                timestamp = 1_765_440_000_000L,
+                severity = Severity.CRITICAL,
+                source = IntegrationType.FIREBASE_CRASHLYTICS
+            ),
+            CrashReport(
+                id = "crash-2",
+                projectId = "project-1",
+                applicationId = "app-1",
+                exceptionType = "IllegalStateException",
+                message = "توقف التطبيق أثناء حفظ صورة المنتج",
+                deviceModel = "Galaxy A15",
+                osVersion = "أندرويد 13",
+                appVersion = "1.4.0",
+                timestamp = 1_765_353_600_000L,
+                severity = Severity.HIGH,
+                source = IntegrationType.ON_DEVICE_WATCHER
+            ),
+            CrashReport(
+                id = "crash-3",
+                projectId = "project-1",
+                applicationId = "app-1",
+                exceptionType = "OutOfMemoryError",
+                message = "نفدت ذاكرة الهاتف عند عرض صور كثيرة",
+                deviceModel = "Redmi 12",
+                osVersion = "أندرويد 13",
+                appVersion = "1.3.2",
+                timestamp = 1_765_267_200_000L,
+                isResolved = true,
+                severity = Severity.MEDIUM,
+                source = IntegrationType.SENTRY
+            )
+        )
+        CrashesContent(
+            uiState = CrashesUiState(
+                crashes = crashes,
+                filteredCrashes = crashes,
+                visibleCrashes = crashes,
+                simulatedQaReports = listOf(
+                    crashes.first().copy(
+                        id = "qa-1",
+                        message = "عطل تجريبي لفحص التطبيق",
+                        isSimulatedQaReport = true,
+                        source = IntegrationType.INTERNAL_QA
+                    )
+                ),
+                isLoading = false
+            ),
+            onBack = {},
+            onOpenWatcher = {},
+            onRefresh = {},
+            onSearchQueryChange = {},
+            onClearSpecificFilter = {},
+            onClearFilters = {},
+            onLoadMore = {},
+            onApplyFilters = { _, _, _, _ -> },
+            onOpenSetupGuide = {},
+            onCrashClick = {},
+            onAnalyzeClick = {}
         )
     }
 
@@ -299,6 +381,48 @@ class FakeDataScreensScreenshotTest {
                 fakeAiModelRepository(),
                 FakeAuthRepository(user)
             )
+        )
+    }
+
+    @Test
+    fun `capture integrations`() = capture("integrations") {
+        IntegrationsContent(
+            uiState = IntegrationsUiState(
+                integrations = listOf(
+                    Integration(
+                        id = "integration-1",
+                        projectId = "project-1",
+                        name = "أعطال النسخة المنشورة",
+                        type = IntegrationType.SENTRY,
+                        status = IntegrationStatus.CONNECTED
+                    ),
+                    Integration(
+                        id = "integration-2",
+                        projectId = "project-1",
+                        name = "رابط إشعارات الخادم",
+                        type = IntegrationType.WEBHOOK,
+                        status = IntegrationStatus.CONNECTED,
+                        webhookSecret = "مفتاح-تجريبي"
+                    ),
+                    Integration(
+                        id = "integration-3",
+                        projectId = "project-1",
+                        name = "أعطال نسخة التجربة",
+                        type = IntegrationType.BUGSNAG,
+                        status = IntegrationStatus.ERROR
+                    )
+                ),
+                userRole = Role.OWNER
+            ),
+            onBack = {},
+            onOpenGitHub = {},
+            onOpenDebugSymbols = {},
+            onOpenSetupGuide = {},
+            onSync = {},
+            onAddIntegration = { _, _, _ -> },
+            onDeleteIntegration = {},
+            onTestWebhook = { _, _, _ -> },
+            onResultShown = {}
         )
     }
 

@@ -1,7 +1,5 @@
 package com.example.presentation.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -15,14 +13,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.res.stringResource
-import com.example.R
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.example.R
 import com.example.di.DependencyProvider
 import com.example.domain.model.*
 import com.example.presentation.navigation.Screen
@@ -30,7 +29,6 @@ import com.example.presentation.viewmodel.IntegrationsUiState
 import com.example.presentation.viewmodel.IntegrationsViewModel
 import com.example.util.SecurityUtils
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IntegrationsScreen(
     projectId: String,
@@ -44,6 +42,41 @@ fun IntegrationsScreen(
         )
     }
     val uiState by viewModel.getIntegrations(projectId).collectAsStateWithLifecycle()
+
+    IntegrationsContent(
+        uiState = uiState,
+        onBack = { navController.popBackStack() },
+        onOpenGitHub = { navController.navigate(Screen.GitHubConnect(projectId)) },
+        onOpenDebugSymbols = { navController.navigate(Screen.DebugSymbols(projectId)) },
+        onOpenSetupGuide = { navController.navigate(Screen.SetupGuide(projectId, "app_unknown")) },
+        onSync = { viewModel.syncCrashes(projectId) },
+        onAddIntegration = { name, type, config ->
+            viewModel.addIntegration(projectId, name, type, config)
+        },
+        onDeleteIntegration = { integrationId ->
+            viewModel.deleteIntegration(projectId, integrationId)
+        },
+        onTestWebhook = { integrationId, payload, signature ->
+            viewModel.testWebhookSignature(projectId, integrationId, payload, signature)
+        },
+        onResultShown = { viewModel.clearSyncResult() }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun IntegrationsContent(
+    uiState: IntegrationsUiState,
+    onBack: () -> Unit,
+    onOpenGitHub: () -> Unit,
+    onOpenDebugSymbols: () -> Unit,
+    onOpenSetupGuide: () -> Unit,
+    onSync: () -> Unit,
+    onAddIntegration: (String, IntegrationType, String) -> Unit,
+    onDeleteIntegration: (String) -> Unit,
+    onTestWebhook: (String, String, String) -> Unit,
+    onResultShown: () -> Unit
+) {
     var showAddDialog by remember { mutableStateOf(false) }
     var testWebhookIntegration by remember { mutableStateOf<Integration?>(null) }
 
@@ -52,11 +85,11 @@ fun IntegrationsScreen(
     LaunchedEffect(uiState.syncResult, uiState.webhookTestResult) {
         uiState.syncResult?.let {
             snackbarHostState.showSnackbar(it)
-            viewModel.clearSyncResult()
+            onResultShown()
         }
         uiState.webhookTestResult?.let {
             snackbarHostState.showSnackbar(it)
-            viewModel.clearSyncResult()
+            onResultShown()
         }
     }
 
@@ -67,32 +100,44 @@ fun IntegrationsScreen(
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text("مصادر الأعطال والتكاملات الآمنة")
-                        Text(
-                            "مفاتيح API مشفرة بـ AES-GCM • تحقق من تواقيع Webhook",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                    Text(
+                        text = stringResource(R.string.integrations_title),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.integrations_back)
                         )
                     }
                 },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
                 actions = {
-                    IconButton(onClick = { navController.navigate(Screen.GitHubConnect(projectId)) }) {
-                        Icon(Icons.Default.Code, contentDescription = "Connect GitHub")
+                    IconButton(onClick = onOpenGitHub) {
+                        Icon(
+                            Icons.Default.Code,
+                            contentDescription = stringResource(R.string.integrations_open_github)
+                        )
                     }
-                    IconButton(onClick = { navController.navigate(Screen.DebugSymbols(projectId)) }) {
-                        Icon(Icons.Default.ManageHistory, contentDescription = stringResource(R.string.debug_symbols))
+                    IconButton(onClick = onOpenDebugSymbols) {
+                        Icon(
+                            Icons.Default.ManageHistory,
+                            contentDescription = stringResource(R.string.debug_symbols)
+                        )
                     }
-                    IconButton(onClick = { navController.navigate(Screen.SetupGuide(projectId, "app_unknown")) }) {
-                        Icon(Icons.Default.Build, contentDescription = "Setup SDK")
+                    IconButton(onClick = onOpenSetupGuide) {
+                        Icon(
+                            Icons.Default.Build,
+                            contentDescription = stringResource(R.string.integrations_open_setup)
+                        )
                     }
-                    IconButton(onClick = { viewModel.syncCrashes(projectId) }) {
-                        Icon(Icons.Default.Sync, contentDescription = "Sync Now")
+                    IconButton(onClick = onSync) {
+                        Icon(
+                            Icons.Default.Sync,
+                            contentDescription = stringResource(R.string.integrations_sync)
+                        )
                     }
                 }
             )
@@ -100,7 +145,10 @@ fun IntegrationsScreen(
         floatingActionButton = {
             if (canManage) {
                 FloatingActionButton(onClick = { showAddDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Add Integration")
+                    Icon(
+                        Icons.Default.Add,
+                        contentDescription = stringResource(R.string.integrations_add)
+                    )
                 }
             }
         }
@@ -110,7 +158,6 @@ fun IntegrationsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Security Banner
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 modifier = Modifier.fillMaxWidth()
@@ -122,7 +169,7 @@ fun IntegrationsScreen(
                 ) {
                     Icon(Icons.Default.Lock, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                     Text(
-                        "بيانات التكامل مخزنة بتشفير AES-GCM ورموز الوصول محجوبة عن الواجهة لحماية المفاتيح.",
+                        stringResource(R.string.integrations_safety_note),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -148,7 +195,7 @@ fun IntegrationsScreen(
                             SecureIntegrationCard(
                                 integration = integration,
                                 canManage = canManage,
-                                onDelete = { viewModel.deleteIntegration(projectId, integration.id) },
+                                onDelete = { onDeleteIntegration(integration.id) },
                                 onTestWebhook = { testWebhookIntegration = integration }
                             )
                         }
@@ -161,7 +208,7 @@ fun IntegrationsScreen(
             AddSecureIntegrationDialog(
                 onDismiss = { showAddDialog = false },
                 onConfirm = { name, type, config ->
-                    viewModel.addIntegration(projectId, name, type, config)
+                    onAddIntegration(name, type, config)
                     showAddDialog = false
                 }
             )
@@ -172,13 +219,26 @@ fun IntegrationsScreen(
                 integration = integration,
                 onDismiss = { testWebhookIntegration = null },
                 onVerify = { payload, signature ->
-                    viewModel.testWebhookSignature(projectId, integration.id, payload, signature)
+                    onTestWebhook(integration.id, payload, signature)
                     testWebhookIntegration = null
                 }
             )
         }
     }
 }
+
+@Composable
+private fun integrationTypeLabel(type: IntegrationType): String = stringResource(
+    when (type) {
+        IntegrationType.FIREBASE_CRASHLYTICS -> R.string.integrations_type_firebase
+        IntegrationType.SENTRY -> R.string.integrations_type_sentry
+        IntegrationType.BUGSNAG -> R.string.integrations_type_bugsnag
+        IntegrationType.WEBHOOK -> R.string.integrations_type_webhook
+        IntegrationType.CUSTOM -> R.string.integrations_type_custom
+        IntegrationType.INTERNAL_QA -> R.string.integrations_type_internal
+        IntegrationType.ON_DEVICE_WATCHER -> R.string.integrations_type_watcher
+    }
+)
 
 @Composable
 fun SecureIntegrationCard(
@@ -218,14 +278,25 @@ fun SecureIntegrationCard(
                 Spacer(Modifier.width(12.dp))
 
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(integration.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(integration.type.name, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        integration.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        integrationTypeLabel(integration.type),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
                 IntegrationStatusBadge(integration.status)
             }
 
-            // Credential Masking Section
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
                 shape = RoundedCornerShape(8.dp),
@@ -238,7 +309,7 @@ fun SecureIntegrationCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "بيانات الاتصال ومفتاح API (مشفر):",
+                            stringResource(R.string.integrations_secret_label),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -248,18 +319,26 @@ fun SecureIntegrationCard(
                         ) {
                             Icon(
                                 if (isConfigVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                null,
+                                contentDescription = stringResource(
+                                    if (isConfigVisible) R.string.integrations_secret_hide
+                                    else R.string.integrations_secret_show
+                                ),
                                 modifier = Modifier.size(16.dp)
                             )
                         }
                     }
 
+                    // v1.0.11 (F1): decryptSecret is total now, but composition
+                    // must never crash on a corrupt stored secret — guard here
+                    // too, so a bad value shows the saved note instead of
+                    // killing the screen.
+                    val secretText = if (isConfigVisible) {
+                        runCatching { SecurityUtils.decryptSecret(integration.configJson) }.getOrElse { "" }
+                    } else {
+                        runCatching { SecurityUtils.maskSecret(integration.configJson) }.getOrElse { "" }
+                    }
                     Text(
-                        // v1.0.11 (F1): decryptSecret is total now, but composition
-                        // must never crash on a corrupt stored secret — guard here
-                        // too, so a bad value shows blank instead of killing the
-                        // screen.
-                        text = if (isConfigVisible) runCatching { SecurityUtils.decryptSecret(integration.configJson) }.getOrElse { "" } else runCatching { SecurityUtils.maskSecret(integration.configJson) }.getOrElse { "" },
+                        text = secretText.ifBlank { stringResource(R.string.integrations_secret_saved) },
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.primary
@@ -267,10 +346,10 @@ fun SecureIntegrationCard(
                 }
             }
 
-            // Webhook details if webhook type
             if (integration.type == IntegrationType.WEBHOOK && integration.webhookSecret.isNotBlank()) {
                 Surface(
-                    color = Color(0xFFE8F5E9),
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     shape = RoundedCornerShape(8.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -279,30 +358,35 @@ fun SecureIntegrationCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
-                            Text("مفتاح توقيع HMAC السري:", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                // v1.0.11 (F1): same composition guard as above.
-                                runCatching { SecurityUtils.maskSecret(integration.webhookSecret) }.getOrElse { "" },
+                                stringResource(R.string.integrations_webhook_secret_label),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            // v1.0.11 (F1): same composition guard as above.
+                            val webhookSecretText =
+                                runCatching { SecurityUtils.maskSecret(integration.webhookSecret) }.getOrElse { "" }
+                            Text(
+                                webhookSecretText.ifBlank { stringResource(R.string.integrations_secret_saved) },
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
                             )
                         }
                         TextButton(onClick = onTestWebhook) {
-                            Text("اختبار التوقيع")
+                            Text(stringResource(R.string.integrations_test_webhook))
                         }
                     }
                 }
             }
 
-            // Actions Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "حد الطلبات: 60/دقيقة",
+                    text = stringResource(R.string.integrations_rate_limit),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -314,7 +398,7 @@ fun SecureIntegrationCard(
                     ) {
                         Icon(Icons.Default.DeleteOutline, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("إزالة")
+                        Text(stringResource(R.string.integrations_delete))
                     }
                 }
             }
@@ -336,14 +420,19 @@ fun IntegrationStatusBadge(status: IntegrationStatus) {
         shape = RoundedCornerShape(6.dp)
     ) {
         Text(
-            text = when (status) {
-                IntegrationStatus.CONNECTED -> "متصل وآمن"
-                IntegrationStatus.ERROR -> "خطأ في الصلاحيات"
-                else -> status.name
-            },
+            text = stringResource(
+                when (status) {
+                    IntegrationStatus.CONNECTED -> R.string.integrations_status_connected
+                    IntegrationStatus.DISCONNECTED -> R.string.integrations_status_disconnected
+                    IntegrationStatus.UNAUTHORIZED -> R.string.integrations_status_unauthorized
+                    IntegrationStatus.ERROR -> R.string.integrations_status_error
+                    IntegrationStatus.UNKNOWN -> R.string.integrations_status_unknown
+                }
+            ),
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
         )
     }
 }
@@ -365,10 +454,15 @@ fun EmptyIntegrationsState(
             tint = MaterialTheme.colorScheme.outline
         )
         Spacer(Modifier.height(16.dp))
-        Text("لا توجد مصادر أعطال متصلة بعد", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.integrations_empty_title),
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
+        )
         Spacer(Modifier.height(8.dp))
         Text(
-            "اربط Firebase Crashlytics أو Sentry أو Bugsnag أو Webhook لتلقي تقارير الأعطال مشفرة.",
+            stringResource(R.string.integrations_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -378,12 +472,13 @@ fun EmptyIntegrationsState(
             Button(onClick = onAddClick) {
                 Icon(Icons.Default.Add, null)
                 Spacer(Modifier.width(8.dp))
-                Text("ربط مصدر أعطال جديد")
+                Text(stringResource(R.string.integrations_add))
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AddSecureIntegrationDialog(
     onDismiss: () -> Unit,
@@ -395,27 +490,32 @@ fun AddSecureIntegrationDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("ربط وتشفير مصدر أعطال جديد") },
+        title = { Text(stringResource(R.string.integrations_add_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("اسم المصدر / البيئة") },
+                    label = { Text(stringResource(R.string.integrations_add_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Text("نوع المصدر:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                Row(
+                Text(
+                    stringResource(R.string.integrations_add_type),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(IntegrationType.SENTRY, IntegrationType.BUGSNAG, IntegrationType.FIREBASE_CRASHLYTICS, IntegrationType.WEBHOOK).forEach { t ->
                         FilterChip(
                             selected = type == t,
                             onClick = { type = t },
-                            label = { Text(t.name.take(7)) }
+                            label = { Text(integrationTypeLabel(t)) }
                         )
                     }
                 }
@@ -423,7 +523,7 @@ fun AddSecureIntegrationDialog(
                 OutlinedTextField(
                     value = config,
                     onValueChange = { config = it },
-                    label = { Text("مفاتيح الاتصال (JSON)") },
+                    label = { Text(stringResource(R.string.integrations_add_config)) },
                     placeholder = {
                         Text(
                             when (type) {
@@ -443,7 +543,7 @@ fun AddSecureIntegrationDialog(
                     shape = RoundedCornerShape(6.dp)
                 ) {
                     Text(
-                        "سيتم تشفير هذه البيانات تلقائيًا بنظام AES-GCM وحفظها بشكل آمن داخل النظام.",
+                        stringResource(R.string.integrations_add_note),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(8.dp)
@@ -455,11 +555,11 @@ fun AddSecureIntegrationDialog(
             Button(
                 onClick = { if (name.isNotBlank() && config.isNotBlank()) onConfirm(name, type, config) }
             ) {
-                Text("حفظ وتشفير")
+                Text(stringResource(R.string.integrations_add_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.integrations_cancel)) }
         }
     )
 }
@@ -475,11 +575,11 @@ fun TestWebhookDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("اختبار التحقق من توقيع Webhook") },
+        title = { Text(stringResource(R.string.integrations_test_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "يتحقق النظام من ترويسة التوقيع (HMAC-SHA256 Signature) ومطابقتها للمفتاح السري المشفر لمنع الطلبات غير الموثوقة.",
+                    stringResource(R.string.integrations_test_body),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -487,14 +587,14 @@ fun TestWebhookDialog(
                 OutlinedTextField(
                     value = testPayload,
                     onValueChange = { testPayload = it },
-                    label = { Text("حمولة الطلب (Payload)") },
+                    label = { Text(stringResource(R.string.integrations_test_payload)) },
                     modifier = Modifier.fillMaxWidth()
                 )
 
                 OutlinedTextField(
                     value = testSignature,
                     onValueChange = { testSignature = it },
-                    label = { Text("قيمة التوقيع (X-Hub-Signature-256)") },
+                    label = { Text(stringResource(R.string.integrations_test_signature)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -502,11 +602,11 @@ fun TestWebhookDialog(
         },
         confirmButton = {
             Button(onClick = { onVerify(testPayload, testSignature) }) {
-                Text("تحقق الآن")
+                Text(stringResource(R.string.integrations_test_confirm))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("إلغاء") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.integrations_cancel)) }
         }
     )
 }

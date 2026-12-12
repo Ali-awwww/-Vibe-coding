@@ -65,7 +65,7 @@ class IntegrationsViewModel(
                     configJson = configJson
                 )
             )
-            _syncResult.value = "تم تشفير بيانات الاتصال بـ AES-GCM وحفظ التكامل بنجاح."
+            _syncResult.value = "تم ربط الخدمة وحفظ بياناتها بأمان."
         }
     }
 
@@ -74,9 +74,9 @@ class IntegrationsViewModel(
         viewModelScope.launch {
             val result = repository.deleteIntegration(integrationId, projectId, user.id)
             if (result.isSuccess) {
-                _syncResult.value = "تمت إزالة التكامل بنجاح."
+                _syncResult.value = "تم حذف الربط."
             } else {
-                _syncResult.value = "فشل حذف التكامل: ${result.exceptionOrNull()?.message}"
+                _syncResult.value = "تعذر حذف الربط: ${result.exceptionOrNull()?.message}"
             }
         }
     }
@@ -85,21 +85,21 @@ class IntegrationsViewModel(
         viewModelScope.launch {
             val result = repository.validateWebhook(projectId, integrationId, payload, signature)
             if (result.isSuccess && result.getOrDefault(false)) {
-                _webhookTestResult.value = "نجح التحقق: توقيع HMAC-SHA256 صالح وموثوق ومعدل الطلبات ضمن الحدود."
+                _webhookTestResult.value = "نجح التحقق: الرسالة صحيحة وموثوقة."
             } else {
-                _webhookTestResult.value = "فشل التحقق: التوقيع غير صالح أو تم تجاوز معدل الطلبات (Rate limit)."
+                _webhookTestResult.value = "فشل التحقق: التوقيع غير صحيح، أو أُرسلت طلبات كثيرة في وقت قصير."
             }
         }
     }
 
     fun syncCrashes(projectId: String) {
         viewModelScope.launch {
-            _syncResult.value = "جاري الاتصال والتحقق من الصلاحيات والمزامنة..."
+            _syncResult.value = "جارٍ التحديث الآن…"
             val result = repository.syncCrashes(projectId)
             if (result.isSuccess) {
-                _syncResult.value = "اكتملت المزامنة الآمنة بنجاح مع تنقيح البيانات الحساسة."
+                _syncResult.value = "تم التحديث بنجاح."
             } else {
-                _syncResult.value = "فشلت المزامنة: ${result.exceptionOrNull()?.message}"
+                _syncResult.value = "تعذر التحديث: ${result.exceptionOrNull()?.message}"
             }
         }
     }

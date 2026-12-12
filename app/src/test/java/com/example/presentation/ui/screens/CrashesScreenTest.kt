@@ -43,8 +43,8 @@ class CrashesScreenTest {
         }
         composeRule.waitForIdle()
 
-        composeRule.onNodeWithText("Source unavailable").assertIsDisplayed()
-        composeRule.onNodeWithText("Source: Source unavailable").assertDoesNotExist()
+        composeRule.onNodeWithText("لا نعرف من أين جاء").assertIsDisplayed()
+        composeRule.onNodeWithText("جاء من: لا نعرف من أين جاء").assertDoesNotExist()
     }
 
     @Test

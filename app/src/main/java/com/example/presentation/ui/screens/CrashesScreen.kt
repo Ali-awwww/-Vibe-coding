@@ -33,6 +33,7 @@ import com.example.domain.model.CrashReport
 import com.example.domain.model.IntegrationType
 import com.example.domain.model.Severity
 import com.example.presentation.navigation.Screen
+import com.example.presentation.viewmodel.CrashesUiState
 import com.example.presentation.viewmodel.CrashesViewModel
 import com.example.ui.theme.VibeDesignTokens
 import java.text.SimpleDateFormat
@@ -68,6 +69,46 @@ fun CrashesScreen(
     }
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    CrashesContent(
+        uiState = uiState,
+        onBack = { navController.popBackStack() },
+        onOpenWatcher = { navController.navigate(Screen.CrashWatcher) },
+        onRefresh = viewModel::refresh,
+        onSearchQueryChange = viewModel::updateSearchQuery,
+        onClearSpecificFilter = viewModel::clearSpecificFilter,
+        onClearFilters = viewModel::clearFilters,
+        onLoadMore = viewModel::loadMore,
+        onApplyFilters = viewModel::applyFilters,
+        onOpenSetupGuide = {
+            navController.navigate(
+                Screen.SetupGuide(
+                    projectId = projectId ?: "default",
+                    applicationId = applicationId ?: "default"
+                )
+            )
+        },
+        onCrashClick = { crashId -> navController.navigate(Screen.CrashDetail(crashId)) },
+        onAnalyzeClick = { crashId -> navController.navigate(Screen.FixAssistant(crashId)) }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun CrashesContent(
+    uiState: CrashesUiState,
+    onBack: () -> Unit,
+    onOpenWatcher: () -> Unit,
+    onRefresh: () -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onClearSpecificFilter: (String) -> Unit,
+    onClearFilters: () -> Unit,
+    onLoadMore: () -> Unit,
+    onApplyFilters: (String, String, String?, String) -> Unit,
+    onOpenSetupGuide: () -> Unit,
+    onCrashClick: (String) -> Unit,
+    onAnalyzeClick: (String) -> Unit
+) {
     var searchVisible by rememberSaveable { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -80,7 +121,7 @@ fun CrashesScreen(
                     if (searchVisible) {
                         TextField(
                             value = uiState.filter.searchQuery,
-                            onValueChange = { viewModel.updateSearchQuery(it) },
+                            onValueChange = { onSearchQueryChange(it) },
                             placeholder = { Text(stringResource(R.string.search_crashes_hint)) },
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -103,13 +144,13 @@ fun CrashesScreen(
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = { onBack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.crashes_back))
                     }
                 },
                 actions = {
                     IconButton(
-                        onClick = { navController.navigate(Screen.CrashWatcher) },
+                        onClick = { onOpenWatcher() },
                         modifier = Modifier.testTag("crashes_open_watcher_button")
                     ) {
                         Icon(
@@ -121,7 +162,7 @@ fun CrashesScreen(
                     IconButton(onClick = { showFilters = true }) {
                         Icon(Icons.Default.FilterList, contentDescription = stringResource(R.string.crashes_filter))
                     }
-                    IconButton(onClick = { viewModel.refresh() }) {
+                    IconButton(onClick = { onRefresh() }) {
                         Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.crashes_refresh))
                     }
                     IconButton(onClick = { searchVisible = !searchVisible }) {
@@ -177,7 +218,7 @@ fun CrashesScreen(
                             item {
                                 FilterChip(
                                     selected = true,
-                                    onClick = { viewModel.clearSpecificFilter("exception") },
+                                    onClick = { onClearSpecificFilter("exception") },
                                     label = { Text(exc) },
                                     trailingIcon = { Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp)) }
                                 )
@@ -187,8 +228,8 @@ fun CrashesScreen(
                             item {
                                 FilterChip(
                                     selected = true,
-                                    onClick = { viewModel.clearSpecificFilter("version") },
-                                    label = { Text("v$ver") },
+                                    onClick = { onClearSpecificFilter("version") },
+                                    label = { Text(stringResource(R.string.crashes_version_value, ver)) },
                                     trailingIcon = { Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp)) }
                                 )
                             }
@@ -197,7 +238,7 @@ fun CrashesScreen(
                             item {
                                 FilterChip(
                                     selected = true,
-                                    onClick = { viewModel.clearSpecificFilter("severity") },
+                                    onClick = { onClearSpecificFilter("severity") },
                                     label = { Text(severityLabel(sev)) },
                                     trailingIcon = { Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp)) }
                                 )
@@ -207,7 +248,7 @@ fun CrashesScreen(
                             item {
                                 FilterChip(
                                     selected = true,
-                                    onClick = { viewModel.clearSpecificFilter("os") },
+                                    onClick = { onClearSpecificFilter("os") },
                                     label = { Text(os) },
                                     trailingIcon = { Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp)) }
                                 )
@@ -217,14 +258,14 @@ fun CrashesScreen(
                             item {
                                 FilterChip(
                                     selected = true,
-                                    onClick = { viewModel.clearSpecificFilter("search") },
+                                    onClick = { onClearSpecificFilter("search") },
                                     label = { Text(query) },
                                     trailingIcon = { Icon(Icons.Default.Close, null, modifier = Modifier.size(16.dp)) }
                                 )
                             }
                         }
                         item {
-                            TextButton(onClick = { viewModel.clearFilters() }) {
+                            TextButton(onClick = { onClearFilters() }) {
                                 Text(stringResource(R.string.clear_all))
                             }
                         }
@@ -266,7 +307,8 @@ fun CrashesScreen(
             if (selectedTab == 1) {
                 SimulatedQaReportsSection(
                     reports = uiState.simulatedQaReports,
-                    navController = navController
+                    onCrashClick = onCrashClick,
+                    onAnalyzeClick = onAnalyzeClick
                 )
             } else {
             // Results count
@@ -324,7 +366,7 @@ fun CrashesScreen(
                         Text(stringResource(R.string.crashes_load_error_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-                        FilledTonalButton(onClick = { viewModel.refresh() }) {
+                        FilledTonalButton(onClick = { onRefresh() }) {
                             Icon(Icons.Default.Refresh, contentDescription = null)
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.crashes_retry))
@@ -364,7 +406,7 @@ fun CrashesScreen(
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(16.dp))
-                            FilledTonalButton(onClick = { viewModel.clearFilters() }) {
+                            FilledTonalButton(onClick = { onClearFilters() }) {
                                 Text(stringResource(R.string.clear_filters))
                             }
                         } else {
@@ -395,14 +437,7 @@ fun CrashesScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 FilledTonalButton(
-                                    onClick = {
-                                        navController.navigate(
-                                            Screen.SetupGuide(
-                                                projectId = projectId ?: "default",
-                                                applicationId = applicationId ?: "default"
-                                            )
-                                        )
-                                    },
+                                    onClick = { onOpenSetupGuide() },
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("crashes_open_setup_guide_button")
@@ -412,7 +447,7 @@ fun CrashesScreen(
                                     Text(stringResource(R.string.crashes_open_setup_guide))
                                 }
                                 Button(
-                                    onClick = { navController.navigate(Screen.CrashWatcher) },
+                                    onClick = { onOpenWatcher() },
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("crashes_empty_open_watcher_button"),
@@ -432,7 +467,7 @@ fun CrashesScreen(
                             LoadMoreCrashesButton(
                                 isLoading = uiState.isLoadingMore,
                                 error = uiState.loadMoreError,
-                                onClick = { viewModel.loadMore() }
+                                onClick = { onLoadMore() }
                             )
                         }
                     }
@@ -446,12 +481,8 @@ fun CrashesScreen(
                     items(uiState.visibleCrashes, key = { it.id }) { crash ->
                         DetailedCrashCard(
                             crash = crash,
-                            onClick = {
-                                navController.navigate(Screen.CrashDetail(crash.id))
-                            },
-                            onAnalyzeClick = {
-                                navController.navigate(Screen.FixAssistant(crash.id))
-                            }
+                            onClick = { onCrashClick(crash.id) },
+                            onAnalyzeClick = { onAnalyzeClick(crash.id) }
                         )
                     }
                     if (uiState.canLoadMore || uiState.loadMoreError != null) {
@@ -459,7 +490,7 @@ fun CrashesScreen(
                             LoadMoreCrashesButton(
                                 isLoading = uiState.isLoadingMore,
                                 error = uiState.loadMoreError,
-                                onClick = { viewModel.loadMore() }
+                                onClick = { onLoadMore() }
                             )
                         }
                     }
@@ -545,7 +576,7 @@ fun CrashesScreen(
                 ) {
                     TextButton(
                         onClick = {
-                            viewModel.clearFilters()
+                            onClearFilters()
                             showFilters = false
                         },
                         modifier = Modifier.weight(1f)
@@ -554,7 +585,7 @@ fun CrashesScreen(
                     }
                     Button(
                         onClick = {
-                            viewModel.applyFilters(exceptionType, appVersion, severity, osName)
+                            onApplyFilters(exceptionType, appVersion, severity, osName)
                             showFilters = false
                         },
                         modifier = Modifier.weight(1f)
@@ -570,7 +601,8 @@ fun CrashesScreen(
 @Composable
 private fun SimulatedQaReportsSection(
     reports: List<CrashReport>,
-    navController: NavController
+    onCrashClick: (String) -> Unit,
+    onAnalyzeClick: (String) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         Surface(
@@ -653,8 +685,8 @@ private fun SimulatedQaReportsSection(
                 items(reports, key = { it.id }) { report ->
                     DetailedCrashCard(
                         crash = report,
-                        onClick = { navController.navigate(Screen.CrashDetail(report.id)) },
-                        onAnalyzeClick = { navController.navigate(Screen.FixAssistant(report.id)) }
+                        onClick = { onCrashClick(report.id) },
+                        onAnalyzeClick = { onAnalyzeClick(report.id) }
                     )
                 }
             }
