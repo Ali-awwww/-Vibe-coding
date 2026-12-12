@@ -528,7 +528,7 @@ private fun <T : Any> IssueFilterChip(
                     overflow = TextOverflow.Ellipsis
                 )
             },
-            modifier = Modifier.testTag(tag)
+            modifier = Modifier.minimumInteractiveComponentSize().testTag(tag)
         )
         DropdownMenu(
             expanded = expanded,

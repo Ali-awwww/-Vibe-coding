@@ -230,6 +230,7 @@ internal fun CrashesContent(
                         uiState.filter.exceptionType?.let { exc ->
                             item {
                                 FilterChip(
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                     selected = true,
                                     onClick = { onClearSpecificFilter("exception") },
                                     label = { Text(exc) },
@@ -240,6 +241,7 @@ internal fun CrashesContent(
                         uiState.filter.appVersion?.let { ver ->
                             item {
                                 FilterChip(
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                     selected = true,
                                     onClick = { onClearSpecificFilter("version") },
                                     label = { Text(stringResource(R.string.crashes_version_value, ver)) },
@@ -250,6 +252,7 @@ internal fun CrashesContent(
                         uiState.filter.severity?.let { sev ->
                             item {
                                 FilterChip(
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                     selected = true,
                                     onClick = { onClearSpecificFilter("severity") },
                                     label = { Text(severityLabel(sev)) },
@@ -260,6 +263,7 @@ internal fun CrashesContent(
                         uiState.filter.osName?.let { os ->
                             item {
                                 FilterChip(
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                     selected = true,
                                     onClick = { onClearSpecificFilter("os") },
                                     label = { Text(os) },
@@ -270,6 +274,7 @@ internal fun CrashesContent(
                         uiState.filter.searchQuery.takeIf { it.isNotBlank() }?.let { query ->
                             item {
                                 FilterChip(
+                                    modifier = Modifier.minimumInteractiveComponentSize(),
                                     selected = true,
                                     onClick = { onClearSpecificFilter("search") },
                                     label = { Text(query) },
@@ -572,6 +577,7 @@ internal fun CrashesContent(
                     items(severityOptions) { option ->
                         val selected = if (option == "ALL") severity == null else severity == option
                         FilterChip(
+                            modifier = Modifier.minimumInteractiveComponentSize(),
                             selected = selected,
                             onClick = { severity = option.takeUnless { it == "ALL" } },
                             label = {

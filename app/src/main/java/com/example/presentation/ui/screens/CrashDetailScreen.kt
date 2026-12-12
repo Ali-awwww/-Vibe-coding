@@ -798,7 +798,7 @@ fun CertaintyBadge(certainty: DiagnosisCertainty) {
             text = stringResource(labelRes),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.Bold
         )
     }
@@ -1064,7 +1064,7 @@ fun SymbolicatedFrameItem(frame: SymbolicatedFrame) {
                 ) {
                     Text(
                         text = libraryName,
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                     )
                 }
@@ -1102,7 +1102,7 @@ fun CategoryBadge(category: com.example.domain.model.ErrorCategory) {
             text = stringResource(labelRes),
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 10.sp
+            fontSize = 11.sp
         )
     }
 }
