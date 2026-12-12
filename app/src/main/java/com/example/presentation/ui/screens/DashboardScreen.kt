@@ -302,6 +302,19 @@ internal fun DashboardScreenContent(
                                                 fontWeight = FontWeight.Bold
                                             )
                                         }
+                                        OutlinedButton(
+                                            onClick = { onNavigate(Screen.TryCrash) },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("dashboard_try_crash_button")
+                                        ) {
+                                            Text(
+                                                text = stringResource(R.string.try_crash_entry_button),
+                                                color = VibeDesignTokens.Color.TextPrimary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
                                     }
                                 }
                             }

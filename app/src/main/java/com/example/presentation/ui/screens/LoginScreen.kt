@@ -204,7 +204,8 @@ private fun resolveWebClientId(context: Context): String? {
 @Composable
 fun LoginScreen(
     viewModel: MainViewModel,
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onTryCrash: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
@@ -993,6 +994,31 @@ fun LoginScreen(
                     }
                 }
             }
+
+            Spacer(Modifier.height(16.dp))
+
+            // قيمة فورية بلا حساب: جرّب شرح عطل قبل إنشاء الحساب.
+            OutlinedButton(
+                onClick = onTryCrash,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .testTag("try_crash_entry_button"),
+                shape = RoundedCornerShape(VibeDesignTokens.Shape.Control),
+                border = androidx.compose.foundation.BorderStroke(1.dp, CyberViolet.copy(alpha = 0.7f))
+            ) {
+                Text(
+                    text = stringResource(R.string.try_crash_entry_button),
+                    color = VibeDesignTokens.Color.TextPrimary,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Text(
+                text = stringResource(R.string.try_crash_entry_hint),
+                color = MutedText,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp)
+            )
 
             Spacer(Modifier.height(20.dp))
         }

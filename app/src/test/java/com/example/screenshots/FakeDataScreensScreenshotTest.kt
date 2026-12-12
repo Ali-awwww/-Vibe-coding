@@ -66,6 +66,7 @@ import com.example.presentation.ui.screens.LiveTestingScreen
 import com.example.presentation.ui.screens.LoginScreen
 import com.example.presentation.ui.screens.MyAppsDiagnosisScreen
 import com.example.presentation.ui.screens.SettingsScreen
+import com.example.presentation.ui.screens.TryCrashScreen
 import com.example.presentation.ui.screens.VibeStudioScreen
 import com.example.presentation.viewmodel.AnalyticsViewModel
 import com.example.presentation.viewmodel.CrashDetailViewModel
@@ -169,6 +170,17 @@ class FakeDataScreensScreenshotTest {
     @Test
     fun `capture login`() = capture("login") {
         LoginScreen(viewModel = MainViewModel(FakeAuthRepository()), onAuthSuccess = {})
+    }
+
+    @Test
+    fun `capture try crash`() = capture("try-crash") {
+        TryCrashScreen(
+            isSignedIn = false,
+            onBack = {},
+            onCreateAccount = {},
+            onOpenDashboard = {},
+            initialText = com.example.util.PastedCrashAnalyzer.SAMPLE_CRASH
+        )
     }
 
     @Test

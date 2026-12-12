@@ -7,6 +7,8 @@ sealed class Screen {
     @Serializable
     data object Login : Screen()
     @Serializable
+    data object TryCrash : Screen()
+    @Serializable
     data object Dashboard : Screen()
     @Serializable
     data object Projects : Screen()

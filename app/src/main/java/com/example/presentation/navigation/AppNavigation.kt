@@ -47,7 +47,11 @@ fun AppNavigation(
 
     LaunchedEffect(currentUser, backStackEntry) {
         val entry = backStackEntry ?: return@LaunchedEffect
-        if (currentUser == null && !entry.destination.hasRoute<Screen.Login>()) {
+        // «جرّب فوراً» مفتوحة بلا حساب: قيمة فورية قبل إنشاء الحساب.
+        if (currentUser == null &&
+            !entry.destination.hasRoute<Screen.Login>() &&
+            !entry.destination.hasRoute<Screen.TryCrash>()
+        ) {
             navController.navigate(Screen.Login) {
                 popUpTo(0) { inclusive = true }
                 launchSingleTop = true
@@ -64,6 +68,7 @@ fun AppNavigation(
         composable<Screen.Login> {
             LoginScreen(
                 viewModel = mainViewModel,
+                onTryCrash = { navController.navigate(Screen.TryCrash) },
                 onAuthSuccess = {
                     navController.navigate(Screen.Dashboard) {
                         popUpTo(Screen.Login) { inclusive = true }
@@ -73,6 +78,19 @@ fun AppNavigation(
             )
         }
         
+        composable<Screen.TryCrash> {
+            TryCrashScreen(
+                isSignedIn = currentUser != null,
+                onBack = { navController.popBackStack() },
+                onCreateAccount = {
+                    navController.navigate(Screen.Login) { launchSingleTop = true }
+                },
+                onOpenDashboard = {
+                    navController.navigate(Screen.Dashboard) { launchSingleTop = true }
+                }
+            )
+        }
+
         composable<Screen.Dashboard> {
             val dashboardViewModel: DashboardViewModel = viewModel {
                 DashboardViewModel(
