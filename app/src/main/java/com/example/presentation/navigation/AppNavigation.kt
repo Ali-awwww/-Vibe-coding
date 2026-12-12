@@ -20,7 +20,10 @@ import com.example.presentation.viewmodel.*
 @Composable
 fun AppNavigation(
     passwordRecoveryLink: StateFlow<String?>,
-    onPasswordRecoveryLinkConsumed: () -> Unit
+    onPasswordRecoveryLinkConsumed: () -> Unit,
+    alertCrashId: StateFlow<String?> = kotlinx.coroutines.flow.MutableStateFlow(null),
+    alertOpenDashboard: StateFlow<Boolean> = kotlinx.coroutines.flow.MutableStateFlow(false),
+    onAlertTargetConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val mainViewModel: MainViewModel = viewModel {
@@ -33,6 +36,8 @@ fun AppNavigation(
     val navController = rememberNavController()
     val currentUser by mainViewModel.currentUser.collectAsStateWithLifecycle()
     val recoveryLink by passwordRecoveryLink.collectAsStateWithLifecycle()
+    val pendingAlertCrashId by alertCrashId.collectAsStateWithLifecycle()
+    val pendingAlertDashboard by alertOpenDashboard.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
 
     LaunchedEffect(recoveryLink) {
@@ -43,6 +48,30 @@ fun AppNavigation(
             launchSingleTop = true
         }
         onPasswordRecoveryLinkConsumed()
+    }
+
+    // ضغط تنبيه: تقرير العطل مباشرة فوق الرئيسية حتى يعود الرجوع إليها،
+    // والملخص الصباحي يفتح الرئيسية. ننتظر تسجيل الدخول إن لزم.
+    LaunchedEffect(currentUser, pendingAlertCrashId, pendingAlertDashboard) {
+        if (currentUser == null) return@LaunchedEffect
+        val crashId = pendingAlertCrashId
+        when {
+            !crashId.isNullOrBlank() -> {
+                navController.navigate(Screen.Dashboard) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+                navController.navigate(Screen.CrashDetail(crashId))
+                onAlertTargetConsumed()
+            }
+            pendingAlertDashboard -> {
+                navController.navigate(Screen.Dashboard) {
+                    popUpTo(0) { inclusive = true }
+                    launchSingleTop = true
+                }
+                onAlertTargetConsumed()
+            }
+        }
     }
 
     LaunchedEffect(currentUser, backStackEntry) {

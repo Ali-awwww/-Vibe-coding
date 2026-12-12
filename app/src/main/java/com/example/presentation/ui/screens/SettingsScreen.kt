@@ -46,6 +46,19 @@ fun SettingsScreen(
     var showSignOutDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var deleteConfirmText by remember { mutableStateOf("") }
+    // التنبيهات: مفتاح واحد للعطل الجديد والملخص الصباحي معاً.
+    val alertStore = remember { com.example.alerts.CrashAlertStore(context) }
+    var alertsEnabled by remember { mutableStateOf(alertStore.enabled) }
+    var notificationsAllowed by remember {
+        mutableStateOf(com.example.alerts.CrashAlertNotifier.canNotify(context))
+    }
+    val notificationPermissionLauncher =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            notificationsAllowed = granted &&
+                com.example.alerts.CrashAlertNotifier.canNotify(context)
+        }
 
     val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
     val profileName = currentUser?.displayName?.takeIf(String::isNotBlank)
@@ -331,6 +344,69 @@ fun SettingsScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.settings_rate_button))
                         }
+                    }
+                }
+            }
+
+            // التنبيهات: عطل مهم جديد وملخص صباحي، بمفتاح واحد واضح.
+            Text(
+                stringResource(R.string.settings_alerts_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.settings_alerts_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            stringResource(R.string.settings_alerts_switch),
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Switch(
+                            checked = alertsEnabled,
+                            onCheckedChange = { enabled ->
+                                alertsEnabled = enabled
+                                alertStore.enabled = enabled
+                                if (enabled) {
+                                    com.example.alerts.CrashAlertScheduler.schedule(
+                                        context,
+                                        reanchorMorning = true
+                                    )
+                                    if (android.os.Build.VERSION.SDK_INT >=
+                                        android.os.Build.VERSION_CODES.TIRAMISU &&
+                                        !notificationsAllowed
+                                    ) {
+                                        notificationPermissionLauncher.launch(
+                                            android.Manifest.permission.POST_NOTIFICATIONS
+                                        )
+                                    }
+                                } else {
+                                    com.example.alerts.CrashAlertScheduler.cancel(context)
+                                }
+                            },
+                            modifier = Modifier.testTag("settings_alerts_switch")
+                        )
+                    }
+                    if (alertsEnabled && !notificationsAllowed) {
+                        Text(
+                            stringResource(R.string.settings_alerts_permission_denied),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("settings_alerts_permission_denied")
+                        )
                     }
                 }
             }

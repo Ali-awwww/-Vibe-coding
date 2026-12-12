@@ -16,18 +16,28 @@ import com.example.util.bugreport.BugReportInbox
 
 class MainActivity : ComponentActivity() {
   private val passwordRecoveryLink = MutableStateFlow<String?>(null)
+  // وجهة ضغط تنبيه: تقرير عطل بعينه، أو الرئيسية للملخص الصباحي.
+  private val alertCrashId = MutableStateFlow<String?>(null)
+  private val alertOpenDashboard = MutableStateFlow(false)
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     com.example.util.configureAppCheck(this, intent)
     enableEdgeToEdge()
     passwordRecoveryLink.value = intent?.dataString
+    handleAlertIntent(intent)
     handleSharedBugReport(intent)
 
     setContent {
       CrashIntelligenceTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
           AppNavigation(
+            alertCrashId = alertCrashId,
+            alertOpenDashboard = alertOpenDashboard,
+            onAlertTargetConsumed = {
+              alertCrashId.value = null
+              alertOpenDashboard.value = false
+            },
             passwordRecoveryLink = passwordRecoveryLink,
             onPasswordRecoveryLinkConsumed = {
               passwordRecoveryLink.value = null
@@ -44,7 +54,16 @@ class MainActivity : ComponentActivity() {
     setIntent(intent)
     com.example.util.configureAppCheck(this, intent)
     passwordRecoveryLink.value = intent.dataString
+    handleAlertIntent(intent)
     handleSharedBugReport(intent)
+  }
+
+  private fun handleAlertIntent(intent: Intent?) {
+    val crashId = intent?.getStringExtra(com.example.alerts.CrashAlertNotifier.EXTRA_OPEN_CRASH_ID)
+    if (!crashId.isNullOrBlank()) alertCrashId.value = crashId
+    if (intent?.getBooleanExtra(com.example.alerts.CrashAlertNotifier.EXTRA_OPEN_DASHBOARD, false) == true) {
+      alertOpenDashboard.value = true
+    }
   }
 
   /**

@@ -101,6 +101,25 @@ class SettingsScreenTest {
         }
     }
 
+    @Test
+    fun alertsSwitchTogglesAndPersists() {
+        val context = appContext()
+        val store = com.example.alerts.CrashAlertStore(context)
+        store.enabled = true
+        setContent(user = null)
+
+        composeRule.onNodeWithText(context.getString(R.string.settings_alerts_title))
+            .assertExists()
+        val switch = composeRule.onNodeWithTag("settings_alerts_switch")
+        switch.performScrollTo().assertIsOn()
+        switch.performClick()
+        composeRule.waitForIdle()
+        switch.assertIsOff()
+        assert(!com.example.alerts.CrashAlertStore(context).enabled)
+        // أعد الحالة كما كانت حتى لا تتأثر اختبارات أخرى.
+        store.enabled = true
+    }
+
     private fun setContent(user: UserAccount?) {
         val viewModel = MainViewModel(SettingsAuthRepository(user))
         composeRule.setContent {

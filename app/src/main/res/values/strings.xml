@@ -1260,4 +1260,20 @@
     <string name="try_crash_kind_unknown_title">توقف تطبيقك بعطل لم نسمّه بعد</string>
     <string name="try_crash_kind_unknown_cause">اسم العطل وموضعه أسفل هما مفتاح الفهم؛ اربط تطبيقك ليصلك شرح أعمق بالذكاء.</string>
     <string name="try_crash_kind_unknown_step">افتح الموضع المذكور أسفل واقرأ ما حوله، فالعطل بدأ من هناك على الأرجح.</string>
+    <string name="alerts_channel_name">تنبيه عطل جديد</string>
+    <string name="alerts_channel_desc">نخبرك عند وصول عطل مهم جديد في تطبيقك</string>
+    <string name="summary_channel_name">ملخص الصباح</string>
+    <string name="summary_channel_desc">ملخص قصير كل صباح عن استقرار تطبيقك</string>
+    <string name="alert_new_title">عطل جديد مهم في تطبيقك</string>
+    <string name="alert_new_many_title">%1$d أعطال جديدة مهمة في تطبيقك</string>
+    <string name="alert_new_text">%1$s — اضغط لفتح تقرير العطل</string>
+    <string name="alert_open_hint">اضغط لفتح تقرير العطل ومعرفة سببه</string>
+    <string name="summary_title_stable">صباح الخير، تطبيقك مستقر</string>
+    <string name="summary_title_attention">ملخص الصباح: عطل مهم ينتظرك</string>
+    <string name="summary_title_urgent">ملخص الصباح: عطل حرج ينتظرك</string>
+    <string name="summary_text">جديد آخر يوم: %1$d، منها أُصلح: %2$d، ومفتوح مهم الآن: %3$d. اضغط لفتح الرئيسية.</string>
+    <string name="settings_alerts_title">التنبيهات</string>
+    <string name="settings_alerts_description">ننبّهك عند وصول عطل مهم جديد، ونرسل ملخصاً قصيراً كل صباح في الثامنة عن استقرار تطبيقك. الأعطال المتقاربة تُجمَّع في تنبيه واحد حتى لا نزعجك.</string>
+    <string name="settings_alerts_switch">تنبيهني بالأعطال والملخص الصباحي</string>
+    <string name="settings_alerts_permission_denied">الإشعارات مغلقة من إعدادات هاتفك، فلن تصلك التنبيهات حتى تسمح بها من إعدادات التطبيق في الهاتف.</string>
 </resources>
