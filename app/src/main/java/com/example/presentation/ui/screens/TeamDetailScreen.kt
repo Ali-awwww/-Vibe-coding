@@ -115,7 +115,7 @@ fun TeamDetailContent(
                         enabled = uiState.team != null && uiState.isAuthenticated,
                         onClick = onOpenUsage
                     ) {
-                        Icon(Icons.Default.QueryStats, contentDescription = "ما استهلكه الفريق")
+                        Icon(Icons.Default.QueryStats, contentDescription = "استعمال الفريق")
                     }
                     IconButton(
                         enabled = uiState.team != null && uiState.isAuthenticated && !uiState.isMutating,
@@ -409,7 +409,7 @@ fun TeamInfoSection(
                         TextButton(onClick = onViewUsage, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
                             Icon(Icons.Default.BarChart, null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("الاستهلاك", style = MaterialTheme.typography.labelSmall)
+                            Text("استعمال الفريق", style = MaterialTheme.typography.labelSmall)
                         }
                         IconButton(onClick = onEditGovernance, modifier = Modifier.size(24.dp)) {
                             Icon(Icons.Default.Tune, contentDescription = "تعديل حدود عمل الفريق", modifier = Modifier.size(14.dp))

@@ -921,7 +921,7 @@
     <string name="crash_watcher_shizuku_step3_title">٣. امنحنا الإذن</string>
     <string name="crash_watcher_shizuku_request_permission">امنح الإذن</string>
     <string name="crash_watcher_shizuku_check_status">تحقق الآن</string>
-    <string name="crash_watcher_analyze_gemini">أصلح هذا العطل</string>
+    <string name="crash_watcher_analyze_gemini">إصلاح هذا العطل</string>
     <string name="crashes_source_on_device_watcher">مراقبة على الهاتف</string>
     <string name="crash_watcher_recent_buffer_checked">فحصنا آخر الأعطال المسجلة على هاتفك.</string>
     <string name="crash_watcher_no_selection_warning">اختر تطبيقاً واحداً على الأقل أولاً.</string>
@@ -937,7 +937,7 @@
     <string name="crash_watcher_copy">انسخ الأمر</string>
     <string name="crash_watcher_monitoring_summary">منذ %1$s · رصدنا %2$d عطلاً</string>
     <string name="crash_watcher_new_crash_captured">رصدنا عطلاً جديداً!</string>
-    <string name="crash_watcher_details">التفاصيل</string>
+    <string name="crash_watcher_details">افتح تقرير العطل</string>
     <string name="crash_watcher_clear">مسح البحث</string>
     <string name="crash_watcher_select_all">اختر الكل</string>
     <string name="crash_watcher_deselect_all">ألغِ الاختيار</string>

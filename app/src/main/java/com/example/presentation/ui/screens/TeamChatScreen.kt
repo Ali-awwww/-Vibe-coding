@@ -196,7 +196,7 @@ fun TeamChatScreenContent(
                                         .minimumInteractiveComponentSize()
                                         .testTag("team_chat_usage_action")
                                 ) {
-                                    Icon(Icons.Default.QueryStats, contentDescription = "الاستخدام والكلفة")
+                                    Icon(Icons.Default.QueryStats, contentDescription = "استعمال الفريق")
                                 }
                                 IconButton(
                                     onClick = { onNavigateToDetail(team.id) },

@@ -202,7 +202,7 @@ internal fun TeamCard(
                             .minimumInteractiveComponentSize()
                             .testTag("team_usage_${team.id}")
                     ) {
-                        Icon(Icons.Default.QueryStats, contentDescription = "إحصائيات استخدام الفريق", tint = VibeDesignTokens.Color.Cyan)
+                        Icon(Icons.Default.QueryStats, contentDescription = "استعمال الفريق", tint = VibeDesignTokens.Color.Cyan)
                     }
                     IconButton(
                         onClick = onDelete,

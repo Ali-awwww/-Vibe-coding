@@ -745,23 +745,15 @@ fun DiagnosisCard(diagnosis: AIDiagnosis, navController: NavController, crash: C
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                // مدخل واحد واضح لمساعد الإصلاح؛ التأكد من الإصلاح خطوة داخله
                 Button(
                     onClick = { crash?.id?.let { navController.navigate(Screen.FixAssistant(it)) } },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                 ) {
                     Icon(Icons.Default.AutoAwesome, null)
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.suggest_fix))
-                }
-
-                OutlinedButton(
-                    onClick = { crash?.id?.let { navController.navigate(Screen.FixAssistant(it)) } },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Default.Verified, null, tint = Color(0xFF2E7D32))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.verify_fix))
                 }
             }
 
