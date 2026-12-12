@@ -185,8 +185,9 @@ dependencies {
 }
 
 tasks.withType<Test> {
-    // The full Robolectric suite routinely exceeds five minutes on cold CI runners.
-    timeout.set(Duration.ofMinutes(15))
+    // The full Robolectric suite (700+ tests incl. screenshot captures)
+    // routinely exceeds fifteen minutes on cold or slow runners.
+    timeout.set(Duration.ofMinutes(45))
     // Robolectric fetches android-all directly (outside Gradle's dependency resolver).
     // Use the canonical Maven Central host to avoid repo1's intermittent 429 responses.
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
