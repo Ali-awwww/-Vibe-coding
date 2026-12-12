@@ -171,7 +171,7 @@ fun ModelTeamsScreenContent(
                                     .minimumInteractiveComponentSize()
                                     .testTag("teams_validation_action")
                             ) {
-                                Icon(Icons.Default.Verified, contentDescription = "فحص الفرق")
+                                Icon(Icons.Default.Verified, contentDescription = "فحص الفريق")
                             }
                             IconButton(
                                 onClick = onNavigateToChat,
@@ -180,16 +180,6 @@ fun ModelTeamsScreenContent(
                                     .testTag("teams_chat_action")
                             ) {
                                 Icon(Icons.Default.Chat, contentDescription = "محادثة الفريق")
-                            }
-                            if (!uiState.isCreating) {
-                                IconButton(
-                                    onClick = onStartCreateTeam,
-                                    modifier = Modifier
-                                        .minimumInteractiveComponentSize()
-                                        .testTag("teams_create_top_action")
-                                ) {
-                                    Icon(Icons.Default.GroupAdd, contentDescription = "فريق جديد")
-                                }
                             }
                         }
                     }

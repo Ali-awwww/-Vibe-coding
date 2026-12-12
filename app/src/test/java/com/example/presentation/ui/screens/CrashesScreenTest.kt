@@ -45,6 +45,8 @@ class CrashesScreenTest {
 
         composeRule.onNodeWithText("لا نعرف من أين جاء").assertIsDisplayed()
         composeRule.onNodeWithText("جاء من: لا نعرف من أين جاء").assertDoesNotExist()
+        composeRule.onNodeWithText("افتح تقرير العطل").assertIsDisplayed()
+        composeRule.onNodeWithText("إصلاح هذا العطل").assertIsDisplayed()
     }
 
     @Test

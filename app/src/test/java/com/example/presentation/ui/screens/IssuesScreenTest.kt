@@ -67,6 +67,9 @@ class IssuesScreenTest {
         composeRule.waitForIdle()
 
         composeRule.onNodeWithContentDescription("تحديث المشكلات").assertIsNotEnabled()
+        composeRule.onNodeWithText(
+            "المشكلة تجمع الأعطال المتشابهة. افتحها لترى أعطالها، ثم افتح عطلاً لإصلاحه."
+        ).assertIsDisplayed()
     }
 
     @Test

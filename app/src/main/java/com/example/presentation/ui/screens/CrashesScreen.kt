@@ -351,12 +351,19 @@ internal fun CrashesContent(
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
-                    Text(
-                        text = stringResource(R.string.crashes_results_count, uiState.filteredCrashes.size, uiState.crashes.size),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.crashes_results_count, uiState.filteredCrashes.size, uiState.crashes.size),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = stringResource(R.string.crashes_relationship_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
 
@@ -924,27 +931,48 @@ fun DetailedCrashCard(
                 }
             }
 
-            Button(
-                onClick = onAnalyzeClick ?: onClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("crash_card_analyze_gemini_${crash.id}"),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = VibeDesignTokens.Color.Cyan,
-                    contentColor = VibeDesignTokens.Color.OnCyan
-                ),
-                shape = RoundedCornerShape(VibeDesignTokens.Shape.Control)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.AutoAwesome,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.crash_watcher_analyze_gemini),
-                    fontWeight = FontWeight.Bold
-                )
+                OutlinedButton(
+                    onClick = onClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("crash_card_open_report_${crash.id}"),
+                    shape = RoundedCornerShape(VibeDesignTokens.Shape.Control)
+                ) {
+                    Text(
+                        text = stringResource(R.string.crash_open_report),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Button(
+                    onClick = onAnalyzeClick ?: onClick,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("crash_card_analyze_gemini_${crash.id}"),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VibeDesignTokens.Color.Cyan,
+                        contentColor = VibeDesignTokens.Color.OnCyan
+                    ),
+                    shape = RoundedCornerShape(VibeDesignTokens.Shape.Control)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.crash_watcher_analyze_gemini),
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

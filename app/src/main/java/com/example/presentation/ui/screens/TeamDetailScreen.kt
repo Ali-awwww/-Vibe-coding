@@ -112,12 +112,6 @@ fun TeamDetailContent(
                         Icon(Icons.Default.Chat, contentDescription = "محادثة الفريق")
                     }
                     IconButton(
-                        enabled = uiState.team != null && uiState.isAuthenticated,
-                        onClick = onOpenUsage
-                    ) {
-                        Icon(Icons.Default.QueryStats, contentDescription = "استعمال الفريق")
-                    }
-                    IconButton(
                         enabled = uiState.team != null && uiState.isAuthenticated && !uiState.isMutating,
                         onClick = onEditGovernance
                     ) {
@@ -410,9 +404,6 @@ fun TeamInfoSection(
                             Icon(Icons.Default.BarChart, null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text("استعمال الفريق", style = MaterialTheme.typography.labelSmall)
-                        }
-                        IconButton(onClick = onEditGovernance, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Tune, contentDescription = "تعديل حدود عمل الفريق", modifier = Modifier.size(14.dp))
                         }
                     }
                 }

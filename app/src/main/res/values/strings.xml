@@ -81,7 +81,7 @@
     <string name="dashboard_crash_analysis_testing">التحليل والاختبار</string>
     <string name="dashboard_release_gate_title">جاهزية النشر</string>
     <string name="dashboard_release_gate_description">تأكد أن تطبيقك جاهز قبل نشره.</string>
-    <string name="dashboard_team_validation_title">فحص الفرق</string>
+    <string name="dashboard_team_validation_title">فحص الفريق</string>
     <string name="dashboard_team_validation_description">تأكد أن فرق الذكاء تعمل جيداً.</string>
     <string name="dashboard_all_projects_filter">الكل (%1$d)</string>
     <string name="dashboard_auth_required_title">سجّل الدخول أولاً</string>
@@ -160,6 +160,8 @@
     <string name="issues_change_project">غيّر التطبيق</string>
     <string name="issues_refresh_now">تحديث الآن</string>
     <string name="issues_scope_label">تعرض مشكلات: %1$s</string>
+    <string name="issues_relationship_hint">المشكلة تجمع الأعطال المتشابهة. افتحها لترى أعطالها، ثم افتح عطلاً لإصلاحه.</string>
+    <string name="issues_open_crashes">اعرض أعطال هذه المشكلة</string>
     <string name="no_recent_crashes">No recent crashes found. Great job!</string>
 
     <!-- Analytics Section -->
@@ -802,6 +804,8 @@
     <string name="crashes_filter_apply">اعرض</string>
     <string name="crashes_filter_clear">امسح التصفية</string>
     <string name="crashes_results_count">الأعطال المعروضة: %1$d من %2$d</string>
+    <string name="crashes_relationship_hint">كل بطاقة عطل واحد: افتح تقريره لتعرف سببه، أو أصلحه مباشرة.</string>
+    <string name="crash_open_report">افتح تقرير العطل</string>
     <string name="crashes_load_more">اعرض المزيد</string>
     <string name="crashes_source_label">جاء من: %1$s</string>
     <string name="crashes_source_firebase_crashlytics">مراقبة فايربيس</string>
