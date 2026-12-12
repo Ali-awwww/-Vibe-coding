@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.R
@@ -88,7 +89,7 @@ fun DebugSymbolsScreen(projectId: String, navController: NavController, viewMode
                     }
                 }
             } else if (uiState.files.isEmpty()) {
-                EmptyDebugSymbolsState()
+                EmptyDebugSymbolsState(onAdd = { showUploadDialog = true }, modifier = Modifier.weight(1f))
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
                     items(uiState.files, key = { it.id }) { file ->
@@ -114,6 +115,16 @@ fun DebugSymbolsScreen(projectId: String, navController: NavController, viewMode
     }
 }
 
+private fun symbolFileTypeLabel(type: SymbolFileType): String = when (type) {
+    SymbolFileType.ANDROID_R8 -> "أندرويد R8"
+    SymbolFileType.ANDROID_PROGUARD -> "أندرويد ProGuard"
+    SymbolFileType.IOS_DSYM -> "آيفون"
+    SymbolFileType.JS_SOURCE_MAP -> "موقع ويب"
+    SymbolFileType.FLUTTER_SYMBOLS -> "Flutter"
+    SymbolFileType.RN_SOURCE_MAP -> "React Native"
+    SymbolFileType.NATIVE_SYMBOLS -> "ملف أصلي"
+}
+
 @Composable
 fun DebugSymbolItem(file: DebugSymbolFile, onDelete: () -> Unit) {
     val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
@@ -137,9 +148,9 @@ fun DebugSymbolItem(file: DebugSymbolFile, onDelete: () -> Unit) {
             )
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(file.fileName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                Text(file.fileName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    stringResource(R.string.debug_symbols_version_type, file.appVersion, file.type.name),
+                    stringResource(R.string.debug_symbols_version_type, file.appVersion, symbolFileTypeLabel(file.type)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -158,22 +169,37 @@ fun DebugSymbolItem(file: DebugSymbolFile, onDelete: () -> Unit) {
 }
 
 @Composable
-fun EmptyDebugSymbolsState() {
+fun EmptyDebugSymbolsState(onAdd: () -> Unit, modifier: Modifier = Modifier) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+        modifier = modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(Icons.Default.SearchOff, contentDescription = null, modifier = Modifier.size(64.dp), tint = Color.Gray)
-        Text(stringResource(R.string.debug_symbols_empty_title), style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(12.dp))
+        Icon(Icons.Default.SearchOff, contentDescription = null, modifier = Modifier.size(56.dp), tint = Color.Gray)
+        Text(stringResource(R.string.debug_symbols_empty_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
             stringResource(R.string.debug_symbols_empty_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.debug_symbols_steps_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.debug_symbols_step_build), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.debug_symbols_step_take), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.debug_symbols_step_add), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+            Icon(Icons.Default.UploadFile, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.debug_symbols_upload))
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun UploadSymbolDialog(
     applications: List<Application>,
@@ -251,13 +277,15 @@ fun UploadSymbolDialog(
                     Text(stringResource(R.string.debug_symbols_no_apps), color = MaterialTheme.colorScheme.error)
                 } else {
                     Text(stringResource(R.string.debug_symbols_select_app))
-                    applications.forEach { app ->
-                        FilterChip(
-                            selected = selectedAppId == app.id,
-                            onClick = { selectedAppId = app.id },
-                            label = { Text(app.name) },
-                            enabled = !isUploading && !isReadingFile
-                        )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        applications.forEach { app ->
+                            FilterChip(
+                                selected = selectedAppId == app.id,
+                                onClick = { selectedAppId = app.id },
+                                label = { Text(app.name) },
+                                enabled = !isUploading && !isReadingFile
+                            )
+                        }
                     }
                 }
 

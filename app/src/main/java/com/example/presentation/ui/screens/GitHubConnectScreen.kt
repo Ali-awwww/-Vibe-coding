@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -134,13 +135,27 @@ fun GitHubLoginCard(
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.height(12.dp))
+        Icon(Icons.Default.Code, contentDescription = null, modifier = Modifier.size(44.dp), tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.github_connect_title), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.github_connect_description), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.height(16.dp))
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.github_steps_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.github_step_create), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.github_step_paste), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.github_step_link), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        OutlinedButton(
+            onClick = { uriHandler.openUri("https://github.com/settings/personal-access-tokens/new") },
+            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("github_token_settings_link")
+        ) {
+            Icon(Icons.Default.OpenInNew, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.github_token_settings))
+        }
         OutlinedTextField(
             value = personalToken,
             onValueChange = { personalToken = it },
@@ -167,14 +182,6 @@ fun GitHubLoginCard(
         )
         Text(stringResource(R.string.github_token_permissions), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.github_token_storage_notice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(
-            onClick = { uriHandler.openUri("https://github.com/settings/personal-access-tokens/new") },
-            modifier = Modifier.testTag("github_token_settings_link")
-        ) {
-            Icon(Icons.Default.OpenInNew, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.github_token_settings))
-        }
         Button(
             onClick = submitToken,
             enabled = personalToken.isNotBlank() && !isLoading,
@@ -238,7 +245,7 @@ fun RepoItem(repo: GitHubRepo, onClick: () -> Unit) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Folder, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(8.dp))
-                Text(repo.fullName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                Text(repo.fullName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
             repo.description?.takeIf { it.isNotBlank() }?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
@@ -264,7 +271,7 @@ fun LinkedRepositoryItem(mapping: RepositoryMapping) {
             Icon(Icons.Default.Link, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text("${mapping.repoOwner}/${mapping.repoName}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text("${mapping.repoOwner}/${mapping.repoName}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(R.string.github_link_repo_project, mapping.projectId), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(mapping.defaultBranch, style = MaterialTheme.typography.labelSmall)
