@@ -33,12 +33,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.validation.CrashInvestigationSandboxStep
 import com.example.presentation.viewmodel.TeamValidationUiState
-import com.example.presentation.viewmodel.TeamValidationViewModel
 
 @Composable
 fun CrashSandboxTab(
     uiState: TeamValidationUiState,
-    viewModel: TeamValidationViewModel
+    onRun: () -> Unit
 ) {
     val progress = uiState.crashProgress
 
@@ -74,18 +73,18 @@ fun CrashSandboxTab(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "مركز تحليل الأعطال",
+                                text = "تجربة فهم عطل",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "تحليل سجل انهيار فعلي وربطه بالمشروع والإصدار والأدلة.",
+                                text = "نعطي الفريق عطلاً حقيقياً ونتأكد أنه يفهم سببه.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Button(
-                            onClick = { viewModel.runCrashSandbox() },
+                            onClick = onRun,
                             enabled = progress.isAvailable && !progress.isRunning,
                             modifier = Modifier.testTag("run_crash_sandbox_button"),
                             colors = ButtonDefaults.buttonColors(
@@ -99,6 +98,7 @@ fun CrashSandboxTab(
                                 )
                             } else {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                Text("ابدأ التجربة")
                             }
                         }
                     }
@@ -121,7 +121,7 @@ fun CrashSandboxTab(
                                 )
                                 Text(
                                     text = progress.blockedReason
-                                        ?: "مصدر التحقيق الفعلي غير متصل. لم يتم إنشاء تقرير أو ترقيع اصطناعي.",
+                                        ?: "هذه التجربة غير متاحة الآن، فلم نعرض أي نتيجة.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -156,7 +156,7 @@ fun CrashSandboxTab(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "سجل الانهيار",
+                            text = "العطل",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -182,7 +182,7 @@ fun CrashSandboxTab(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "التعديل المقترح",
+                            text = "الإصلاح المقترح",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -203,7 +203,7 @@ fun CrashSandboxTab(
         if (progress.isAvailable && progress.steps.isEmpty() && !progress.isRunning) {
             item {
                 Text(
-                    text = "لا توجد خطوات تحقيق مسجلة لهذه الجلسة.",
+                    text = "لم تبدأ التجربة بعد.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

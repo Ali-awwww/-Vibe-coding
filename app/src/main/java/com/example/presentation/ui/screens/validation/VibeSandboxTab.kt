@@ -36,12 +36,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.domain.validation.VibeCodingSandboxStep
 import com.example.presentation.viewmodel.TeamValidationUiState
-import com.example.presentation.viewmodel.TeamValidationViewModel
 
 @Composable
 fun VibeSandboxTab(
     uiState: TeamValidationUiState,
-    viewModel: TeamValidationViewModel
+    onRun: () -> Unit
 ) {
     val progress = uiState.vibeProgress
 
@@ -77,18 +76,18 @@ fun VibeSandboxTab(
                         )
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "بيئة Vibe Coding المعزولة",
+                                text = "تجربة بناء تطبيق",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "تشغيل مهام وملفات واختبارات داخل مساحة تنفيذ منفصلة.",
+                                text = "نطلب من الفريق بناء مثال صغير ونتأكد من النتيجة.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Button(
-                            onClick = { viewModel.runVibeSandbox() },
+                            onClick = onRun,
                             enabled = progress.isAvailable && !progress.isRunning,
                             modifier = Modifier.testTag("run_vibe_sandbox_button"),
                             colors = ButtonDefaults.buttonColors(
@@ -102,6 +101,7 @@ fun VibeSandboxTab(
                                 )
                             } else {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null)
+                                Text("ابدأ التجربة")
                             }
                         }
                     }
@@ -124,7 +124,7 @@ fun VibeSandboxTab(
                                 )
                                 Text(
                                     text = progress.blockedReason
-                                        ?: "بيئة التنفيذ الفعلية غير متصلة. لم يتم إنشاء ملفات أو عرض نتائج تجريبية.",
+                                        ?: "هذه التجربة غير متاحة الآن، فلم نعرض أي نتيجة.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -153,7 +153,7 @@ fun VibeSandboxTab(
         if (progress.isAvailable && progress.steps.isEmpty() && !progress.isRunning) {
             item {
                 Text(
-                    text = "لا توجد خطوات تنفيذ مسجلة لهذه الجلسة.",
+                    text = "لم تبدأ التجربة بعد.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

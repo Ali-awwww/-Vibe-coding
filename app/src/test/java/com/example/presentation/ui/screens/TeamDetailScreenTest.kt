@@ -61,10 +61,10 @@ class TeamDetailScreenTest {
         var removeRequested = false
         val member = com.example.domain.model.TeamMember(
             id = "member-1",
-            name = "Reviewer",
+            name = "المراجع",
             modelId = "openrouter/free-model",
             providerId = "openrouter",
-            instructions = "Review every proposed diff."
+            instructions = "يراجع كل إصلاح مقترح قبل اعتماده."
         )
 
         composeRule.setContent {
@@ -78,9 +78,10 @@ class TeamDetailScreenTest {
         }
 
         composeRule.onNodeWithText("النموذج: openrouter/free-model").assertIsDisplayed()
-        composeRule.onNodeWithText("المزود: openrouter").assertIsDisplayed()
-        composeRule.onNodeWithText("التعليمات: Review every proposed diff.").assertIsDisplayed()
-        composeRule.onNodeWithText("القدرات: برمجة • رؤية").assertIsDisplayed()
+        composeRule.onNodeWithText("الخدمة: openrouter").assertIsDisplayed()
+        composeRule.onNodeWithText("التعليمات: يراجع كل إصلاح مقترح قبل اعتماده.").assertIsDisplayed()
+        composeRule.onNodeWithText("القدرات: برمجة • فهم الصور").assertIsDisplayed()
+        composeRule.onNodeWithText("مطور أول • جاهز").assertIsDisplayed()
         composeRule.onNodeWithTag("team_detail_remove_member_member-1").performClick()
         assertTrue(removeRequested)
     }

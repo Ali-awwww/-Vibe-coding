@@ -49,7 +49,7 @@ class ValidationReportTabTest {
         }
 
         composeRule.onNodeWithTag("validation_non_pass_counts")
-            .assertTextEquals("فاشلة: 2 • متجاوزة: 14 • معلّقة: 1")
+            .assertTextEquals("فشل: 2 • تم تخطيه: 14 • بانتظار الفحص: 1")
         composeRule.onNodeWithTag("validation_report_list")
             .performScrollToNode(hasTestTag("validation_model_status_partial"))
         composeRule.onNodeWithTag("validation_model_status_success")
@@ -61,7 +61,7 @@ class ValidationReportTabTest {
         composeRule.onNodeWithTag("validation_model_status_untested")
             .assertTextEquals("لم يُختبر")
         composeRule.onNodeWithTag("validation_model_cost_partial")
-            .assertTextEquals("12 توكن • التكلفة غير مقاسة")
+            .assertTextEquals("التكلفة غير معروفة")
     }
 
     @Test
@@ -85,7 +85,7 @@ class ValidationReportTabTest {
         composeRule.onNodeWithTag("validation_report_list")
             .performScrollToNode(hasTestTag("validation_model_cost_measured"))
         composeRule.onNodeWithTag("validation_model_cost_measured")
-            .assertTextEquals("12 توكن • 0.0123")
+            .assertTextEquals("التكلفة: 0.0123 دولار")
     }
 
     private fun model(

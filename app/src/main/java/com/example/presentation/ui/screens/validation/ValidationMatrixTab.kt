@@ -27,12 +27,15 @@ import com.example.domain.validation.ValidationCategory
 import com.example.domain.validation.ValidationStatus
 import com.example.domain.validation.ValidationTestItem
 import com.example.presentation.viewmodel.TeamValidationUiState
-import com.example.presentation.viewmodel.TeamValidationViewModel
 
 @Composable
 fun ValidationMatrixTab(
     uiState: TeamValidationUiState,
-    viewModel: TeamValidationViewModel
+    onRunAll: () -> Unit,
+    onCancel: () -> Unit,
+    onFilterCategory: (ValidationCategory?) -> Unit,
+    onToggleExpandTest: (Int) -> Unit,
+    onRunSingleTest: (Int) -> Unit
 ) {
     val progress = uiState.matrixProgress
     val filteredItems = if (uiState.selectedCategory == null) {
@@ -71,12 +74,12 @@ fun ValidationMatrixTab(
                     ) {
                         Column {
                             Text(
-                                text = "مصفوفة فحص الـ 20 معيارًا",
+                                text = "فحوص الفريق (20)",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "التحقق من التعاون الفعلي، عزل المفاتيح، والحوكمة الصفرية",
+                                text = "نتأكد أن الأعضاء يتعاونون وأن مفاتيحك محمية.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -85,9 +88,9 @@ fun ValidationMatrixTab(
                         Button(
                             onClick = {
                                 if (progress.isRunning) {
-                                    viewModel.cancelMatrixTests()
+                                    onCancel()
                                 } else {
-                                    viewModel.runAllMatrixTests()
+                                    onRunAll()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
@@ -110,7 +113,7 @@ fun ValidationMatrixTab(
                             } else {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("تشغيل الكل")
+                                Text("ابدأ الفحص")
                             }
                         }
                     }
@@ -129,13 +132,13 @@ fun ValidationMatrixTab(
                             StatPill("فاشل: $failedCount", MaterialTheme.colorScheme.error, Icons.Default.Error)
                         }
                         if (skippedCount > 0) {
-                            StatPill("متجاوز: $skippedCount", MaterialTheme.colorScheme.outline, Icons.Default.Block)
+                            StatPill("تم تخطيه: $skippedCount", MaterialTheme.colorScheme.outline, Icons.Default.Block)
                         }
                         if (pendingCount > 0) {
-                            StatPill("لم يُنفذ: $pendingCount", MaterialTheme.colorScheme.outline, Icons.Default.Schedule)
+                            StatPill("بانتظار الفحص: $pendingCount", MaterialTheme.colorScheme.outline, Icons.Default.Schedule)
                         }
                         if (runningCount > 0) {
-                            StatPill("قيد التشغيل: $runningCount", MaterialTheme.colorScheme.primary, Icons.Default.Sync)
+                            StatPill("يُفحص الآن: $runningCount", MaterialTheme.colorScheme.primary, Icons.Default.Sync)
                         }
                         StatPill("المجموع: ${progress.items.size}", MaterialTheme.colorScheme.outline, Icons.Default.FactCheck)
                     }
@@ -153,15 +156,15 @@ fun ValidationMatrixTab(
             ) {
                 FilterChip(
                     selected = uiState.selectedCategory == null,
-                    onClick = { viewModel.filterCategory(null) },
+                    onClick = { onFilterCategory(null) },
                     label = { Text("الكل (${progress.items.size})") }
                 )
                 ValidationCategory.entries.forEach { category ->
                     val count = progress.items.count { it.category == category }
                     FilterChip(
                         selected = uiState.selectedCategory == category,
-                        onClick = { viewModel.filterCategory(category) },
-                        label = { Text("${category.labelAr} ($count)") }
+                        onClick = { onFilterCategory(category) },
+                        label = { Text("${category.simpleLabel()} ($count)") }
                     )
                 }
             }
@@ -173,8 +176,8 @@ fun ValidationMatrixTab(
             ValidationTestCard(
                 testItem = testItem,
                 isExpanded = isExpanded,
-                onToggleExpand = { viewModel.toggleExpandTest(testItem.id) },
-                onRunSingle = { viewModel.runSingleTest(testItem.id) },
+                onToggleExpand = { onToggleExpandTest(testItem.id) },
+                onRunSingle = { onRunSingleTest(testItem.id) },
                 isRunning = progress.isRunning
             )
         }
@@ -215,13 +218,13 @@ fun ValidationTestCard(
                 when (testItem.status) {
                     ValidationStatus.PASSED -> Icon(
                         Icons.Default.CheckCircle,
-                        contentDescription = "Passed",
+                        contentDescription = "ناجح",
                         tint = Color(0xFF2E7D32),
                         modifier = Modifier.size(24.dp)
                     )
                     ValidationStatus.FAILED -> Icon(
                         Icons.Default.Cancel,
-                        contentDescription = "Failed",
+                        contentDescription = "فاشل",
                         tint = MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(24.dp)
                     )
@@ -232,13 +235,13 @@ fun ValidationTestCard(
                     )
                     ValidationStatus.SKIPPED -> Icon(
                         Icons.Default.Block,
-                        contentDescription = "Skipped",
+                        contentDescription = "تم تخطيه",
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(24.dp)
                     )
                     else -> Icon(
                         Icons.Default.Schedule,
-                        contentDescription = "Pending",
+                        contentDescription = "بانتظار الفحص",
                         tint = MaterialTheme.colorScheme.outline,
                         modifier = Modifier.size(24.dp)
                     )
@@ -269,11 +272,6 @@ fun ValidationTestCard(
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    Text(
-                        text = testItem.nameEn,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
                 }
 
                 if (testItem.durationMs > 0) {
@@ -282,7 +280,7 @@ fun ValidationTestCard(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = "${testItem.durationMs}ms",
+                            text = if (testItem.durationMs >= 1000) "${testItem.durationMs / 1000} ثانية" else "أقل من ثانية",
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = FontFamily.Monospace,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -297,7 +295,7 @@ fun ValidationTestCard(
                 ) {
                     Icon(
                         Icons.Default.Refresh,
-                        contentDescription = "Re-test",
+                        contentDescription = "إعادة الفحص",
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(18.dp)
                     )
@@ -329,7 +327,7 @@ fun ValidationTestCard(
                             modifier = Modifier.horizontalScroll(rememberScrollState())
                         ) {
                             Text(
-                                text = "النماذج/المحركات:",
+                                text = "من شارك في الفحص:",
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -351,7 +349,7 @@ fun ValidationTestCard(
                     testItem.evidence?.let { evidence ->
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "الدليل البرمجي والتحقق الفعلي:",
+                            text = "نتيجة الفحص:",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF2E7D32)
@@ -415,4 +413,13 @@ fun StatPill(label: String, color: Color, icon: androidx.compose.ui.graphics.vec
             )
         }
     }
+}
+
+private fun ValidationCategory.simpleLabel(): String = when (this) {
+    ValidationCategory.SETUP_AND_KEYS -> "الإعداد والمفاتيح"
+    ValidationCategory.EXECUTION_MODES -> "طرق العمل"
+    ValidationCategory.COLLABORATION_AND_HANDOVER -> "التعاون"
+    ValidationCategory.GOVERNANCE_AND_LIMITS -> "الحدود والتكلفة"
+    ValidationCategory.SANDBOX_VIBE_CODING -> "تجربة البناء"
+    ValidationCategory.SANDBOX_CRASH_INVESTIGATION -> "تجربة الأعطال"
 }

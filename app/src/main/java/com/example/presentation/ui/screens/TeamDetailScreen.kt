@@ -1,6 +1,5 @@
 package com.example.presentation.ui.screens
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,14 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -35,7 +31,6 @@ import com.example.presentation.ui.components.TeamGovernanceDialog
 import com.example.presentation.viewmodel.TeamDetailUiState
 import com.example.presentation.viewmodel.TeamDetailViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeamDetailScreen(navController: NavController, teamId: String) {
     val context = LocalContext.current
@@ -43,13 +38,52 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
         DependencyProvider.provideTeamDetailViewModel(context, teamId)
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    TeamDetailContent(
+        uiState = uiState,
+        onBack = { navController.popBackStack() },
+        onOpenChat = { navController.navigate(Screen.TeamChat(teamId)) },
+        onOpenUsage = { navController.navigate(Screen.TeamUsage(teamId)) },
+        onEditGovernance = { viewModel.setGovernanceDialogVisible(true) },
+        onRetry = { viewModel.refresh() },
+        onRemoveMember = { viewModel.removeMember(it) },
+        onTaskPromptChange = { viewModel.updateTaskPrompt(it) },
+        onExecuteTask = { viewModel.executeTeamTask() },
+        onEstimateTask = { viewModel.requestEstimation() },
+        onConfirmEstimation = { viewModel.executeTeamTask() },
+        onDismissEstimation = { viewModel.dismissEstimation() },
+        onSaveGovernance = { viewModel.updateGovernance(it) },
+        onDismissGovernance = { viewModel.setGovernanceDialogVisible(false) },
+        onErrorShown = { viewModel.clearError() }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TeamDetailContent(
+    uiState: TeamDetailUiState,
+    onBack: () -> Unit,
+    onOpenChat: () -> Unit,
+    onOpenUsage: () -> Unit,
+    onEditGovernance: () -> Unit,
+    onRetry: () -> Unit,
+    onRemoveMember: (String) -> Unit,
+    onTaskPromptChange: (String) -> Unit,
+    onExecuteTask: () -> Unit,
+    onEstimateTask: () -> Unit,
+    onConfirmEstimation: () -> Unit,
+    onDismissEstimation: () -> Unit,
+    onSaveGovernance: (TeamGovernanceSettings) -> Unit,
+    onDismissGovernance: () -> Unit,
+    onErrorShown: () -> Unit
+) {
     val snackbarHostState = remember { SnackbarHostState() }
     var memberPendingRemoval by remember { mutableStateOf<TeamMember?>(null) }
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let {
             snackbarHostState.showSnackbar(it)
-            viewModel.clearError()
+            onErrorShown()
         }
     }
 
@@ -58,30 +92,36 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(uiState.team?.name ?: "تفاصيل الفريق") },
+                title = {
+                    Text(
+                        uiState.team?.name ?: "تفاصيل الفريق",
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
                 actions = {
                     IconButton(
                         enabled = uiState.team != null && uiState.isAuthenticated,
-                        onClick = { navController.navigate(Screen.TeamChat(teamId)) }
+                        onClick = onOpenChat
                     ) {
                         Icon(Icons.Default.Chat, contentDescription = "محادثة الفريق")
                     }
                     IconButton(
                         enabled = uiState.team != null && uiState.isAuthenticated,
-                        onClick = { navController.navigate(Screen.TeamUsage(teamId)) }
+                        onClick = onOpenUsage
                     ) {
-                        Icon(Icons.Default.QueryStats, contentDescription = "استهلاك الفريق")
+                        Icon(Icons.Default.QueryStats, contentDescription = "ما استهلكه الفريق")
                     }
                     IconButton(
                         enabled = uiState.team != null && uiState.isAuthenticated && !uiState.isMutating,
-                        onClick = { viewModel.setGovernanceDialogVisible(true) }
+                        onClick = onEditGovernance
                     ) {
-                        Icon(Icons.Default.Tune, contentDescription = "إعدادات الحوكمة")
+                        Icon(Icons.Default.Tune, contentDescription = "حدود عمل الفريق")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -114,9 +154,9 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
                 )
 
                 uiState.team == null -> TeamDetailStatePanel(
-                    title = "الفريق غير متاح",
-                    message = uiState.loadError ?: "لم يتم العثور على الفريق.",
-                    onRetry = { viewModel.refresh() }
+                    title = "لم نجد هذا الفريق",
+                    message = uiState.loadError ?: "ربما حُذف الفريق أو لم تعد لديك صلاحية الوصول إليه.",
+                    onRetry = onRetry
                 )
 
                 else -> LazyColumn(
@@ -128,8 +168,8 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
                         item {
                             TeamInfoSection(
                                 team = team,
-                                onViewUsage = { navController.navigate(Screen.TeamUsage(teamId)) },
-                                onEditGovernance = { viewModel.setGovernanceDialogVisible(true) }
+                                onViewUsage = onOpenUsage,
+                                onEditGovernance = onEditGovernance
                             )
                         }
 
@@ -140,7 +180,7 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
                         if (team.members.isEmpty()) {
                             item {
                                 Text(
-                                    "لا يوجد أعضاء في هذا الفريق بعد.",
+                                    "لا أعضاء في هذا الفريق بعد.",
                                     color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted,
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp)
                                 )
@@ -159,15 +199,15 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
                         item {
                             HorizontalDivider(color = com.example.ui.theme.VibeDesignTokens.Color.Grid)
                             Spacer(Modifier.height(8.dp))
-                            Text("تنفيذ مهمة برمجية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
+                            Text("اطلب مهمة من الفريق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
                         }
 
                         item {
                             ExecutionInputSection(
                                 prompt = uiState.taskPrompt,
-                                onPromptChange = { viewModel.updateTaskPrompt(it) },
-                                onExecute = { viewModel.executeTeamTask() },
-                                onEstimate = { viewModel.requestEstimation() },
+                                onPromptChange = onTaskPromptChange,
+                                onExecute = onExecuteTask,
+                                onEstimate = onEstimateTask,
                                 isLoading = uiState.isExecuting || uiState.currentExecution?.status == ExecutionStatus.EXECUTING,
                                 isEstimating = uiState.isEstimating
                             )
@@ -181,11 +221,16 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
                             }
 
                             if (execution.messages.isNotEmpty()) {
-                                item { AgentMessagesSection(execution.messages) }
+                                item {
+                                    AgentMessagesSection(
+                                        messages = execution.messages,
+                                        memberNames = team.members.associate { it.id to it.name }
+                                    )
+                                }
                             }
 
                             item {
-                                Text("خطة التنفيذ والمهام", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
+                                Text("خطوات العمل", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
                             }
 
                             items(execution.steps, key = { it.id }) { step ->
@@ -195,7 +240,7 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
 
                         if (uiState.currentExecution == null && uiState.executions.isNotEmpty()) {
                             item {
-                                Text("سجل التنفيذ السابق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
+                                Text("مهام سابقة", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
                             }
                             items(uiState.executions, key = { it.id }) { previousExecution ->
                                 ExecutionHistoryItem(previousExecution)
@@ -210,16 +255,16 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
     if (uiState.showEstimationDialog && uiState.preEstimation != null) {
         PreExecutionEstimationDialog(
             estimation = uiState.preEstimation!!,
-            onConfirm = { viewModel.executeTeamTask() },
-            onDismiss = { viewModel.dismissEstimation() }
+            onConfirm = onConfirmEstimation,
+            onDismiss = onDismissEstimation
         )
     }
 
     if (uiState.showGovernanceDialog && uiState.team != null) {
         TeamGovernanceDialog(
             currentSettings = uiState.team!!.governance,
-            onSave = { viewModel.updateGovernance(it) },
-            onDismiss = { viewModel.setGovernanceDialogVisible(false) },
+            onSave = onSaveGovernance,
+            onDismiss = onDismissGovernance,
             isSaving = uiState.isMutating
         )
     }
@@ -227,13 +272,13 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
     memberPendingRemoval?.let { member ->
         AlertDialog(
             onDismissRequest = { if (!uiState.isMutating) memberPendingRemoval = null },
-            title = { Text("إزالة عضو الفريق") },
+            title = { Text("إزالة العضو؟") },
             text = { Text("هل تريد إزالة ${member.name} من هذا الفريق؟") },
             confirmButton = {
                 TextButton(
                     enabled = !uiState.isMutating,
                     onClick = {
-                        viewModel.removeMember(member.id)
+                        onRemoveMember(member.id)
                         memberPendingRemoval = null
                     }
                 ) {
@@ -251,7 +296,6 @@ fun TeamDetailScreen(navController: NavController, teamId: String) {
         )
     }
 }
-
 
 @Composable
 internal fun TeamDetailStatePanel(
@@ -315,24 +359,22 @@ fun TeamInfoSection(
 ) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(team.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.weight(1f))
-                Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(4.dp)) {
-                    Text(team.collaborationStyle.labelAr, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
-                }
+            Text(team.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            if (team.description.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(team.description, style = MaterialTheme.typography.bodyMedium)
             }
-            Spacer(Modifier.height(8.dp))
-            Text(team.description, style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Flag, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(8.dp))
-                Text("الهدف: ${team.goal}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+            if (team.goal.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Flag, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(8.dp))
+                    Text("الهدف: ${team.goal}", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold)
+                }
             }
             Spacer(Modifier.height(10.dp))
             
-            // Governance Card within Info Section
+            // حدود عمل الفريق داخل بطاقة المعلومات
             Surface(
                 color = if (team.governance.freeOnly) Color(0xFF1B5E20).copy(alpha = 0.1f) else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.2f),
                 shape = RoundedCornerShape(8.dp),
@@ -357,7 +399,7 @@ fun TeamInfoSection(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            if (team.governance.freeOnly) "Free AI Only (مجاني 100%)" else "سقف التكلفة: ${team.governance.maxTeamCostUsd}$",
+                            if (team.governance.freeOnly) "نماذج مجانية فقط" else "أعلى تكلفة مسموحة: ${formatCostUsd(team.governance.maxTeamCostUsd)} دولار",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = if (team.governance.freeOnly) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurface
@@ -370,7 +412,7 @@ fun TeamInfoSection(
                             Text("الاستهلاك", style = MaterialTheme.typography.labelSmall)
                         }
                         IconButton(onClick = onEditGovernance, modifier = Modifier.size(24.dp)) {
-                            Icon(Icons.Default.Tune, null, modifier = Modifier.size(14.dp))
+                            Icon(Icons.Default.Tune, contentDescription = "تعديل حدود عمل الفريق", modifier = Modifier.size(14.dp))
                         }
                     }
                 }
@@ -378,9 +420,9 @@ fun TeamInfoSection(
 
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                LabelValue("نمط التعاون", team.collaborationStyle.labelEn)
-                LabelValue("أقصى طلبات", team.governance.maxApiRequests.toString())
-                LabelValue("أقصى تزامن", team.governance.maxParallelRequests.toString())
+                LabelValue("طريقة العمل", team.collaborationStyle.labelAr)
+                LabelValue("حدّ الطلبات", team.governance.maxApiRequests.toString())
+                LabelValue("يعملون معاً حتى", team.governance.maxParallelRequests.toString())
             }
         }
     }
@@ -436,7 +478,7 @@ fun MemberStatusCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(member.name, fontWeight = FontWeight.Bold, color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary)
                 Text(
-                    "${member.role.labelAr} • ${member.status.name}",
+                    "${member.role.labelAr} • ${member.status.labelAr()}",
                     style = MaterialTheme.typography.labelSmall,
                     color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted
                 )
@@ -451,7 +493,7 @@ fun MemberStatusCard(
                 }
                 if (member.providerId.isNotBlank()) {
                     Text(
-                        "المزود: ${member.providerId}",
+                        "الخدمة: ${member.providerId}",
                         style = MaterialTheme.typography.labelSmall,
                         color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted,
                         maxLines = 1,
@@ -478,7 +520,7 @@ fun MemberStatusCard(
                 }
                 if (member.status == MemberStatus.WORKING) {
                     Text(
-                        "المهمة: ${member.currentTask ?: "جاري التنفيذ..."}",
+                        "يعمل الآن على: ${member.currentTask ?: "مهمة جارية"}",
                         style = MaterialTheme.typography.bodySmall,
                         color = com.example.ui.theme.VibeDesignTokens.Color.Cyan
                     )
@@ -506,13 +548,43 @@ fun MemberStatusCard(
 }
 private fun AICapability.labelAr(): String = when (this) {
     AICapability.CODING -> "برمجة"
-    AICapability.REASONING -> "استدلال"
-    AICapability.LONG_CONTEXT -> "سياق طويل"
-    AICapability.STREAMING -> "بث مباشر"
-    AICapability.FUNCTION_CALLING -> "استدعاء الأدوات"
-    AICapability.VISION -> "رؤية"
-    AICapability.AGENTIC -> "تنفيذ وكيل"
+    AICapability.REASONING -> "تفكير وتحليل"
+    AICapability.LONG_CONTEXT -> "قراءة نصوص طويلة"
+    AICapability.STREAMING -> "رد فوري"
+    AICapability.FUNCTION_CALLING -> "استخدام الأدوات"
+    AICapability.VISION -> "فهم الصور"
+    AICapability.AGENTIC -> "تنفيذ المهام بنفسه"
 }
+
+private fun MemberStatus.labelAr(): String = when (this) {
+    MemberStatus.IDLE -> "جاهز"
+    MemberStatus.ASSIGNED -> "مكلّف بمهمة"
+    MemberStatus.WORKING -> "يعمل الآن"
+    MemberStatus.WAITING -> "ينتظر دوره"
+    MemberStatus.COMPLETED -> "أنهى مهمته"
+    MemberStatus.FAILED -> "تعثّر"
+    MemberStatus.RATE_LIMITED -> "ينتظر تجدّد حد الاستخدام"
+}
+
+private fun ExecutionStatus.labelAr(): String = when (this) {
+    ExecutionStatus.PENDING -> "بانتظار البدء"
+    ExecutionStatus.EXECUTING -> "يعمل الآن"
+    ExecutionStatus.PAUSED -> "متوقف مؤقتاً"
+    ExecutionStatus.COMPLETED -> "اكتملت"
+    ExecutionStatus.FAILED -> "تعثّرت"
+    ExecutionStatus.CANCELLED -> "أُلغيت"
+}
+
+private fun StepStatus.labelAr(): String = when (this) {
+    StepStatus.PENDING -> "بانتظار البدء"
+    StepStatus.IN_PROGRESS -> "جارية الآن"
+    StepStatus.COMPLETED -> "اكتملت"
+    StepStatus.FAILED -> "تعثّرت"
+    StepStatus.SKIPPED -> "تم تخطّيها"
+}
+
+private fun formatCostUsd(value: Double): String =
+    if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 
 @Composable
 fun ExecutionInputSection(
@@ -527,7 +599,7 @@ fun ExecutionInputSection(
         OutlinedTextField(
             value = prompt,
             onValueChange = onPromptChange,
-            label = { Text("أدخل المهمة للفريق...") },
+            label = { Text("اكتب ما تريد من الفريق") },
             modifier = Modifier.fillMaxWidth(),
             enabled = !isLoading
         )
@@ -546,7 +618,7 @@ fun ExecutionInputSection(
                     Icon(Icons.Default.Calculate, null, modifier = Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(6.dp))
-                Text("تقدير الموارد", style = MaterialTheme.typography.labelMedium)
+                Text("تقدير التكلفة", style = MaterialTheme.typography.labelMedium)
             }
             Button(
                 onClick = onExecute,
@@ -558,7 +630,7 @@ fun ExecutionInputSection(
                 } else {
                     Icon(Icons.Default.PlayArrow, null)
                     Spacer(Modifier.width(6.dp))
-                    Text("بدء التنفيذ الجماعي", style = MaterialTheme.typography.labelMedium)
+                    Text("ابدأ العمل", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -582,14 +654,14 @@ fun ExecutionStatusSection(execution: TeamExecution) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("الحالة: ${execution.status.name}", fontWeight = FontWeight.Bold)
+                Text("حالة المهمة: ${execution.status.labelAr()}", fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
                 if (execution.status == ExecutionStatus.EXECUTING) CircularProgressIndicator(modifier = Modifier.size(16.dp))
             }
             if (execution.finalResult != null) {
                 Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("النتيجة والتقرير النهائي:", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                    Text("النتيجة النهائية", fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         clipboardManager.setText(androidx.compose.ui.text.AnnotatedString(execution.finalResult))
                         copied = true
@@ -621,7 +693,7 @@ fun ExecutionStatusSection(execution: TeamExecution) {
                         Icon(Icons.Default.Security, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "ضوابط الحوكمة: لا يتم تطبيق الإصلاحات أو دمجها في الإنتاج دون موافقة المطور.",
+                            "لن يُطبَّق أي إصلاح على تطبيقك دون موافقتك.",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -642,7 +714,7 @@ fun SharedMemorySection(memory: SharedMemory) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Psychology, null, tint = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.width(8.dp))
-                Text("الذاكرة المشتركة للفريق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("ملاحظات الفريق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             memory.entries.takeLast(5).forEach { entry ->
@@ -657,7 +729,7 @@ fun SharedMemorySection(memory: SharedMemory) {
                         modifier = Modifier.size(6.dp).align(Alignment.CenterVertically)
                     ) {}
                     Spacer(Modifier.width(8.dp))
-                    Text(entry.content, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(entry.content, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -672,21 +744,25 @@ fun ExecutionStepCard(step: ExecutionStep) {
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("${step.memberName} (${step.role})", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                Spacer(Modifier.weight(1f))
+                Text(stepMemberTitle(step), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, modifier = Modifier.weight(1f))
                 if (step.retryCount > 0) {
-                    Text("إعادة: ${step.retryCount}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(end = 8.dp))
+                    Text("محاولات إضافية: ${step.retryCount}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(end = 8.dp))
                 }
                 StepStatusBadge(step.status)
             }
             Text("المهمة: ${step.task}", style = MaterialTheme.typography.bodySmall)
             
             if (step.dependsOnIds.isNotEmpty()) {
-                Text("تعتمد على: ${step.dependsOnIds.joinToString(", ")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                Text(
+                    if (step.dependsOnIds.size == 1) "تبدأ بعد انتهاء الخطوة السابقة"
+                    else "تبدأ بعد انتهاء ${step.dependsOnIds.size} خطوات سابقة",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
             }
 
             if (step.error != null) {
-                Text("خطأ: ${step.error}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                Text("سبب التعثّر: ${step.error}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
             }
 
             if (step.output != null) {
@@ -699,6 +775,11 @@ fun ExecutionStepCard(step: ExecutionStep) {
     }
 }
 
+private fun stepMemberTitle(step: ExecutionStep): String {
+    val roleAr = TeamRole.entries.firstOrNull { it.name == step.role }?.labelAr
+    return if (roleAr != null) "${step.memberName} • $roleAr" else step.memberName
+}
+
 @Composable
 fun StepStatusBadge(status: StepStatus) {
     val color = when(status) {
@@ -708,12 +789,15 @@ fun StepStatusBadge(status: StepStatus) {
         else -> MaterialTheme.colorScheme.outline
     }
     Surface(color = color.copy(alpha = 0.1f), contentColor = color, shape = CircleShape) {
-        Text(status.name, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+        Text(status.labelAr(), modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
     }
 }
 
 @Composable
-fun AgentMessagesSection(messages: List<AgentMessage>) {
+fun AgentMessagesSection(
+    messages: List<AgentMessage>,
+    memberNames: Map<String, String> = emptyMap()
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
@@ -722,13 +806,13 @@ fun AgentMessagesSection(messages: List<AgentMessage>) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Chat, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("سجل تواصل الفريق (Messages)", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("رسائل الفريق", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             messages.takeLast(3).forEach { msg ->
                 Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                    Text("من: ${msg.fromMemberId}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
-                    Text(msg.content, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text("من: ${memberNames[msg.fromMemberId] ?: "عضو في الفريق"}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Text(msg.content, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     Divider(modifier = Modifier.alpha(0.2f).padding(top = 4.dp))
                 }
             }
@@ -740,11 +824,11 @@ fun AgentMessagesSection(messages: List<AgentMessage>) {
 fun ExecutionHistoryItem(execution: TeamExecution) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(execution.prompt, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(execution.prompt, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row {
                 Text(java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date(execution.startedAt)), style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.weight(1f))
-                Text(execution.status.name, style = MaterialTheme.typography.labelSmall, color = if (execution.status == ExecutionStatus.COMPLETED) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error)
+                Text(execution.status.labelAr(), style = MaterialTheme.typography.labelSmall, color = if (execution.status == ExecutionStatus.COMPLETED) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error)
             }
         }
     }

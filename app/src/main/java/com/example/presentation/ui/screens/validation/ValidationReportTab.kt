@@ -56,7 +56,7 @@ fun ValidationReportTab(
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "شغّل فحصاً واحداً على الأقل لإنشاء تقرير مبني على نتائج فعلية. لن تُعرض بيانات نموذجية أو تكلفة افتراضية.",
+                    text = "ابدأ فحصاً واحداً على الأقل، وسيظهر التقرير هنا.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -92,7 +92,7 @@ fun ValidationReportTab(
                         tint = MaterialTheme.colorScheme.secondary
                     )
                     Text(
-                        text = "يعرض هذا التقرير الفحوص المنفذة فعلياً فقط. الفحوص المتجاوزة أو غير المتاحة لا تُحسب نجاحاً، والتكلفة لا تظهر إلا عند توفر سجل قياس حقيقي.",
+                        text = "هذا التقرير يعرض الفحوص التي تمت فعلاً فقط، ولا يحسب ما لم يتم نجاحاً.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -117,12 +117,12 @@ fun ValidationReportTab(
                     ) {
                         Column {
                             Text(
-                                text = "تقرير نجاح واعتماد فرق النماذج",
+                                text = "نتيجة فحص الفريق",
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "E2E AI Model Teams Verification & Governance Audit",
+                                text = "ملخص ما نجح وما يحتاج إصلاحاً",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -143,7 +143,7 @@ fun ValidationReportTab(
                             } else {
                                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("تصدير التقرير")
+                                Text("حفظ التقرير")
                             }
                         }
                     }
@@ -155,31 +155,31 @@ fun ValidationReportTab(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ReportMetricCard(
-                            title = "الاختبارات الناجحة",
+                            title = "فحوص ناجحة",
                             value = "${report.passedCount}/${report.totalTests}",
                             color = Color(0xFF2E7D32),
                             modifier = Modifier.weight(1f)
                         )
                         ReportMetricCard(
-                            title = "التكلفة الفعلية",
+                            title = "التكلفة بالدولار",
                             value = if (report.actualCostMeasured) {
                                 "${String.format(java.util.Locale.US, "%.4f", report.totalActualCostUsd)}"
                             } else {
-                                "غير مقاسة"
+                                "غير معروفة"
                             },
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f)
                         )
                         ReportMetricCard(
-                            title = "عزل الاستعلامات المحلية",
-                            value = if (report.userKeyIsolationVerified) "Room فقط" else "غير متحقق",
+                            title = "حماية مفاتيحك",
+                            value = if (report.userKeyIsolationVerified) "محمية" else "لم نتأكد بعد",
                             color = if (report.userKeyIsolationVerified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                             modifier = Modifier.weight(1f)
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "فاشلة: ${report.failedCount} • متجاوزة: ${report.skippedCount} • معلّقة: ${report.pendingCount}",
+                        text = "فشل: ${report.failedCount} • تم تخطيه: ${report.skippedCount} • بانتظار الفحص: ${report.pendingCount}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.testTag("validation_non_pass_counts")
@@ -201,7 +201,7 @@ fun ValidationReportTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "النماذج التي جرت محاولة استخدامها فعليًا:",
+                            text = "من شارك في الفحص",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -210,7 +210,7 @@ fun ValidationReportTab(
                             shape = RoundedCornerShape(6.dp)
                         ) {
                             Text(
-                                text = "${report.modelsContacted.size} نماذج مختبرة",
+                                text = "${report.modelsContacted.size} مشارك",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -222,7 +222,7 @@ fun ValidationReportTab(
 
                     if (report.modelsContacted.isEmpty()) {
                         Text(
-                            text = "لم يسجل هذا التشغيل أي استدعاء استدلال لنموذج أو بيانات توكن. فحص اتصال المزود وحده لا يثبت تنفيذ استدلال ولا يحدد التكلفة.",
+                            text = "لم يشارك أحد بعد في هذا الفحص.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -290,15 +290,15 @@ fun ValidationReportTab(
                                     horizontalArrangement = Arrangement.SpaceBetween
                                 ) {
                                     Text(
-                                        text = "المهام: ${model.tasksExecuted.joinToString(", ")}",
+                                        text = "ما فعله: ${model.tasksExecuted.joinToString("، ")}",
                                         style = MaterialTheme.typography.labelSmall,
                                         modifier = Modifier.weight(1f)
                                     )
                                     Text(
                                         text = if (report.actualCostMeasured) {
-                                            "${model.totalTokens} توكن • ${String.format(java.util.Locale.US, "%.4f", model.costUsd)}"
+                                            "التكلفة: ${String.format(java.util.Locale.US, "%.4f", model.costUsd)} دولار"
                                         } else {
-                                            "${model.totalTokens} توكن • التكلفة غير مقاسة"
+                                            "التكلفة غير معروفة"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
                                         fontFamily = FontFamily.Monospace,
@@ -321,7 +321,7 @@ fun ValidationReportTab(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "التعارضات الهندسية المحلولة (Detected Conflicts):",
+                        text = "اختلافات حسمها الفريق",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -329,7 +329,7 @@ fun ValidationReportTab(
 
                     if (report.conflictsDetected.isEmpty()) {
                         Text(
-                            text = "لا توجد تعارضات فعلية مسجلة في هذا التشغيل.",
+                            text = "لم يختلف الفريق في هذا الفحص.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -345,7 +345,7 @@ fun ValidationReportTab(
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
                                 Text(
-                                    text = "المسألة: ${conflict.topic}",
+                                    text = "موضوع الاختلاف: ${conflict.topic}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -365,7 +365,7 @@ fun ValidationReportTab(
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = "قرار الحسم: ${conflict.resolution} (بواسطة ${conflict.resolvedBy})",
+                                        text = "ما تقرر: ${conflict.resolution} (قرره ${conflict.resolvedBy})",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -392,7 +392,7 @@ fun ValidationReportTab(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "فحوص متجاوزة أو تحتاج معالجة",
+                            text = "يحتاج إصلاحاً",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -422,19 +422,19 @@ fun ValidationReportTab(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "نص التقرير الفني الشامل (Markdown Audit Log):",
+                            text = "نص التقرير كاملاً",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         IconButton(
                             onClick = {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText("Validation Report", report.markdownReport))
+                                clipboard.setPrimaryClip(ClipData.newPlainText("تقرير فحص الفريق", report.markdownReport))
                                 Toast.makeText(context, "تم نسخ التقرير", Toast.LENGTH_SHORT).show()
                             },
                             modifier = Modifier.size(32.dp)
                         ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy Report", modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.ContentCopy, contentDescription = "نسخ التقرير", modifier = Modifier.size(18.dp))
                         }
                     }
                     Spacer(modifier = Modifier.height(8.dp))

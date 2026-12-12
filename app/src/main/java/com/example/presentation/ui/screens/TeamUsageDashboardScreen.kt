@@ -33,7 +33,6 @@ import com.example.presentation.viewmodel.TeamUsageViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TeamUsageDashboardScreen(
     navController: NavController,
@@ -48,13 +47,38 @@ fun TeamUsageDashboardScreen(
         )
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    TeamUsageContent(
+        uiState = uiState,
+        onBack = { navController.popBackStack() },
+        onRefresh = viewModel::refresh,
+        onPeriodSelect = viewModel::updatePeriod,
+        onMemberSelect = viewModel::selectMemberFilter,
+        onSearchQueryChange = viewModel::updateSearchQuery,
+        onSaveGovernance = viewModel::updateTeamGovernance,
+        onErrorShown = viewModel::clearError
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TeamUsageContent(
+    uiState: TeamUsageUiState,
+    onBack: () -> Unit,
+    onRefresh: () -> Unit,
+    onPeriodSelect: (TeamUsagePeriod) -> Unit,
+    onMemberSelect: (String?) -> Unit,
+    onSearchQueryChange: (String) -> Unit,
+    onSaveGovernance: (TeamGovernanceSettings, () -> Unit) -> Unit,
+    onErrorShown: () -> Unit
+) {
     val snackbarHostState = remember { SnackbarHostState() }
     var showGovernanceDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.error) {
         uiState.error?.let { message ->
             snackbarHostState.showSnackbar(message)
-            viewModel.clearError()
+            onErrorShown()
         }
     }
     LaunchedEffect(uiState.isAuthenticated, uiState.team?.id) {
@@ -68,28 +92,30 @@ fun TeamUsageDashboardScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text("لوحة استهلاك الفريق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Text(uiState.team?.name ?: "", style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
+                        Text("استعمال الفريق", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        uiState.team?.name?.takeIf { it.isNotBlank() }?.let { teamName ->
+                            Text(teamName, style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                     }
                 },
                 actions = {
                     IconButton(
                         enabled = uiState.isAuthenticated && !uiState.isLoading,
-                        onClick = { viewModel.refresh() },
+                        onClick = onRefresh,
                         modifier = Modifier.testTag("team_usage_refresh")
                     ) {
-                        Icon(Icons.Default.Refresh, contentDescription = "تحديث بيانات الاستهلاك")
+                        Icon(Icons.Default.Refresh, contentDescription = "تحديث")
                     }
                     IconButton(
                         enabled = uiState.team != null && uiState.isAuthenticated && !uiState.isMutating,
                         onClick = { showGovernanceDialog = true }
                     ) {
-                        Icon(Icons.Default.Tune, contentDescription = "إعدادات الحوكمة")
+                        Icon(Icons.Default.Tune, contentDescription = "حدود الاستعمال")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -116,15 +142,15 @@ fun TeamUsageDashboardScreen(
                 }
 
                 !uiState.isAuthenticated -> TeamUsageStatePanel(
-                    title = "يلزم تسجيل الدخول",
-                    message = TeamUsageViewModel.AUTH_REQUIRED_MESSAGE,
+                    title = "سجّل الدخول أولاً",
+                    message = "سجّل الدخول لترى استعمال فريقك.",
                     onRetry = null
                 )
 
                 uiState.team == null -> TeamUsageStatePanel(
                     title = "الفريق غير متاح",
-                    message = uiState.loadError ?: "لا يمكن عرض بيانات هذا الفريق.",
-                    onRetry = { viewModel.refresh() }
+                    message = uiState.loadError ?: "تعذّر عرض استعمال هذا الفريق. حاول مرة أخرى.",
+                    onRetry = onRefresh
                 )
 
                 else -> LazyColumn(
@@ -135,7 +161,7 @@ fun TeamUsageDashboardScreen(
                     item {
                         PeriodFilterChips(
                             selectedPeriod = uiState.selectedPeriod,
-                            onSelect = viewModel::updatePeriod
+                            onSelect = onPeriodSelect
                         )
                     }
 
@@ -156,7 +182,7 @@ fun TeamUsageDashboardScreen(
 
                     item {
                         Text(
-                            "استهلاك أعضاء الفريق",
+                            "استعمال كل عضو",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary
@@ -168,7 +194,7 @@ fun TeamUsageDashboardScreen(
                             MemberFilterChips(
                                 members = uiState.memberSummaries,
                                 selectedId = uiState.selectedMemberId,
-                                onSelect = viewModel::selectMemberFilter
+                                onSelect = onMemberSelect
                             )
                         }
                         items(uiState.memberSummaries, key = { it.memberId.ifBlank { it.modelId + it.providerId } }) { summary ->
@@ -177,21 +203,20 @@ fun TeamUsageDashboardScreen(
                     } else {
                         item {
                             Text(
-                                "لا توجد بيانات استهلاك موثقة للأعضاء ضمن هذه الفترة.",
+                                "لا استعمال مسجّل لأي عضو في هذه الفترة.",
                                 color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted
                             )
                         }
                     }
 
                     item {
-                        Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "سجل العمليات والطلبات",
+                                "آخر العمليات",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary
@@ -207,8 +232,8 @@ fun TeamUsageDashboardScreen(
                     item {
                         OutlinedTextField(
                             value = uiState.searchQuery,
-                            onValueChange = viewModel::updateSearchQuery,
-                            placeholder = { Text("بحث بالمهمة أو النموذج أو العضو...") },
+                            onValueChange = onSearchQueryChange,
+                            placeholder = { Text("ابحث عن مهمة أو عضو أو نموذج") },
                             leadingIcon = { Icon(Icons.Default.Search, null) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
@@ -231,7 +256,7 @@ fun TeamUsageDashboardScreen(
         TeamGovernanceDialog(
             currentSettings = uiState.team!!.governance,
             onSave = { updated ->
-                viewModel.updateTeamGovernance(updated) {
+                onSaveGovernance(updated) {
                     showGovernanceDialog = false
                 }
             },
@@ -248,12 +273,12 @@ internal fun TeamUsageStatePanel(
     onRetry: (() -> Unit)?
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(24.dp).testTag("team_usage_unavailable"),
+        modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("team_usage_unavailable"),
         colors = CardDefaults.cardColors(containerColor = com.example.ui.theme.VibeDesignTokens.Color.SpacePanel),
         border = androidx.compose.foundation.BorderStroke(1.dp, com.example.ui.theme.VibeDesignTokens.Color.Grid)
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -297,12 +322,12 @@ internal fun TeamMetricsOverview(uiState: TeamUsageUiState) {
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "لا توجد بيانات استهلاك قابلة للقياس خلال هذه الفترة.",
+                    "لا استعمال مسجّل في هذه الفترة",
                     style = MaterialTheme.typography.titleSmall,
                     color = com.example.ui.theme.VibeDesignTokens.Color.TextPrimary
                 )
                 Text(
-                    "قد توجد محاولات محظورة أو فاشلة، لكنها لا تثبت حدوث استهلاك قابل للفوترة.",
+                    "المحاولات الفاشلة أو الممنوعة لا تُحسب استعمالاً.",
                     style = MaterialTheme.typography.bodySmall,
                     color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted
                 )
@@ -313,21 +338,21 @@ internal fun TeamMetricsOverview(uiState: TeamUsageUiState) {
 
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         MetricTile(
-            title = "الطلبات المسجلة",
+            title = "الطلبات",
             value = uiState.totalRequests.toString(),
             icon = Icons.Default.Api,
             modifier = Modifier.weight(1f),
             color = MaterialTheme.colorScheme.primary
         )
         MetricTile(
-            title = "الرموز التقديرية",
+            title = "حجم النص",
             value = String.format("%,d", uiState.totalTokens),
             icon = Icons.Default.DataUsage,
             modifier = Modifier.weight(1f),
             color = MaterialTheme.colorScheme.secondary
         )
         MetricTile(
-            title = "التكلفة المؤكدة",
+            title = "التكلفة",
             value = if (uiState.hasConfirmedCost) String.format("%.3f", uiState.totalCostUsd) + "$" else "غير متاحة",
             icon = Icons.Default.MonetizationOn,
             modifier = Modifier.weight(1f),
@@ -336,7 +361,7 @@ internal fun TeamMetricsOverview(uiState: TeamUsageUiState) {
     }
 
     Text(
-        "أعداد الرموز تقديرية من طول النص، وليست قياساً مباشراً من مزوّد النموذج.",
+        "حجم النص تقدير من طول الكلام، وليس رقماً مؤكداً من الخدمة.",
         color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted,
         style = MaterialTheme.typography.bodySmall
     )
@@ -350,14 +375,14 @@ internal fun TeamMetricsOverview(uiState: TeamUsageUiState) {
     }
     if (uiState.hasPaidUsageUnderFreeOnly) {
         Text(
-            "تنبيه: رُصد سجل استخدام مدفوع رغم تفعيل سياسة Free Only.",
+            "تنبيه: وُجد استعمال مدفوع رغم أن «المجاني فقط» مفعّل.",
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall
         )
     }
     uiState.lastMeasuredAt?.let { timestamp ->
         Text(
-            "المصدر: سجلات استخدام الفريق • آخر سجل: " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(timestamp)),
+            "آخر عملية مسجّلة: " + SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(timestamp)),
             color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted,
             style = MaterialTheme.typography.labelSmall
         )
@@ -379,12 +404,13 @@ private fun MetricTile(
         Column(modifier = Modifier.padding(10.dp)) {
             Icon(icon, null, tint = color, modifier = Modifier.size(18.dp))
             Spacer(Modifier.height(6.dp))
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun GovernanceStatusCard(
     team: ModelTeam?,
@@ -410,7 +436,7 @@ private fun GovernanceStatusCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         if (warning) Icons.Default.Warning else if (gov.freeOnly) Icons.Default.CheckCircle else Icons.Default.Shield,
                         null,
@@ -420,10 +446,10 @@ private fun GovernanceStatusCard(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         when {
-                            warning -> "تنبيه: رُصد استخدام مدفوع مع سياسة Free Only"
-                            gov.freeOnly && hasMeasuredUsage -> "سجلات الفترة لا تُظهر استخداماً مدفوعاً"
-                            gov.freeOnly -> "سياسة Free Only مهيأة — لا يوجد استهلاك موثق بعد"
-                            else -> "سياسة حدود الاستهلاك مهيأة"
+                            warning -> "تنبيه: استعمال مدفوع رغم «المجاني فقط»"
+                            gov.freeOnly && hasMeasuredUsage -> "لا استعمال مدفوع في هذه الفترة"
+                            gov.freeOnly -> "«المجاني فقط» مفعّل، ولا استعمال مسجّل بعد"
+                            else -> "حدود الاستعمال مفعّلة"
                         },
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
@@ -431,23 +457,26 @@ private fun GovernanceStatusCard(
                     )
                 }
                 IconButton(onClick = onEditPolicy, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Default.Edit, contentDescription = "تعديل السياسة", modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Edit, contentDescription = "تعديل حدود الاستعمال", modifier = Modifier.size(18.dp))
                 }
             }
             Spacer(Modifier.height(8.dp))
             Text(
                 if (gov.freeOnly)
-                    "الحدود الحالية تمنع النماذج المدفوعة؛ راقب سجلات القياس لاكتشاف أي مخالفة."
+                    "لن يعمل أي نموذج مدفوع. إن ظهر استعمال مدفوع فسننبّهك هنا."
                 else
-                    "الميزانية القصوى: " + gov.maxTeamCostUsd + "$ • الرموز: " + String.format("%,d", gov.maxTotalTokens),
+                    "أعلى تكلفة: " + gov.maxTeamCostUsd + "$ • أعلى حجم نص: " + String.format("%,d", gov.maxTotalTokens),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.height(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PolicyPill("الحد: " + gov.maxApiRequests + " طلب")
-                PolicyPill("أقصى تزامن: " + gov.maxParallelRequests)
-                if (gov.autoFallbackToFree) PolicyPill("بديل مجاني عند 429")
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                PolicyPill("حتى " + gov.maxApiRequests + " طلب")
+                PolicyPill("معاً في وقت واحد: " + gov.maxParallelRequests)
+                if (gov.autoFallbackToFree) PolicyPill("بديل مجاني عند امتلاء الحصة")
             }
         }
     }
@@ -474,12 +503,12 @@ private fun FailoversSection(failovers: List<ModelFailoverEvent>) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.SwapHoriz, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text("سجل التحويل التلقائي للحصص (${failovers.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text("تبديل النموذج عند امتلاء الحصة (${failovers.size})", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(8.dp))
             failovers.take(3).forEach { ev ->
                 Text(
-                    "• [${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ev.timestamp))}] ${ev.memberName}: تم التبديل إلى ${ev.replacementModelName} مجاناً بعد استنفاد الحصة.",
+                    "• ${SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ev.timestamp))} — ${ev.memberName}: انتقل إلى ${ev.replacementModelName} مجاناً لأن الحصة امتلأت.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -512,12 +541,13 @@ private fun MemberFilterChips(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MemberUsageCard(summary: MemberUsageSummary) {
     val costLabel = when {
         !summary.isCostConfirmed -> "تكلفة غير مؤكدة"
-        summary.isFreeModel -> "مجاني (مسجل)"
-        else -> "مؤكد: " + String.format("%.3f", summary.costUsd) + "$"
+        summary.isFreeModel -> "مجاني"
+        else -> "التكلفة: " + String.format("%.3f", summary.costUsd) + "$"
     }
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -529,14 +559,14 @@ private fun MemberUsageCard(summary: MemberUsageSummary) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape) {
                         Text(summary.role.labelAr.take(1), modifier = Modifier.padding(6.dp), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                     Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(summary.memberName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                        Text(summary.role.labelAr, style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(summary.memberName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(summary.role.labelAr, style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 Surface(
@@ -548,13 +578,17 @@ private fun MemberUsageCard(summary: MemberUsageSummary) {
             }
 
             Spacer(Modifier.height(10.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 Column {
                     Text("النموذج", style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
                     Text(summary.modelName.ifBlank { summary.modelId.ifBlank { "غير محدد" } }, style = MaterialTheme.typography.bodySmall)
                 }
                 Column {
-                    Text("المزود", style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
+                    Text("الخدمة", style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
                     Text(summary.providerName.ifBlank { summary.providerId.ifBlank { "غير محدد" } }, style = MaterialTheme.typography.bodySmall)
                 }
                 Column {
@@ -562,7 +596,7 @@ private fun MemberUsageCard(summary: MemberUsageSummary) {
                     Text(summary.requestsCount.toString(), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                 }
                 Column {
-                    Text("الرموز", style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
+                    Text("حجم النص", style = MaterialTheme.typography.labelSmall, color = com.example.ui.theme.VibeDesignTokens.Color.TextMuted)
                     Text(String.format("%,d", summary.totalTokens), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                 }
             }
@@ -572,13 +606,14 @@ private fun MemberUsageCard(summary: MemberUsageSummary) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("أخطاء تجاوز الحصة (429): " + summary.rateLimitHits, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
+                    Text("مرات امتلاء الحصة: " + summary.rateLimitHits, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UsageRecordItem(record: TeamUsageRecord) {
     Card(
@@ -591,7 +626,7 @@ private fun UsageRecordItem(record: TeamUsageRecord) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                     Surface(
                         color = when (record.status) {
                             "SUCCESS" -> Color(0xFF2E7D32).copy(alpha = 0.2f)
@@ -616,9 +651,12 @@ private fun UsageRecordItem(record: TeamUsageRecord) {
                         )
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(record.memberName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(6.dp))
-                    Text("(${record.modelName})", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(record.memberName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (record.modelName.isNotBlank()) {
+                            Text(record.modelName, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
                 }
                 Text(
                     SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date(record.timestamp)),
@@ -631,19 +669,20 @@ private fun UsageRecordItem(record: TeamUsageRecord) {
             Text(record.taskDescription, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             
             Spacer(Modifier.height(6.dp))
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    "الرموز: ${record.tokensInput} إدخال | ${record.tokensOutput} إخراج (المجموع: ${record.totalTokens})",
+                    "النص المرسل: ${record.tokensInput} • الرد: ${record.tokensOutput} • المجموع: ${record.totalTokens}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
                     when {
                         !record.isCostConfirmed -> "تكلفة غير مؤكدة"
-                        record.isFree -> "مجاني (مسجل)"
+                        record.isFree -> "مجاني"
                         else -> String.format("%.4f", record.costUsd) + "$"
                     },
                     style = MaterialTheme.typography.labelSmall,
@@ -662,12 +701,12 @@ private fun UsageRecordItem(record: TeamUsageRecord) {
 @Composable
 private fun EmptyUsageRecords() {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(32.dp),
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Icon(Icons.Default.History, null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.outline)
         Spacer(Modifier.height(8.dp))
-        Text("لا توجد سجلات قياس موثقة ضمن الفترة المحددة", style = MaterialTheme.typography.bodyMedium)
-        Text("لا يمكن استنتاج أن الاستهلاك صفر من غياب السجلات.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
+        Text("لا عمليات في هذه الفترة", style = MaterialTheme.typography.bodyMedium)
+        Text("غياب العمليات هنا لا يعني أن الاستعمال صفر.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.outline)
     }
 }
