@@ -1022,6 +1022,14 @@
     <string name="settings_delete_account_error_reauth">جلستك قديمة، فلم يكتمل الحذف. سجّل الخروج ثم سجّل الدخول من جديد وكرر الحذف.</string>
     <string name="settings_delete_account_error_network">لا اتصال الآن، فلم يُحذف حسابك. تحقق من اتصالك وحاول مجدداً.</string>
     <string name="settings_delete_account_error_failed">لم يكتمل حذف الحساب. حاول مجدداً، وإن تكرر الخطأ راسلنا.</string>
+    <string name="settings_share_title">شارك التطبيق</string>
+    <string name="settings_share_description">إن أفادك فايب كودينغ، شاركه مع مطوّر قد يحتاجه.</string>
+    <string name="settings_share_button">شارك مع صديق</string>
+    <string name="settings_share_chooser_title">مشاركة فايب كودينغ</string>
+    <string name="settings_share_text">جرّب «فايب كودينغ»: يراقب أعطال تطبيقك، ويشرح سببها بلغة بسيطة، ويساعدك على إصلاحها بالذكاء الاصطناعي.</string>
+    <string name="settings_rate_button">قيّم التطبيق</string>
+    <!-- يُملأ برابط المتجر الحقيقي بعد النشر فقط؛ ما دام فارغاً يبقى زر التقييم مخفياً ولا يُشارك أي رابط. -->
+    <string name="settings_store_url"></string>
     <string name="settings_app_version">إصدار التطبيق %1$s (%2$d)</string>
     <string name="my_apps_diagnosis_title">تشخيص تطبيقاتي</string>
     <string name="my_apps_diagnosis_desc">راقب تطبيقك وهو يعمل، وإن توقف نبحث عن السبب</string>

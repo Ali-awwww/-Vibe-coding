@@ -86,6 +86,21 @@ class SettingsScreenTest {
         composeRule.onNodeWithText("Google / Firebase").assertDoesNotExist()
     }
 
+    @Test
+    fun shareSectionShowsAndRateButtonStaysHiddenWithoutRealStoreUrl() {
+        val context = appContext()
+        setContent(user = null)
+
+        composeRule.onNodeWithText(context.getString(R.string.settings_share_title))
+            .assertExists()
+        composeRule.onNodeWithTag("settings_share_button").assertExists()
+        // No store link is configured before publishing, so no rating
+        // button and no invented link may appear.
+        if (context.getString(R.string.settings_store_url).isBlank()) {
+            composeRule.onNodeWithTag("settings_rate_button").assertDoesNotExist()
+        }
+    }
+
     private fun setContent(user: UserAccount?) {
         val viewModel = MainViewModel(SettingsAuthRepository(user))
         composeRule.setContent {

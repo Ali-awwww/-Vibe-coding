@@ -260,6 +260,86 @@ fun SettingsScreen(
             // تطبيقاتنا
             Button(onClick = { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://apps-showcase.pages.dev")).apply { addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK) }) }, modifier = Modifier.fillMaxWidth().testTag("settings_open_our_apps")) { Icon(Icons.Default.Apps, null); Spacer(Modifier.width(8.dp)); Text("تطبيقاتنا") }
         UpdateSection()
+
+            // Share the app (honest growth: no popups, no invented store link).
+            // The rate button appears only when a real store URL is configured
+            // in settings_store_url after publishing; until then it stays hidden
+            // and the share text carries no link at all.
+            Text(
+                stringResource(R.string.settings_share_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.settings_share_description),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    val storeUrl = stringResource(R.string.settings_store_url).trim()
+                        .takeIf { it.startsWith("https://") }
+                    val shareText = stringResource(R.string.settings_share_text) +
+                        (storeUrl?.let { "\n$it" } ?: "")
+                    val shareChooserTitle =
+                        stringResource(R.string.settings_share_chooser_title)
+
+                    Button(
+                        onClick = {
+                            val sendIntent = android.content.Intent(
+                                android.content.Intent.ACTION_SEND
+                            ).apply {
+                                type = "text/plain"
+                                putExtra(android.content.Intent.EXTRA_TEXT, shareText)
+                            }
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent.createChooser(
+                                        sendIntent,
+                                        shareChooserTitle
+                                    )
+                                )
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("settings_share_button")
+                    ) {
+                        Icon(Icons.Default.Share, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.settings_share_button))
+                    }
+
+                    if (storeUrl != null) {
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(
+                                            android.content.Intent.ACTION_VIEW,
+                                            android.net.Uri.parse(storeUrl)
+                                        ).apply {
+                                            addFlags(
+                                                android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                                            )
+                                        }
+                                    )
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                                .testTag("settings_rate_button")
+                        ) {
+                            Icon(Icons.Default.Star, null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.settings_rate_button))
+                        }
+                    }
+                }
+            }
+
             // Sign Out Button
             Button(
                 onClick = { showSignOutDialog = true },
