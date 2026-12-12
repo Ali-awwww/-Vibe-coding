@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Vibe Coding</string>
+    <string name="app_name">فايب كودينغ</string>
     <string name="crash_details">تفاصيل العطل</string>
     <string name="crash_detail_plain_unknown">توقف التطبيق فجأة</string>
     <string name="crash_detail_plain_network">انقطع الاتصال فتوقف التطبيق</string>

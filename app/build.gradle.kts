@@ -71,7 +71,11 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      // Store-ready release: shrink and obfuscate code and resources.
+      // Keep rules live in proguard-rules.pro; verify with assembleRelease
+      // and a smoke run before uploading to the store.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Release builds remain unsigned unless signing credentials are supplied through environment variables.
       if (releaseSigningConfigured) signingConfig = signingConfigs.getByName("release")
